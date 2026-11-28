@@ -79,7 +79,7 @@ class SecurityFilter {
         if (cfg.chains && chain(req).none && !protectedEndpoint(req.path)) return true
         if (asset) return true
         if (!staticFile) return false
-        List<String> access = cfg.rules.find { it.matches(req.path, req.method) }?.access
+        List<String> access = rules().find(req.path, null, req.method)?.access
         access == null ? !cfg.rejectIfNoRule : AccessExpression.anyGranted(access, null)
     }
 
@@ -241,14 +241,18 @@ class SecurityFilter {
      */
     @groovy.transform.CompileStatic
     private List<String> ruleAccess(String path, String method, boolean action) {
-        List<AccessRule> rules = cfg.rules
         String canonical = action ? canonicalPath(path) : path
-        boolean both = canonical != path
-        for (int i = 0; i < rules.size(); i++) {
-            AccessRule r = rules[i]
-            if (r.matches(path, method) || (both && r.matches(canonical, method))) return r.access
-        }
-        null
+        rules().find(path, canonical.equals(path) ? null : canonical, method)?.access
+    }
+
+    private volatile AccessRuleIndex ruleIndex
+
+    /** O índice das regras ({@link AccessRuleIndex}), refeito se a lista do {@code cfg} mudar. */
+    @groovy.transform.CompileStatic
+    AccessRuleIndex rules() {
+        AccessRuleIndex idx = ruleIndex
+        if (idx == null || !idx.covers(cfg.rules)) ruleIndex = idx = new AccessRuleIndex(cfg.rules)
+        idx
     }
 
     /** Sem a barra final e sem a extensão de formato no último segmento. */
@@ -259,7 +263,7 @@ class SecurityFilter {
     }
 
     boolean isGranted(String url, String method, Authentication auth) {
-        List<String> access = cfg.rules.find { it.matches(url, method) }?.access
+        List<String> access = rules().find(url, null, method)?.access
         access == null ? !cfg.rejectIfNoRule : AccessExpression.anyGranted(access, auth)
     }
 

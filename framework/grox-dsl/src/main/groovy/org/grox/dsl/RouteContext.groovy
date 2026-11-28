@@ -42,7 +42,7 @@ class RouteContext implements ViewRequest {
         this.env = env
         this.params = buildParams(request, routeParams)
         this.requestSession = RequestSession.of(request, env.sessions)
-        request.sessionProvider = { Boolean create -> getSession(create) } as java.util.function.Function<Boolean, GroxSession>
+        request.sessionProvider = (Boolean create) -> getSession(create)   // lambda nativa: "as Function" criava um proxy do JDK por requisição
     }
 
     /**
@@ -57,14 +57,32 @@ class RouteContext implements ViewRequest {
     }
 
     /** Query string, formulário, arquivos e as variáveis do caminho, nessa ordem de precedência crescente. */
+    @groovy.transform.CompileStatic
     static GroxParams buildParams(GroxRequest r, Map<String, Object> route) {
-        def p = new GroxParams()
-        for (Map<String, List<String>> source : [r.queryParameters, r.formParameters]) {
-            source?.each { String k, List<String> vs -> p.put(k, vs.size() == 1 ? vs[0] : new ArrayList(vs)) }
+        GroxParams p = new GroxParams()
+        putAll(p, r.queryParameters)
+        putAll(p, r.formParameters)
+        Map<String, List<GroxMultipartFile>> files = r.files
+        if (files != null) {
+            for (Map.Entry<String, List<GroxMultipartFile>> e : files.entrySet()) {
+                List<GroxMultipartFile> fs = e.value
+                p.put(e.key, fs.size() == 1 ? (Object) fs.get(0) : new ArrayList<GroxMultipartFile>(fs))
+            }
         }
-        r.files?.each { String k, List<GroxMultipartFile> fs -> p.put(k, fs.size() == 1 ? fs[0] : new ArrayList(fs)) }
-        route?.each { k, v -> p.put(k, v) }
+        if (route != null) {
+            for (Map.Entry<String, Object> e : route.entrySet()) p.put(e.key, e.value)
+        }
         p
+    }
+
+    /** Laço em vez de {@code each}: roda a cada requisição. */
+    @groovy.transform.CompileStatic
+    private static void putAll(GroxParams p, Map<String, List<String>> source) {
+        if (source == null) return
+        for (Map.Entry<String, List<String>> e : source.entrySet()) {
+            List<String> vs = e.value
+            p.put(e.key, vs.size() == 1 ? (Object) vs.get(0) : new ArrayList<String>(vs))
+        }
     }
 
     // --- respostas no estilo do Grails ---
@@ -203,7 +221,7 @@ class RouteContext implements ViewRequest {
 
     /** Sem sessão, um flash que só a cria na primeira escrita ({@link FlashScope#of}). */
     FlashScope getFlash() {
-        FlashScope.of(request, { Boolean create -> getSession(create) } as java.util.function.Function<Boolean, GroxSession>)
+        FlashScope.of(request, request.sessionProvider)
     }
 
     /** {@code ?lang=pt_BR} (guardado na sessão), sessão, Accept-Language ou o padrão das mensagens. */

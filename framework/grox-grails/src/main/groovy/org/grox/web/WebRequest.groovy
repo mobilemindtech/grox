@@ -92,7 +92,7 @@ class WebRequest implements org.grox.view.ViewRequest {
 
     /** Sem sessão, um flash que só a cria na primeira escrita ({@link FlashScope#of}). */
     FlashScope getFlash() {
-        FlashScope.of(request, { Boolean create -> getSession(create) } as java.util.function.Function<Boolean, GroxSession>)
+        FlashScope.of(request, request.sessionProvider)   // a lambda do construtor, sem um proxy por acesso
     }
 
     String getFormat() {

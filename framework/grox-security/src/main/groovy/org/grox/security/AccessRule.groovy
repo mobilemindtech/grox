@@ -18,8 +18,9 @@ class AccessRule {
         access.each { AccessExpression.validate(it) }
     }
 
+    @groovy.transform.CompileStatic
     boolean matches(String path, String method) {
-        (httpMethod == null || httpMethod == method || (httpMethod == 'GET' && method == 'HEAD')) && regex.matcher(path).matches()
+        (httpMethod == null || httpMethod.equals(method) || ('GET'.equals(httpMethod) && 'HEAD'.equals(method))) && regex.matcher(path).matches()
     }
 
     /** {@code /admin/**} (também casa {@code /admin}), {@code /*.css}, {@code /usuario/?}. */

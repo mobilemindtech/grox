@@ -35,7 +35,7 @@ Status: **não iniciado**. Ordem sugerida:
   - [x] Motor da GSP (2026-11-28): `GspTemplateEngine.render` e `GspViews.render` em `@CompileStatic` (o `page.binding = ...` passava pelo `setProperty` do `Script`)
   - [x] Restante do caminho de toda requisição (2026-11-28): lambdas nativas no lugar das closures passadas a interfaces funcionais (proxies do JDK a cada requisição), `TenantSupport.hibernateTenant`, `HeaderMap`, `MessageSource`, `Metrics.RouteStats`, `AccessExpression`, `Html.attributes`, `WebRequest.buildParams`, `QueryRunner`, `SiteMeshLayouts.findLayout`. `/usuario/index` +25% e texto +37% com 64 conexões (ver [benchmark.md](benchmark.md#lambdas-nativas-motor-da-gsp-e-o-restante-do-caminho-de-toda-requisição-2026-11-28))
   - [ ] Cadeia de interceptadores dos services (`ServiceInterceptor`): cada camada é uma `Closure` chamada pela `ClosureMetaClass`; trocar a API por uma interface funcional
-  - [ ] `TagLibRegistry.callTag` por `Method.invoke` (~1,3%): `MethodHandle` ligado na carga
+  - [x] `TagLibRegistry.callTag` (2026-11-28): as tags escritas como método são ligadas na carga pelo `LambdaMetafactory` (`TagMethod1`/`TagMethod2`), sem o `Method.invoke` (~1,3%); sem acesso à classe, a tag segue por reflexão. Também sem proxy do JDK por requisição no `RouteContext` do `grox-dsl`, no `getFlash()`, no `PerRequestControllerDispatcher` e no ator dos services
   - [ ] Banco com o filtro `_tenantId`: manter a tradução para SQL no cache (restrição no HQL gerado em vez do filtro?)
   - [ ] Liberar a conexão JDBC após cada transação durante a renderização da view
   - [ ] Benchmark em máquina dedicada (gerador em outra máquina) e escolha do `grox.controllers.poolSize` padrão
@@ -102,9 +102,9 @@ Levantamento feito por revisão do código e testes no sample-app. Ordem sugerid
 
 **Grupo 4 (desempenho, medir antes com JFR/bench):**
 - [x] Baratos: ETag de asset em cache, regex dos interceptors pré-compilada, cache no i18n, GSP sem `MissingPropertyException` para variável ausente, menos cópias do HTML, access log sem copiar o corpo. Também: call sites da GSP religados a cada requisição, `switch` com `isCase` dinâmico e proxies de `ScopedValue.CallableOp` (ver [benchmark.md](benchmark.md#o-que-o-profiling-mostrou-jfr)): página GSP +20%
-- [ ] `@CompileStatic` no caminho quente (`NettyHttpHandler`, `GroxRequest/Response/Params`, `WebDispatcher`, `SecurityFilter`, `RequestSession`, `Metrics`) com lambdas nativas no lugar de closures convertidas. Feito em parte (`GspPage`, `GspBinding`, getters do `TagLibApi`, atributos do `GroxRequest`, `Persistence.withSession`); o resto mede pouco no JFR
+- [x] `@CompileStatic` no caminho quente (`NettyHttpHandler`, `GroxRequest/Response/Params`, `WebDispatcher`, `SecurityFilter`, `RequestSession`, `Metrics`) com lambdas nativas no lugar de closures convertidas: concluído na série de 2026-11-26 a 28 (ver a Fase 7)
 - [x] Medido: `default_batch_fetch_size` adotado (16); cache de plano das Criteria sem ganho; pool de atores e Hikari inconclusivos nesta máquina (ver [benchmark.md](benchmark.md#o-que-o-profiling-mostrou-jfr))
-- [ ] Numa máquina dedicada e com banco remoto: `grox.controllers.poolSize`, pool do Hikari e conexão presa na renderização; depois, preprocess do SiteMesh e índice de rotas (hoje ~4% e ~5% da página)
+- [ ] Numa máquina dedicada e com banco remoto: `grox.controllers.poolSize`, pool do Hikari e conexão presa na renderização; depois, preprocess do SiteMesh (~4% da página). O índice de rotas foi feito em 2026-11-27
 
 ## Revisão de segurança e desempenho (2026-10-02)
 
@@ -142,7 +142,7 @@ Revisão das mudanças desde `14c439e` (compatibilidades do app B e do app C, ch
 **Desempenho (medir antes, JFR/bench no app-c-web):**
 - [ ] hasOne multi-tenant: subselect correlacionado e carga eager por hasOne (o `Cliente` tem 4). Alternativa: `fetch LAZY` sem `not-found` e o filho como alvo de proxy
 - [ ] Proxy de service com `MethodHandle` em vez de `InvokerHelper` (1 a 2 µs por chamada)
-- [ ] `interceptUrlMap` do app-c-web (~288 regras) linear por requisição: índice por primeiro segmento, junto com o índice de rotas da Fase 7
+- [x] `interceptUrlMap` do app-c-web (~288 regras) linear por requisição: `AccessRuleIndex` (2026-11-28), candidatos pelo primeiro segmento literal mais as regras com curinga, na ordem declarada
 - [ ] Audit log síncrono pede uma segunda conexão com a da requisição presa: risco de esgotar o Hikari sob carga (`asyncWrite` como recomendação)
 
 ## Revisão de qualidade, desempenho e segurança (2026-11-26)

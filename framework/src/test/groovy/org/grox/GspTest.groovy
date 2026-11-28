@@ -139,6 +139,12 @@ class GspTest {
         def tags = new TagLibRegistry()
         tags.register(new MetodoTagLib())
         assert tags.tagsOf('m').keySet() == ['caixa', 'item', 'dobro', 'lista', 'estrela', 'falha'] as Set
+        // tags-método ligadas na carga pelo LambdaMetafactory, não por Method.invoke
+        assert tags.tagsOf('m').caixa.call2 != null && tags.tagsOf('m').item.call2 != null
+        assert tags.tagsOf('m').dobro.call1 != null && tags.tagsOf('m').falha.call1 != null
+        def filha = new TagLibRegistry()
+        filha.register(new MetodoFilhaTagLib())
+        assert filha.tagsOf('mf').dobro.call1.call(filha.tagsOf('mf').dobro.owner, [n: 2]) == 6
         def e = org.junit.jupiter.api.Assertions.assertThrows(Exception) { render('/m5', '<m:falha/>') }
         while (e != null && !(e instanceof IllegalStateException)) e = e.cause
         assert e?.message == 'falhou'

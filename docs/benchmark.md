@@ -388,6 +388,23 @@ A/B contra `45be1ae` (base, HEAD, HEAD, base), máquina ociosa no início (load 
 
 Uma primeira tentativa de A/B, com outro processo pesado na máquina, deu números inconsistentes (a base variou de 723 para 541 req/s entre as rodadas) e foi descartada.
 
+## Tags-método sem reflexão e índice do `interceptUrlMap` (2026-11-28)
+
+- **`TagLibRegistry.callTag`:** as tags escritas como método (`def tag(Map attrs, Closure body)`, o jeito das tags nativas) eram chamadas por `Method.invoke`, com o array de argumentos e as checagens da reflexão a cada tag (~1,3% das amostras da `/usuario/index`). Agora o registro gera, pelo `LambdaMetafactory`, uma implementação de `TagMethod1`/`TagMethod2` que chama o método direto. Quando não dá para ligar (retorno primitivo, classe sem acesso privado pelo `privateLookupIn`), a tag segue por reflexão. O `GspTest` confere que as tags de teste saem ligadas.
+- **`AccessRuleIndex`:** a primeira regra do `interceptUrlMap` que casa era procurada testando a expressão regular de todas as regras, na ordem. O índice guarda, para cada primeiro segmento literal (`/admin/**` → `admin`), a lista das regras daquele segmento intercaladas com as que começam por curinga (`/**`, `/*.css`), na ordem declarada. A semântica não muda, e o `SecurityTest` compara o índice com a busca linear. O sample-app tem 19 regras, então o efeito ali é pequeno; o alvo é a app C, com ~288.
+- **Proxies por requisição que tinham sobrado:** o `RouteContext` do `grox-dsl` (o `sessionProvider` e o `getFlash()`), o `getFlash()` do `WebRequest`, o `PerRequestControllerDispatcher` e o ator dos services em `ServiceProxies` usavam `{ } as Function`. O `buildParams` do `RouteContext` agora usa laços em `@CompileStatic`.
+
+A/B pelo `bench/rodada.sh` contra `7a64603`. O resultado completo está em [benchmark-historico.md](benchmark-historico.md#2026-11-28-calltag-e-índice-do-intercepturlmap-x-7a64603). `/usuario/index` com login, ida · volta:
+
+| | Conexões | req/s | p50 (ms) | CPU ms/req |
+|---|---:|---:|---:|---:|
+| base `7a64603` | 1 | 838 · 829 | 1,10 · 1,12 | 1,06 · 1,06 |
+| HEAD | 1 | 865 · 873 | 1,06 · 1,06 | 1,01 · 1,01 |
+| base `7a64603` | 64 | 4.620 · 4.707 | 11,13 · 11,05 | 1,32 · 1,32 |
+| HEAD | 64 | 4.800 · 4.725 | 10,39 · 10,24 | 1,29 · 1,29 |
+
+Ganho pequeno e consistente: +4% de vazão e −3% a −5% de CPU por página. Texto e GSP no compat ficaram iguais ou um pouco melhores. No puro, a rodada mostrou texto com 64 conexões abaixo da base nas duas ordens, mas duas repetições só dessa rota não confirmaram. Na primeira, a própria base variou de 17 mil a 27 mil req/s; na segunda, o HEAD ficou de 4% a 7% abaixo, dentro do ruído desta máquina. Vale conferir de novo numa máquina dedicada.
+
 ## Próximos alvos (pendentes, ver [roadmap](roadmap.md#pendente-próximos-passos-fase-7))
 
 **Perfil de 2026-11-27** (depois da série de otimizações e do CSRF sem sessão): `/usuario/index` do sample-app com login e 1 conexão, 30 s de aquecimento e 30 s de medição (`bench/run-logado.sh` com JFR `settings=profile` em 20 s da janela, 1.726 amostras). Resultado: 253 req/s, p50 de 3,9 ms e 7,0 ms de CPU do processo por requisição. O perfil anterior a 2026-11-26 tinha ~13 ms de CPU por página. Por fase, cada amostra conta para o frame categorizado mais profundo da pilha. Os invólucros que cobrem a requisição inteira (`Persistence.withSession`, `SecurityContextHolder`, o proxy dos services) não contam:
@@ -417,5 +434,5 @@ Alvos, por ordem de ganho esperado:
 
 1. ~~**Rotas em `@CompileStatic` e indexadas**~~: feito (ver acima).
 2. ~~**Call sites das GSPs compiladas**~~: as chamadas geradas foram feitas (ver acima); o motor (`GspTemplateEngine.render`, `GspViews.render`) segue. Antes: ~5%, mais ~2,8% do motor. A expressão `${...}` da view é código da app e fica dinâmica. Os auxiliares que o compilador gera em volta dela (saída, escape, `invokeTag`) podem ser chamadas estáticas, como no `TraitInitTransformation`.
-3. ~~**O restante do framework no caminho de toda requisição**~~ (feito em boa parte em 2026-11-28, ver acima): `MessageSource.format`, `HeaderMap`, `Metrics`, os auxiliares dos interceptors e do `SecurityFilter`, `TagLibRegistry.callTag` e `QueryRunner`. São 0,4% a 0,7% cada, ~5% somados.
+3. ~~**O restante do framework no caminho de toda requisição**~~ (feito em 2026-11-28, ver acima; o `callTag` na segunda rodada do dia): `MessageSource.format`, `HeaderMap`, `Metrics`, os auxiliares dos interceptors e do `SecurityFilter`, `TagLibRegistry.callTag` e `QueryRunner`. São 0,4% a 0,7% cada, ~5% somados.
 4. **Banco:** 23% das amostras com 4 consultas por página no H2 em memória. Com o filtro `_tenantId`, o Hibernate 7.4 não guarda a tradução para SQL (ver acima). Investigar se dá para manter o plano com o filtro, ou trocá-lo por uma restrição no próprio HQL gerado.

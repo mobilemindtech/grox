@@ -1,6 +1,11 @@
 package org.grox.view.taglib
 
 import org.grox.core.ClassUtils
+
+import java.lang.invoke.CallSite
+import java.lang.invoke.LambdaMetafactory
+import java.lang.invoke.MethodHandles
+import java.lang.invoke.MethodType
 import org.grox.http.SafeHtml
 import org.grox.view.gsp.GspException
 import org.grox.view.gsp.GspRenderContext
@@ -21,7 +26,20 @@ class TagLibRegistry {
         Closure closure
         /** Tag escrita como método (closure null); chamada por reflexão, sem passar pelo metaclass. */
         java.lang.reflect.Method method
+        /** O {@link #method} ligado na carga ({@link #bind}): chamada direta, sem o {@code Method.invoke}. */
+        TagMethod1 call1
+        TagMethod2 call2
         boolean returnsObject
+    }
+
+    /** Tag {@code def tag(Map attrs)}, implementada pelo {@link LambdaMetafactory}. */
+    static interface TagMethod1 {
+        Object call(Object owner, Map attrs)
+    }
+
+    /** Tag {@code def tag(Map attrs, Closure body)}, implementada pelo {@link LambdaMetafactory}. */
+    static interface TagMethod2 {
+        Object call(Object owner, Map attrs, Closure body)
     }
 
     private final Map<String, Map<String, TagDef>> namespaces = [:]
@@ -50,8 +68,33 @@ class TagLibRegistry {
             for (java.lang.reflect.Method m : methods) {
                 if (tags.containsKey(m.name) && tags[m.name].owner.is(tagLib)) continue
                 m.trySetAccessible()
-                tags[m.name] = new TagDef(owner: tagLib, name: m.name, method: m, returnsObject: m.name in returning)
+                TagDef tag = new TagDef(owner: tagLib, name: m.name, method: m, returnsObject: m.name in returning)
+                Object ligado = bind(m)
+                if (ligado instanceof TagMethod2) tag.call2 = (TagMethod2) ligado
+                else if (ligado instanceof TagMethod1) tag.call1 = (TagMethod1) ligado
+                tags[m.name] = tag
             }
+        }
+    }
+
+    /**
+     * Gera, pelo {@link LambdaMetafactory}, um {@link TagMethod1}/{@link TagMethod2} que chama o método da tag
+     * direto (o JIT o trata como uma chamada comum). Null quando não dá para ligar (retorno primitivo ou
+     * {@code void}, classe de outro módulo/classloader sem acesso privado): a tag segue por reflexão.
+     */
+    static Object bind(java.lang.reflect.Method m) {
+        if (m.returnType.primitive) return null
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(m.declaringClass, MethodHandles.lookup())
+            boolean comCorpo = m.parameterCount == 2
+            Class<?> fi = comCorpo ? TagMethod2 : TagMethod1
+            MethodType sam = comCorpo ? MethodType.methodType(Object, Object, Map, Closure) : MethodType.methodType(Object, Object, Map)
+            MethodType inst = comCorpo ? MethodType.methodType(Object, m.declaringClass, Map, Closure)
+                    : MethodType.methodType(Object, m.declaringClass, Map)
+            CallSite site = LambdaMetafactory.metafactory(lookup, 'call', MethodType.methodType(fi), sam, lookup.unreflect(m), inst)
+            return site.target.invokeWithArguments()
+        } catch (Throwable ignored) {
+            return null
         }
     }
 
@@ -119,6 +162,8 @@ class TagLibRegistry {
     private static Object callTag(TagDef t, Map attrs, Closure body) {
         Closure b = body ?: EMPTY_BODY
         Map a = attrs instanceof TagAttributes ? attrs : new TagAttributes(attrs)
+        if (t.call2 != null) return t.call2.call(t.owner, a, b)
+        if (t.call1 != null) return t.call1.call(t.owner, a)
         if (t.method != null) {
             try {
                 return t.method.parameterCount == 1 ? t.method.invoke(t.owner, a) : t.method.invoke(t.owner, a, b)

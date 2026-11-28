@@ -44,9 +44,10 @@ class ServiceProxies {
         }
         Map<String, Closure> impl = [:]
         if (actor) {
-            Actor<ServiceCall> a = Actor.reactor({ ServiceCall call ->
+            // lambda nativa: "as Function" virava um proxy do JDK chamado a cada mensagem
+            Function<ServiceCall, Object> handler = (ServiceCall call) ->
                 ContextPropagation.bind(call.context()) { invoker.call(call.method(), call.args()) }
-            } as Function<ServiceCall, Object>)
+            Actor<ServiceCall> a = Actor.reactor(handler)
             actors << a
             proxiedMethods(type).each { String name ->
                 impl[name] = { Object[] args -> await(a.sendAndGet(new ServiceCall(name, args, ContextPropagation.capture()))) }

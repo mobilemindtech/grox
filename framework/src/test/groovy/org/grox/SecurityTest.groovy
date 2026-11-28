@@ -2,6 +2,7 @@ package org.grox
 
 import org.grox.security.AccessExpression
 import org.grox.security.AccessRule
+import org.grox.security.AccessRuleIndex
 import org.grox.security.FilterChainRule
 import org.grox.security.Authentication
 import org.grox.security.GroxUser
@@ -143,6 +144,32 @@ class SecurityTest {
         assert new AccessRule('/**/*.css', null, ['permitAll']).matches('/static/css/app.css', 'GET')
         assert new AccessRule('/**', null, ['permitAll']).matches('/qualquer/coisa', 'DELETE')
         assert new AccessRule('/api/**', 'GET', ['permitAll']).matches('/api/x', 'HEAD')
+    }
+
+    @Test
+    void 'indice do interceptUrlMap mantem a primeira regra na ordem declarada'() {
+        List<AccessRule> rules = [
+                new AccessRule('/admin/login', null, ['permitAll']),
+                new AccessRule('/*.ico', null, ['permitAll']),
+                new AccessRule('/admin/**', null, ['ROLE_ADMIN']),
+                new AccessRule('/api/**', 'GET', ['permitAll']),
+                new AccessRule('/**/*.css', null, ['permitAll']),
+                new AccessRule('/api/**', null, ['ROLE_API']),
+                new AccessRule('/adm?n', null, ['ROLE_X']),
+                new AccessRule('/', null, ['permitAll']),
+                new AccessRule('/**', null, ['isAuthenticated()'])]
+        def idx = new AccessRuleIndex(rules)
+        List<String> paths = ['/admin/login', '/admin', '/admin/', '/admin/x.css', '/admin.json', '/favicon.ico', '/api/v1',
+                              '/api', '/apix', '/x/y.css', '/admin/login/z', '/admxn', '/', '', '/outro/caminho']
+        for (String m : ['GET', 'HEAD', 'POST']) {
+            for (String p : paths) {
+                assert idx.find(p, null, m) == rules.find { it.matches(p, m) }, "${m} ${p}"
+                String c = SecurityFilter.canonicalPath(p)
+                if (c != p) assert idx.find(p, c, m) == rules.find { it.matches(p, m) || it.matches(c, m) }, "${m} ${p} ~ ${c}"
+            }
+        }
+        assert idx.find('/admin.json', '/admin', 'GET').access == ['ROLE_ADMIN']   // não escapa para o /**
+        assert idx.covers(rules) && !idx.covers(new ArrayList(rules))
     }
 
     @Test

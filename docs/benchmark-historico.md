@@ -26,9 +26,47 @@ Números do HEAD de cada rodada. Compare só a tendência; a diferença entre ro
 
 | Data | Commit | Texto compat (req/s, 64) | GSP compat (req/s, 64) | GSP compat (p50, 1) | `/usuario/index` (req/s, 1) |
 |---|---|---:|---:|---:|---:|
+| 2026-11-28 | `callTag` e índice do `interceptUrlMap` (sobre `7a64603`) | 36.704 · 34.341 | 8.120 · 4.444 | 0,46 ms | 865 a 873 |
 | 2026-11-27 | `ab23e32` | 29.840 a 31.990 | 4.207 a 6.763 | 0,72 a 0,74 ms | 154 a 159 |
 | 2026-11-27 (base) | `c7ccb7d` | 20.780 a 21.402 | 1.977 a 2.745 | 0,82 a 0,83 ms | 91 a 92 |
 | 2026-10-10 | (ver [benchmark.md](benchmark.md#grails-x-grox-compat-x-grox-puro-2026-10-10)) | 17.893 a 18.474 | 1.676 a 2.193 | 0,88 a 1,09 ms | |
+
+## 2026-11-28: `callTag` e índice do `interceptUrlMap` x `7a64603`
+
+- **Comparação:** HEAD com as tags-método ligadas pelo `LambdaMetafactory`, o `AccessRuleIndex` e os últimos proxies por requisição (ver [benchmark.md](benchmark.md#tags-método-sem-reflexão-e-índice-do-intercepturlmap-2026-11-28)), contra a base `7a64603`. A base já inclui as rotas, as chamadas da GSP e as lambdas nativas.
+- **Ambiente:** JDK 27, 8 CPUs, Linux 7.3. Máquina ociosa no início (load 0,5). Durante a medição, o load ficou em 13 a 16, com picos de 31 e 35 logo depois das rodadas com 64 conexões. Sem erros e sem respostas fora de 2xx.
+
+| req/s com 64 conexões (ida · volta) | Grails 8 | compat base | compat HEAD | puro base | puro HEAD |
+|---|---:|---:|---:|---:|---:|
+| Texto (`/ola/mundo`) | 8.016 · 7.881 | 33.782 · 31.090 | 36.704 · 34.341 | 25.933 · 27.781 | 14.057 · 16.272 |
+| GSP com layout (`/livros`) | 1.319 · 1.416 | 5.359 · 5.863 | 8.120 · 4.444 | 2.832 · 3.525 | 1.486 · 2.666 |
+| JSON (`/api/livros/7`) | 8.938 · 8.995 | 14.993 · 15.825 | 15.839 · 15.225 | 12.984 · 14.825 | 11.495 · 15.122 |
+
+| p50 com 1 conexão (ms) | Grails 8 | compat base | compat HEAD | puro base | puro HEAD |
+|---|---:|---:|---:|---:|---:|
+| Texto | 0,23 · 0,23 | 0,25 · 0,25 | 0,24 · 0,24 | 0,24 · 0,24 | 0,43 · 0,24 |
+| GSP com layout | 2,37 · 2,23 | 0,48 · 0,48 | 0,46 · 0,46 | 0,45 · 0,48 | 0,56 · 0,51 |
+| JSON | 0,40 · 0,39 | 0,35 · 0,34 | 0,33 · 0,34 | 0,73 · 0,32 | 0,61 · 0,32 |
+
+| | Grails 8 | compat base | compat HEAD | puro base | puro HEAD |
+|---|---:|---:|---:|---:|---:|
+| Até responder, com a JVM (s) | 20,6 · 20,5 | 10,1 · 9,5 | 9,5 · 9,3 | 8,5 · 8,2 | 16,1 · 9,6 |
+
+`/usuario/index` do sample-app com login (base, HEAD, HEAD, base; 60 s de aquecimento do JIT com 64 conexões antes):
+
+| | Conexões | req/s | p50 (ms) | CPU ms/req |
+|---|---:|---:|---:|---:|
+| base `7a64603` | 1 | 838 · 829 | 1,10 · 1,12 | 1,06 · 1,06 |
+| HEAD | 1 | 865 · 873 | 1,06 · 1,06 | 1,01 · 1,01 |
+| base `7a64603` | 64 | 4.620 · 4.707 | 11,13 · 11,05 | 1,32 · 1,32 |
+| HEAD | 64 | 4.800 · 4.725 | 10,39 · 10,24 | 1,29 · 1,29 |
+
+**O que a rodada mostrou:**
+
+- **`/usuario/index`:** +3% a +5% de vazão e −3% a −5% de CPU por página, nas duas ordens. É o `callTag` sem reflexão; o `interceptUrlMap` do sample-app tem só 19 regras.
+- **Compat:** texto +9% com 64 conexões e p50 com 1 conexão um pouco menor em texto, GSP e JSON.
+- **Puro, texto com 64 conexões:** abaixo da base nas duas ordens (14 a 16 mil contra 26 a 28 mil req/s), o que passaria do limite de regressão. A primeira subida do puro HEAD também demorou 16 s, contra 8 a 10 s nas outras, sinal de máquina ocupada naquele momento. Duas repetições só dessa rota não confirmaram a queda. Na primeira, na ordem base, HEAD, HEAD, base, a base deu 17.353 e 26.855 e o HEAD 20.502 e 24.044. Na segunda, na ordem HEAD, base, base, HEAD, com 15 s, o HEAD deu 27.007 e 26.090 e a base 28.142 e 28.595. A diferença que sobra, de 4% a 7%, fica dentro do ruído desta máquina. A rota de texto do puro só passa pelo `RouteContext` (`buildParams` em `@CompileStatic` e a lambda do `sessionProvider`), que ficou mais barato no perfil. **Conferir na próxima rodada.**
+- **Contra o Grails 8:** texto com 1 conexão agora empata (0,24 contra 0,23 ms); GSP com layout é cerca de 5× mais rápida.
 
 ## 2026-11-27: `ab23e32` x `c7ccb7d`
 
