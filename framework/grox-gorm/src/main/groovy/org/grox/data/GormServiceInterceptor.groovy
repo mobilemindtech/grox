@@ -6,7 +6,9 @@ import grails.gorm.multitenancy.Tenants
 import grails.gorm.multitenancy.WithoutTenant
 import grails.gorm.transactions.ReadOnly
 import grails.gorm.transactions.Transactional
+import org.grox.service.ServiceAdvice
 import org.grox.service.ServiceInterceptor
+import org.grox.service.ServiceInvocation
 import org.springframework.transaction.annotation.Propagation
 
 import java.lang.reflect.Method
@@ -26,24 +28,32 @@ class GormServiceInterceptor implements ServiceInterceptor {
     int getOrder() { 100 }
 
     @Override
-    Map<String, Closure> interceptors(Class<?> type, Object target, Set<String> methods) {
+    Map<String, ServiceAdvice> advices(Class<?> type, Object target, Set<String> methods) {
         Map<String, Propagation> transactional = transactionalMethods(type, methods)
         Set<String> readOnly = readOnlyMethods(type, methods)
         Map<String, Object> tenancy = tenantModes(type, methods)
-        Map<String, Closure> result = [:]
+        Map<String, ServiceAdvice> result = [:]
         (transactional.keySet() + tenancy.keySet()).each { String name ->
             result[name] = interceptor(type, target, name, transactional[name], name in readOnly, tenancy[name])
         }
         result
     }
 
-    /** A closure de cada chamada: estática, com o read-only resolvido uma vez (antes, {@code name in readOnly} a cada chamada). */
+    /**
+     * O advice de cada método, com o read-only resolvido uma vez. Lambda nativa: chamada direta pelo proxy. A closure
+     * da chamada só é criada para as APIs que a recebem ({@code withTransaction}, {@code Tenants.withId}).
+     */
     @groovy.transform.CompileStatic
-    private static Closure interceptor(Class<?> type, Object target, String name, Propagation propagation, boolean ro, Object mode) {
-        return { Closure call ->
-            Closure body = propagation == null ? call : { -> transaction(type, name, propagation, ro, call) }
-            mode == null ? body.call() : withTenant(mode, target, body)
+    private static ServiceAdvice interceptor(Class<?> type, Object target, String name, Propagation propagation, boolean ro, Object mode) {
+        ServiceAdvice advice
+        if (mode == null) {
+            advice = (ServiceInvocation tx) -> transaction(type, name, propagation, ro, { -> tx.proceed() })
+        } else if (propagation == null) {
+            advice = (ServiceInvocation tenant) -> withTenant(mode, target, { -> tenant.proceed() })
+        } else {
+            advice = (ServiceInvocation both) -> withTenant(mode, target, { -> transaction(type, name, propagation, ro, { -> both.proceed() }) })
         }
+        advice
     }
 
     @groovy.transform.CompileStatic

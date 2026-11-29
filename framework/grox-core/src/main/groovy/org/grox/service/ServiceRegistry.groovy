@@ -24,16 +24,16 @@ class ServiceRegistry implements AutoCloseable {
         Object target = type.getDeclaredConstructor().newInstance()
         targets[name] = target
         boolean actor = isActor(type)
-        Map<String, List<Closure>> arounds = interceptors(type, target)
+        Map<String, List<ServiceAdvice>> arounds = interceptors(type, target)
         beans[name] = actor || arounds ? ServiceProxies.create(type, target, actor, arounds, actors) : target
     }
 
     /** Interceptadores de cada método, na ordem (o primeiro por fora). */
-    static Map<String, List<Closure>> interceptors(Class<?> type, Object target) {
+    static Map<String, List<ServiceAdvice>> interceptors(Class<?> type, Object target) {
         Set<String> methods = ServiceProxies.proxiedMethods(type)
-        Map<String, List<Closure>> arounds = [:]
+        Map<String, List<ServiceAdvice>> arounds = [:]
         INTERCEPTORS.each { ServiceInterceptor i ->
-            i.interceptors(type, target, methods).each { String m, Closure c -> arounds.computeIfAbsent(m) { [] } << c }
+            i.advices(type, target, methods).each { String m, ServiceAdvice a -> arounds.computeIfAbsent(m) { [] } << a }
         }
         arounds
     }

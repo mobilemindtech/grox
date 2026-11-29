@@ -405,6 +405,23 @@ A/B pelo `bench/rodada.sh` contra `7a64603`. O resultado completo está em [benc
 
 Ganho pequeno e consistente: +4% de vazão e −3% a −5% de CPU por página. Texto e GSP no compat ficaram iguais ou um pouco melhores. No puro, a rodada mostrou texto com 64 conexões abaixo da base nas duas ordens, mas duas repetições só dessa rota não confirmaram. Na primeira, a própria base variou de 17 mil a 27 mil req/s; na segunda, o HEAD ficou de 4% a 7% abaixo, dentro do ruído desta máquina. Vale conferir de novo numa máquina dedicada.
 
+## Proxy dos services gerado e `params` sem `GroovyObject` (2026-11-29)
+
+Perfil da `/usuario/index` com 1 conexão, depois de `f8b9ffc`, com 1.808 amostras. Classificando cada amostra pelo primeiro frame fora do runtime do Groovy:
+
+- **Proxy dos services e interceptadores: 2,2%,** com duas chamadas de service por página. O proxy do `ProxyGenerator` chamava uma closure por método (`Closure$CallOverride.guardsPass`, `nonStockMetaClass`). A cadeia do `ServiceInterceptor` era outra closure por camada, e o alvo era chamado pelo `InvokerHelper.invokeMethod` (`coerceArgumentsToClasses`).
+- **`Class.getMethods` (`PublicMethods`): 1,8%,** dos quais 1,2% numa linha do controller: `params.max = Math.min(max ?: 10, 100)`. No Groovy 6.0.0, `ScriptBytecodeAdapter.setProperty` chama `receiver.getClass().getMethod("setProperty", String, Object)` a cada atribuição de propriedade sem setter a um `GroovyObject`. Num `Map` escrito em Groovy, o `getMethod` percorre toda a hierarquia do `LinkedHashMap`. Num microbenchmark, `params.max = i` custou ~1.000 ns, contra 58 ns num `LinkedHashMap` comum e ~40 ns com o `params` em `@POJO`. Dentro de closures, até um POGO com setter paga ~450 ns (3 ns num método). A 6.0.0 é a versão mais recente publicada.
+
+O que mudou:
+
+- **`ServiceProxyClass`:** gera em ASM a subclasse-proxy do service (`UsuarioService$GroxProxy1`), no pacote e no classloader dele. Um método sem interceptador e fora de ator chama o alvo direto. Os outros vão ao `ServiceDispatcher` com o índice do método. A cadeia de `ServiceAdvice` roda e, no fim, volta ao proxy (`ServiceTarget.call`), que chama o alvo com `invokevirtual`. Sem acesso para gerar a classe, vale o `ProxyGenerator`.
+- **`ServiceInterceptor.advices`:** devolve um `ServiceAdvice` (interface funcional) por método. O `GormServiceInterceptor` usa lambdas, e a closure só é criada para as APIs que a recebem (`withTransaction`, `Tenants.withId`). O formato antigo, `interceptors` com closures, é adaptado.
+- **`@POJO`:** `GroxParams`, `GrailsParameterMap` e `TagAttributes` deixam de ser `GroovyObject`. O `where` chama `setResolveStrategy`, e o flash sem sessão usa uma lambda.
+
+Depois, no mesmo perfil, proxy e interceptadores somam **0,3%** e `getMethods` **0,7%**, que é o que sobra de atribuições no código das apps.
+
+A/B pelo `bench/rodada.sh` contra `f8b9ffc`; o resultado completo está em [benchmark-historico.md](benchmark-historico.md#2026-11-29-proxy-dos-services-e-params-x-f8b9ffc). Na `/usuario/index` com 64 conexões, a vazão foi de 4.705 e 4.654 para 4.960 e 4.757 req/s (+2% a +5%). O ganho é pequeno porque a página faz só duas chamadas de service; em telas e jobs com muitas chamadas, o efeito por chamada (de µs para ns) pesa mais.
+
 ## Próximos alvos (pendentes, ver [roadmap](roadmap.md#pendente-próximos-passos-fase-7))
 
 **Perfil de 2026-11-27** (depois da série de otimizações e do CSRF sem sessão): `/usuario/index` do sample-app com login e 1 conexão, 30 s de aquecimento e 30 s de medição (`bench/run-logado.sh` com JFR `settings=profile` em 20 s da janela, 1.726 amostras). Resultado: 253 req/s, p50 de 3,9 ms e 7,0 ms de CPU do processo por requisição. O perfil anterior a 2026-11-26 tinha ~13 ms de CPU por página. Por fase, cada amostra conta para o frame categorizado mais profundo da pilha. Os invólucros que cobrem a requisição inteira (`Persistence.withSession`, `SecurityContextHolder`, o proxy dos services) não contam:

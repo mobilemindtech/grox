@@ -6,11 +6,15 @@ import org.grox.core.Conversions
  * Equivalente ao {@code GrailsParameterMap}: valores String ou List, conversão
  * tipada ({@code params.int('max')}) e acesso aninhado ({@code params.book.title}
  * para a chave {@code book.title}).
+ * <p>{@code @POJO}: sem {@code GroovyObject}. No Groovy 6.0.0, atribuir uma propriedade dinâmica a um
+ * {@code GroovyObject} ({@code params.max = 10} numa action) passa por {@code ScriptBytecodeAdapter.setProperty},
+ * que chama {@code getClass().getMethod("setProperty", ...)} a cada vez: ~1 µs num Map, contra ~40 ns sem ele.
  */
+@groovy.transform.CompileStatic
+@groovy.transform.stc.POJO
 class GroxParams extends grails.web.servlet.mvc.GrailsParameterMap {
 
     @Override
-    @groovy.transform.CompileStatic
     Object get(Object key) {
         if (containsKey(key)) return super.get(key)
         String prefix = String.valueOf(key) + '.'
@@ -53,8 +57,8 @@ class GroxParams extends grails.web.servlet.mvc.GrailsParameterMap {
         Object v = first(name)
         if (v == null) return defaultValue
         String s = v.toString().trim().toLowerCase()
-        if (s in ['true', 'on', 'yes', '1']) return true
-        if (s in ['false', 'off', 'no', '0']) return false
+        if (s == 'true' || s == 'on' || s == 'yes' || s == '1') return true
+        if (s == 'false' || s == 'off' || s == 'no' || s == '0') return false
         defaultValue
     }
 

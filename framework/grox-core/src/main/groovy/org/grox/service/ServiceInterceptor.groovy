@@ -10,10 +10,22 @@ interface ServiceInterceptor {
     int getOrder()
 
     /**
-     * Por nome de método, um closure que recebe a chamada ({@code Closure} sem argumentos) e a executa
-     * com o comportamento do interceptador. Vazio se nenhum método da classe é interceptado.
+     * Por nome de método, o {@link ServiceAdvice} do interceptador. Vazio se nenhum método da classe é
+     * interceptado. O padrão adapta o {@link #interceptors} (formato antigo, com closures).
      *
      * @param methods os métodos que o proxy atende
      */
-    Map<String, Closure> interceptors(Class<?> type, Object target, Set<String> methods)
+    default Map<String, ServiceAdvice> advices(Class<?> type, Object target, Set<String> methods) {
+        Map<String, ServiceAdvice> result = [:]
+        interceptors(type, target, methods).each { String name, Closure c -> result[name] = ServiceAdvice.fromClosure(c) }
+        result
+    }
+
+    /**
+     * Formato antigo: por nome de método, um closure que recebe a chamada ({@code Closure} sem argumentos) e a
+     * executa. Cada camada passa pela {@code ClosureMetaClass}; prefira {@link #advices}.
+     */
+    default Map<String, Closure> interceptors(Class<?> type, Object target, Set<String> methods) {
+        [:]
+    }
 }

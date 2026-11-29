@@ -34,7 +34,7 @@ class DetachedCriteria<T> implements Iterable<T> {
 
     static Criterion criterionOf(Closure body, boolean any) {
         Closure c = (Closure) body.clone()
-        c.resolveStrategy = Closure.OWNER_FIRST
+        c.setResolveStrategy(Closure.OWNER_FIRST)   // o setter: "c.resolveStrategy = " fazia um getMethod a cada where (Groovy 6.0.0)
         Object r = c.maximumNumberOfParameters == 0 ? c.call() : c.call((Object) null)
         if (r instanceof WhereAny) return any ? Where.or(((WhereAny) r).criteria as Criterion[]) : Where.and(((WhereAny) r).criteria as Criterion[])
         if (r instanceof Criterion) return (Criterion) r

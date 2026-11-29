@@ -153,6 +153,13 @@ class DataBindingTest {
         assert params.list('ids') == ['1', '2']
         assert params.list('max') == ['10']
         assert params.livro.titulo == 'X'
+        // atribuição dinâmica (params.max = 10 numa action) sem o setProperty do GroovyObject (@POJO)
+        params.max = 20
+        params.offset = params.int('max') * 2
+        assert params.max == 20 && params.offset == 40 && params['max'] == 20
+        assert !(params instanceof GroovyObject) && !(new org.grox.view.taglib.TagAttributes([:]) instanceof GroovyObject)
+        params.with { sort = 'nome' }
+        assert params.sort == 'nome'
     }
 
     @Test

@@ -8,7 +8,6 @@ import org.grox.core.ContextPropagation
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.util.concurrent.ExecutionException
-import java.util.function.Function
 
 /**
  * Proxy-subclasse de um service (injeção tipada continua funcionando) que aplica:
@@ -18,7 +17,8 @@ import java.util.function.Function
  *   <li>os {@link ServiceInterceptor} dos módulos (transação e tenant do GORM), do primeiro (por fora)
  *       ao último.</li>
  * </ul>
- * Chamadas internas ({@code this.metodo()}) não passam pelo proxy.
+ * Chamadas internas ({@code this.metodo()}) não passam pelo proxy. A subclasse é gerada pelo
+ * {@link ServiceProxyClass}; sem ela, o {@code ProxyGenerator} do Groovy.
  * <p>{@code @CompileStatic}: roda em toda chamada de service, e o mesmo call site atende services de tipos
  * diferentes (no despacho dinâmico, o Groovy religava o call site a cada troca de tipo).
  */
@@ -28,48 +28,64 @@ class ServiceProxies {
     static final Set<String> SKIP = ['getMetaClass', 'setMetaClass', 'invokeMethod', 'getProperty', 'setProperty',
                                      'equals', 'hashCode', 'toString', 'getClass', 'getLog'] as Set
 
-    /** @param arounds por método, os interceptadores na ordem (o primeiro por fora) */
-    static Object create(Class<?> type, Object target, boolean actor, Map<String, List<Closure>> arounds, List<Actor> actors) {
-        Closure invoker = { String name, Object[] args ->
-            Closure call = { -> InvokerHelper.invokeMethod(target, name, args) }
-            List<Closure> chain = arounds[name]
-            if (chain) {
-                for (int i = chain.size() - 1; i >= 0; i--) {
-                    Closure around = chain[i]
-                    Closure inner = call
-                    call = { -> around.call(inner) }
-                }
-            }
-            call.call()
+    /**
+     * @param arounds por nome de método, os interceptadores na ordem (o primeiro por fora)
+     * @param actors recebe o ator do service, com {@code actor}
+     */
+    static Object create(Class<?> type, Object target, boolean actor, Map<String, List<ServiceAdvice>> arounds, List<Actor> actors) {
+        List<Method> methods = proxiedMethodList(type)
+        int n = methods.size()
+        String[] names = new String[n]
+        ServiceAdvice[][] advices = new ServiceAdvice[n][]
+        boolean[] direct = new boolean[n]
+        for (int i = 0; i < n; i++) {
+            names[i] = methods.get(i).name
+            List<ServiceAdvice> chain = arounds.get(names[i])
+            advices[i] = chain == null ? new ServiceAdvice[0] : chain.toArray(new ServiceAdvice[0])
+            direct[i] = !actor && advices[i].length == 0
         }
+        ServiceDispatcher dispatcher = new ServiceDispatcher(names, advices)
+        if (actor) actors.add(dispatcher.startActor())
+        Object proxy = ServiceProxyClass.create(type, target, dispatcher, methods, direct)
+        if (proxy != null) {
+            dispatcher.target = (ServiceDispatcher.ServiceTarget) proxy
+            return proxy
+        }
+        // sem a subclasse gerada: o ProxyGenerator do Groovy, com o alvo pelo nome (as sobrecargas pelo runtime)
+        dispatcher.target = (int i, Object[] args) -> InvokerHelper.invokeMethod(target, names[i], args)
         Map<String, Closure> impl = [:]
-        if (actor) {
-            // lambda nativa: "as Function" virava um proxy do JDK chamado a cada mensagem
-            Function<ServiceCall, Object> handler = (ServiceCall call) ->
-                ContextPropagation.bind(call.context()) { invoker.call(call.method(), call.args()) }
-            Actor<ServiceCall> a = Actor.reactor(handler)
-            actors << a
-            proxiedMethods(type).each { String name ->
-                impl[name] = { Object[] args -> await(a.sendAndGet(new ServiceCall(name, args, ContextPropagation.capture()))) }
-            }
-        } else {
+        for (int i = 0; i < n; i++) {
+            String name = names[i]
+            if (impl.containsKey(name)) continue
+            int index = i
             // todos os métodos vão ao alvo, não só os interceptados: o proxy é outra instância, sem as dependências
             // injetadas (um método sem anotação rodava no proxy e via o service injetado como null)
-            proxiedMethods(type).each { String name ->
-                impl[name] = arounds.containsKey(name) ?
-                        { Object[] args -> invoker.call(name, args) } :
-                        { Object[] args -> InvokerHelper.invokeMethod(target, name, args) }   // só delega, sem as closures do invoker
-            }
+            impl.put(name, direct[i] ? { Object[] args -> InvokerHelper.invokeMethod(target, name, args) }
+                    : { Object[] args -> dispatcher.invoke(index, args) })
         }
         ProxyGenerator.INSTANCE.instantiateAggregateFromBaseClass(impl, type)
+    }
+
+    /** Os métodos que o proxy sobrescreve, um por assinatura. */
+    static List<Method> proxiedMethodList(Class<?> type) {
+        List<Method> result = []
+        Set<String> vistos = new HashSet<>()
+        for (Method m : type.methods) {
+            if (proxied(m) && !m.bridge && vistos.add(m.name + Arrays.toString(m.parameterTypes))) result.add(m)
+        }
+        result
+    }
+
+    private static boolean proxied(Method m) {
+        !Modifier.isStatic(m.modifiers) && !Modifier.isFinal(m.modifiers) && !m.synthetic &&
+                m.declaringClass != Object && m.declaringClass != GroovyObject &&
+                !m.name.contains('$') && !SKIP.contains(m.name)
     }
 
     static Set<String> proxiedMethods(Class<?> type) {
         Set<String> names = new LinkedHashSet<>()
         for (Method m : type.methods) {
-            if (!Modifier.isStatic(m.modifiers) && !Modifier.isFinal(m.modifiers) && !m.synthetic &&
-                    m.declaringClass != Object && m.declaringClass != GroovyObject &&
-                    !m.name.contains('$') && !(m.name in SKIP)) names << m.name
+            if (proxied(m)) names << m.name
         }
         names
     }

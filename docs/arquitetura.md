@@ -111,7 +111,7 @@ O contexto de execução vive em `ScopedValue` (Java 25+):
 
 Os três últimos são capturados por `ContextPropagation` na chamada a um service-ator e vinculados na thread do ator. Nas tarefas assíncronas (`grails.async`) vão a requisição, a autenticação e o tenant, sem a sessão Hibernate: cada tarefa abre a sua sob demanda. Cada módulo declara os seus valores num `org.grox.core.ContextProvider` (`GormContextProvider`, `SecurityContextProvider`, `RequestContextProvider`), registrado em `META-INF/services`.
 
-Transação e tenant dos services (`@Transactional`, `@ReadOnly`, `@WithoutTenant`, `@CurrentTenant`, `@Tenant`) vêm do `GormServiceInterceptor`, um `org.grox.service.ServiceInterceptor` do módulo GORM; o `ServiceProxies` do core só monta o proxy, o ator e a cadeia de interceptadores.
+Transação e tenant dos services (`@Transactional`, `@ReadOnly`, `@WithoutTenant`, `@CurrentTenant`, `@Tenant`) vêm do `GormServiceInterceptor`, um `org.grox.service.ServiceInterceptor` do módulo GORM; o `ServiceProxies` do core só monta o proxy, o ator e a cadeia de interceptadores (`ServiceAdvice`). O proxy é uma subclasse gerada pelo `ServiceProxyClass` (ASM, no pacote e no classloader do service): o método sem interceptador chama o alvo direto, e os outros passam pelo `ServiceDispatcher`. Sem acesso para gerar a classe, vale o `ProxyGenerator` do Groovy.
 
 ## Descoberta de artefatos e AST
 

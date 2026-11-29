@@ -41,7 +41,7 @@ class FlashScope implements Serializable, org.grox.session.SessionValue {
         }
         if (avulso == null) {
             FlashScope novo = new FlashScope()
-            novo.attach = (Runnable) { -> session.apply(true).setAttribute(KEY, novo) }
+            novo.attach = () -> session.apply(true).setAttribute(KEY, novo)   // lambda nativa: a closure virava proxy
             req.setAttribute(DETACHED, novo)
             avulso = novo
         }

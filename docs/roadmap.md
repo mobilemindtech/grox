@@ -34,7 +34,9 @@ Status: **não iniciado**. Ordem sugerida:
   - [x] GSP compilada (2026-11-27): texto, `${}`, tags e `g:set` geram `GspPage.__text(this, n)` e afins, ligados com `invokestatic` pelo `GspDirectCalls` (antes, no corpo das tags, passavam pela `ClosureMetaClass`). `/usuario/index`: +15% com 64 conexões, p50 com 1 conexão de ~2,35 para ~1,85 ms (ver [benchmark.md](benchmark.md#chamadas-geradas-pela-gsp-com-invokestatic-2026-11-27))
   - [x] Motor da GSP (2026-11-28): `GspTemplateEngine.render` e `GspViews.render` em `@CompileStatic` (o `page.binding = ...` passava pelo `setProperty` do `Script`)
   - [x] Restante do caminho de toda requisição (2026-11-28): lambdas nativas no lugar das closures passadas a interfaces funcionais (proxies do JDK a cada requisição), `TenantSupport.hibernateTenant`, `HeaderMap`, `MessageSource`, `Metrics.RouteStats`, `AccessExpression`, `Html.attributes`, `WebRequest.buildParams`, `QueryRunner`, `SiteMeshLayouts.findLayout`. `/usuario/index` +25% e texto +37% com 64 conexões (ver [benchmark.md](benchmark.md#lambdas-nativas-motor-da-gsp-e-o-restante-do-caminho-de-toda-requisição-2026-11-28))
-  - [ ] Cadeia de interceptadores dos services (`ServiceInterceptor`): cada camada é uma `Closure` chamada pela `ClosureMetaClass`; trocar a API por uma interface funcional
+  - [x] Services (2026-11-29): proxy-subclasse gerada em ASM (`ServiceProxyClass`), com chamada direta ao alvo, e cadeia de `ServiceAdvice` (interface funcional; o `interceptors` com closures continua aceito). Proxy e interceptadores de 2,2% para 0,3% das amostras da `/usuario/index`
+  - [x] `params.max = 10` custava ~1 µs: no Groovy 6.0.0, atribuir propriedade a um `GroovyObject` chama `Class.getMethod` a cada vez. `GroxParams`, `GrailsParameterMap` e `TagAttributes` em `@POJO` (~40 ns); também o `resolveStrategy` do `where` e o `attach` do flash. `getMethods` de 1,8% para 0,7% das amostras
+  - [ ] Reportar ao Groovy o `getMethod` por atribuição em `ScriptBytecodeAdapter.setProperty` (6.0.0); dentro de closures ele atinge também POGOs com setter (~450 ns)
   - [x] `TagLibRegistry.callTag` (2026-11-28): as tags escritas como método são ligadas na carga pelo `LambdaMetafactory` (`TagMethod1`/`TagMethod2`), sem o `Method.invoke` (~1,3%); sem acesso à classe, a tag segue por reflexão. Também sem proxy do JDK por requisição no `RouteContext` do `grox-dsl`, no `getFlash()`, no `PerRequestControllerDispatcher` e no ator dos services
   - [ ] Banco com o filtro `_tenantId`: manter a tradução para SQL no cache (restrição no HQL gerado em vez do filtro?)
   - [ ] Liberar a conexão JDBC após cada transação durante a renderização da view
@@ -141,7 +143,7 @@ Revisão das mudanças desde `14c439e` (compatibilidades do app B e do app C, ch
 
 **Desempenho (medir antes, JFR/bench no app-c-web):**
 - [ ] hasOne multi-tenant: subselect correlacionado e carga eager por hasOne (o `Cliente` tem 4). Alternativa: `fetch LAZY` sem `not-found` e o filho como alvo de proxy
-- [ ] Proxy de service com `MethodHandle` em vez de `InvokerHelper` (1 a 2 µs por chamada)
+- [x] Proxy de service sem `InvokerHelper` (1 a 2 µs por chamada): subclasse gerada com chamada direta ao alvo (2026-11-29, ver a Fase 7)
 - [x] `interceptUrlMap` do app-c-web (~288 regras) linear por requisição: `AccessRuleIndex` (2026-11-28), candidatos pelo primeiro segmento literal mais as regras com curinga, na ordem declarada
 - [ ] Audit log síncrono pede uma segunda conexão com a da requisição presa: risco de esgotar o Hikari sob carga (`asyncWrite` como recomendação)
 
