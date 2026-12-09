@@ -5,7 +5,7 @@ Este capítulo coloca o Grox para rodar: primeiro os dois exemplos do repositór
 ## Requisitos
 
 - **JDK:** qualquer JDK recente para rodar o Gradle. O JDK 27 usado pelo build é baixado pelo toolchain do Gradle.
-- **Groovy:** não precisa instalar; o Groovy 6.0.0 vem pelas dependências.
+- **Groovy:** não precisa instalar; o Groovy 6.0.1 vem pelas dependências.
 - **Redis** (opcional): só para sessão no Redis e para os testes que o usam (`redis-server` no PATH; sem ele, esses testes são pulados).
 
 O framework ainda não é publicado num repositório Maven. Por enquanto, uma aplicação é um subprojeto do build do Grox (incluída no `settings.gradle`) e depende de `project(':framework')` ou dos módulos `project(':framework:grox-*')`.

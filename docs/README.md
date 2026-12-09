@@ -29,4 +29,4 @@ Rotas do exemplo:
 - `/api/usuarios`: API REST em JSON
 - `/ola/Nome`: texto simples
 
-Requisitos: JDK 27 (baixado pelo toolchain do Gradle) e Groovy 6.0.0.
+Requisitos: JDK 27 (baixado pelo toolchain do Gradle) e Groovy 6.0.1.

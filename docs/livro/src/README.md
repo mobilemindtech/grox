@@ -37,7 +37,7 @@ Os exemplos de código seguem o `sample-app/` (layout Grails) e o `sample-plain/
 
 | Componente | Versão |
 |---|---|
-| Groovy | 6.0.0 |
+| Groovy | 6.0.1 |
 | JDK | 27 (baixado pelo toolchain do Gradle) |
 | Netty | 4.2 |
 | Hibernate | 7.4 |

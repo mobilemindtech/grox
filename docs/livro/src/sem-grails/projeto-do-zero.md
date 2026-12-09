@@ -5,7 +5,7 @@ Este capítulo monta uma aplicação sem `grails-app/`, do `settings.gradle` à 
 ## Requisitos
 
 - JDK 27, que o Gradle baixa pelo toolchain (plugin `foojay-resolver`).
-- Groovy 6.0.0, que vem como dependência do framework.
+- Groovy 6.0.1, que vem como dependência do framework.
 - Gradle 9 (use o wrapper do repositório).
 
 ## `settings.gradle`

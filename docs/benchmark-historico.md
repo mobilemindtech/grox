@@ -26,11 +26,57 @@ Números do HEAD de cada rodada. Compare só a tendência; a diferença entre ro
 
 | Data | Commit | Texto compat (req/s, 64) | GSP compat (req/s, 64) | GSP compat (p50, 1) | `/usuario/index` (req/s, 1) |
 |---|---|---:|---:|---:|---:|
+| 2026-12-08 | Groovy 6.0.1 (sobre `422c8e7`) | 24.611 · 19.923 | 2.669 · 2.258 | 0,51 ms | 679 a 701 (medido à parte) |
 | 2026-11-29 | proxy dos services e `params` (sobre `f8b9ffc`) | 39.875 · 33.194 | 9.137 · 8.241 | 0,44 a 0,48 ms | 869 a 893 |
 | 2026-11-28 | `callTag` e índice do `interceptUrlMap` (sobre `7a64603`) | 36.704 · 34.341 | 8.120 · 4.444 | 0,46 ms | 865 a 873 |
 | 2026-11-27 | `ab23e32` | 29.840 a 31.990 | 4.207 a 6.763 | 0,72 a 0,74 ms | 154 a 159 |
 | 2026-11-27 (base) | `c7ccb7d` | 20.780 a 21.402 | 1.977 a 2.745 | 0,82 a 0,83 ms | 91 a 92 |
 | 2026-10-10 | (ver [benchmark.md](benchmark.md#grails-x-grox-compat-x-grox-puro-2026-10-10)) | 17.893 a 18.474 | 1.676 a 2.193 | 0,88 a 1,09 ms | |
+
+## 2026-12-08: Groovy 6.0.1 x `422c8e7` (Groovy 6.0.0)
+
+- **Comparação:** HEAD só com o Groovy 6.0.1, que corrige o `getMethod` a cada atribuição de propriedade em `ScriptBytecodeAdapter.setProperty` (GROOVY-12489), contra a base `422c8e7`, no Groovy 6.0.0.
+- **Ambiente:** JDK 27, 8 CPUs, Linux 7.3, logo depois de reiniciar a máquina (Dropbox e outros serviços sincronizando). Load 0,95 no início; durante a medição, 12 a 15, com picos de 29 e 32. Sem erros. Os números absolutos ficaram abaixo da rodada de 2026-11-29 nas duas versões, inclusive no Grails 8, por causa da máquina.
+
+| req/s com 64 conexões (ida · volta) | Grails 8 | compat base | compat HEAD | puro base | puro HEAD |
+|---|---:|---:|---:|---:|---:|
+| Texto (`/ola/mundo`) | 9.343 · 4.663 | 40.018 · 19.660 | 24.611 · 19.923 | 13.764 · 17.342 | 10.512 · 10.620 |
+| GSP com layout (`/livros`) | 1.413 · 738 | 2.239 · 2.905 | 2.669 · 2.258 | 1.828 · 2.008 | 2.442 · 1.805 |
+| JSON (`/api/livros/7`) | 9.465 · 5.012 | 13.206 · 12.415 | 12.041 · 12.760 | 9.656 · 11.900 | 11.523 · 6.603 |
+
+| p50 com 1 conexão (ms) | Grails 8 | compat base | compat HEAD | puro base | puro HEAD |
+|---|---:|---:|---:|---:|---:|
+| Texto | 0,22 · 0,31 | 0,26 · 0,27 | 0,28 · 0,27 | 0,27 · 0,27 | 0,27 · 0,26 |
+| GSP com layout | 1,82 · 3,14 | 0,46 · 0,49 | 0,51 · 0,51 | 0,50 · 0,54 | 0,58 · 0,49 |
+| JSON | 0,37 · 0,45 | 0,45 · 0,40 | 0,46 · 0,46 | 0,34 · 0,42 | 0,43 · 0,37 |
+
+| | Grails 8 | compat base | compat HEAD | puro base | puro HEAD |
+|---|---:|---:|---:|---:|---:|
+| Até responder, com a JVM (s) | 18,4 · 23,4 | 8,8 · 11,8 | 11,2 · 10,4 | 10,0 · 11,1 | 10,0 · 9,5 |
+
+`/usuario/index` do sample-app com login. Na rodada (base, HEAD, HEAD, base):
+
+| | Conexões | req/s | p50 (ms) | CPU ms/req |
+|---|---:|---:|---:|---:|
+| base `422c8e7` | 1 | 812 · 772 | 1,14 · 1,18 | 1,07 · 1,14 |
+| HEAD | 1 | 385 · 401 | 2,26 · 2,24 | 2,27 · 2,01 |
+| base `422c8e7` | 64 | 3.804 · 3.451 | 13,69 · 14,67 | 1,69 · 1,76 |
+| HEAD | 64 | 1.349 · 2.049 | 29,89 · 20,30 | 2,23 · 1,98 |
+
+Medido de novo logo depois, à parte (`bench/run-logado.sh`, HEAD, base, HEAD, base):
+
+| | Conexões | req/s | CPU ms/req |
+|---|---:|---:|---:|
+| base `422c8e7` | 1 | 690 · 649 | 1,28 · 1,38 |
+| HEAD | 1 | 679 · 701 | 1,28 · 1,26 |
+| base `422c8e7` | 64 | 2.864 · 2.706 | 2,00 · 2,07 |
+| HEAD | 64 | 2.669 · 2.772 | 2,06 · 1,99 |
+
+**O que a rodada mostrou:**
+
+- **Sem regressão nem ganho mensurável.** Na app de livros, as diferenças entre base e HEAD mudam de lado entre a ida e a volta e ficam dentro do ruído desta máquina. No p50 com 1 conexão, o mais estável, as duas versões empatam.
+- **`/usuario/index`:** na rodada, o HEAD saiu com metade da vazão nas duas medições, mas a diferença não se repetiu. Medidas à parte, em ordem alternada, as duas versões ficaram iguais (cerca de 680 req/s e 1,3 ms de CPU por requisição com 1 conexão). Também com JFR (perfil `profile`, 1 conexão) elas empataram: 666 req/s no HEAD e 618 na base. A queda na rodada coincidiu com serviços sincronizando logo depois de reiniciar a máquina; **não é regressão**.
+- **Por que não há ganho:** nos dois perfis com JFR, nenhuma amostra tem `Class.getMethod` chamado pelo `ScriptBytecodeAdapter.setProperty`, nem na 6.0.0. Os contornos que já estavam no framework (`params` e `TagAttributes` em `@POJO`, `setResolveStrategy` no `where`) tiraram essas atribuições do caminho. A correção da 6.0.1 vale para o código dinâmico das apps: atribuições a propriedades de `Map` escritos em Groovy e, dentro de closures, até a POGOs com setter (~450 ns na 6.0.0).
 
 ## 2026-11-29: proxy dos services e `params` x `f8b9ffc`
 
