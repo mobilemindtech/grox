@@ -691,6 +691,7 @@ API:
 | `Tenants.withId('acme') { ... }`, `Tarefa.withTenant('acme') { }` | Executa com outro tenant (abre uma nova sessão se necessário) |
 | `Tenants.withCurrent { }` | Executa com o tenant resolvido |
 | `Tenants.withoutId { }` | Sem filtro: vê todos os tenants. Para gravar, atribua o `tenantId` explicitamente |
+| `Tenants.withId(hibernateDatastore, id) { }` (e `currentId`, `withCurrent`, `withoutId`) | As formas do GORM com o datastore (instância ou classe) no primeiro argumento: o Grox tem um datastore só e o ignora |
 | `@WithoutTenant`, `@Tenant({ 'acme' })`, `@CurrentTenant` | Em services (classe ou método), combináveis com `@Transactional`. **Opcionais**: veja abaixo |
 
 **Controllers e services não precisam de anotação**, como no GORM em modo DISCRIMINATOR:

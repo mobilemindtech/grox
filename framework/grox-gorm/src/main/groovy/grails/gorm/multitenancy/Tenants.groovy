@@ -6,7 +6,9 @@ import org.grails.datastore.mapping.multitenancy.exceptions.TenantNotFoundExcept
 
 /**
  * API de tenants do GORM: {@code Tenants.currentId()}, {@code Tenants.withId(id) { }},
- * {@code Tenants.withCurrent { }}, {@code Tenants.withoutId { }}.
+ * {@code Tenants.withCurrent { }}, {@code Tenants.withoutId { }}. Cada uma também com o datastore (a instância,
+ * como o {@code hibernateDatastore} injetado, ou a classe) no primeiro argumento, como no GORM: o Grox tem um
+ * datastore só, então o argumento é aceito e ignorado.
  */
 class Tenants {
 
@@ -42,6 +44,22 @@ class Tenants {
     /** Sem filtro de tenant (vê os dados de todos). */
     static <T> T withoutId(Closure<T> body) {
         run(TenantSupport.ROOT, body)
+    }
+
+    static Serializable currentId(Object datastore) {
+        currentId()
+    }
+
+    static <T> T withId(Object datastore, Serializable tenantId, Closure<T> body) {
+        withId(tenantId, body)
+    }
+
+    static <T> T withCurrent(Object datastore, Closure<T> body) {
+        withCurrent(body)
+    }
+
+    static <T> T withoutId(Object datastore, Closure<T> body) {
+        withoutId(body)
     }
 
     private static <T> T run(Object tenant, Closure<T> body) {

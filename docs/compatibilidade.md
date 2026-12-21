@@ -155,7 +155,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | Recurso | | Observação |
 |---|---|---|
 | `MultiTenant<T>`, modo DISCRIMINATOR, `mapping { tenantId name: 'x' }` | ✅ | Filtro nativo do Hibernate em todas as consultas |
-| `Tenants.currentId/withId/withCurrent/withoutId`, `withTenant` | ✅ | `eachTenant` ❌ |
+| `Tenants.currentId/withId/withCurrent/withoutId`, `withTenant`; também com o datastore (instância ou classe) no primeiro argumento | ✅ | `eachTenant` ❌ |
 | `@CurrentTenant`, `@WithoutTenant`, `@Tenant` em services | ✅ | Via proxy (chamadas externas) |
 | `TenantResolver`, `FixedTenantResolver`, `SystemPropertyTenantResolver`, `SessionTenantResolver` | ✅ | `SubDomainTenantResolver`, `HttpHeaderTenantResolver`, `CookieTenantResolver` ❌ (fáceis de implementar) |
 | Tenant do usuário logado (`UserTenantResolver`) | ✅ | Extensão Grox |

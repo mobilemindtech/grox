@@ -132,6 +132,23 @@ class TenancyTest {
     }
 
     @Test
+    void 'withId, withCurrent, withoutId e currentId com o datastore no primeiro argumento, como no GORM'() {
+        Tenants.withId(datastore, 'ds-acme') { new Nota(texto: 'ds-a').save(failOnError: true, flush: true) }
+        Tenants.withId(Datastore, 'ds-globex') { new Nota(texto: 'ds-g').save(failOnError: true, flush: true) }
+        Tenants.withId(datastore, 'ds-acme') {
+            assert Tenants.currentId(datastore) == 'ds-acme'
+            assert Nota.findByTexto('ds-a') != null
+            assert Nota.findByTexto('ds-g') == null
+            assert Tenants.withCurrent(datastore) { Tenants.currentId(Datastore) } == 'ds-acme'
+        }
+        // tenant Long, como o Tenant.id de um loop sobre os tenants (job)
+        assert Tenants.withId(datastore, 7L) { Tenants.currentId() } != null
+        Tenants.withoutId(datastore) {
+            assert Nota.findAllByTextoLike('ds-%')*.tenantId.toSet() == ['ds-acme', 'ds-globex'] as Set
+        }
+    }
+
+    @Test
     void 'filtro de tenant nao pode ser desligado pela API do hibernate-filter'() {
         Tenants.withId('acme') {
             assertThrows(IllegalArgumentException) { Nota.disableHibernateFilter('_tenantId') }

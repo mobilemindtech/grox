@@ -100,6 +100,7 @@ Tenants.withId('acme') { Tarefa.list() }  // executa com outro tenant (abre nova
 Tarefa.withTenant('acme') { ... }
 Tenants.withCurrent { ... }               // com o tenant resolvido
 Tenants.withoutId { Tarefa.list() }       // sem filtro: todos os tenants
+Tenants.withId(hibernateDatastore, t.id) { ... }  // forma do GORM com o datastore: aceita e ignorado (há um só)
 ```
 
 Dentro de `withoutId`, os inserts não recebem tenant: atribua a propriedade explicitamente. `eachTenant` não existe.
