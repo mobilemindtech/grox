@@ -1336,6 +1336,10 @@ StartupTask.start(applicationContext, 'Carregando tabelas', tabelas.size()).with
 
 O `run` do plugin `org.grox.app` repassa à aplicação toda propriedade Gradle `grails.startup.progress.*`, como o `bootRun` do Grails: `./gradlew run -Pgrails.startup.progress.openBrowser`, ou uma vez em `~/.gradle/gradle.properties` para todos os projetos. Diferenças para o Grails: a página é servida pelo próprio Netty (o Grails sobe um servidor do JDK e o troca pelo Tomcat), então não há troca de servidor nem janela de porta fechada; e a página só acompanha a primeira subida (as recargas em desenvolvimento seguram as requisições até a geração nova subir). Scripts que esperam a aplicação pela porta devem conferir o status (`curl -sf`), não só a conexão.
 
+## Publicação em repositório Maven
+
+`./gradlew publish :gradle-plugin:publish -PgroxRepo=<diretório ou URL>` publica o `org.grox:framework`, os módulos `org.grox:grox-*` e o plugin Gradle (`org.grox.app`, `org.grox.lib`), com o jar de fontes e a versão do `gradle.properties` da raiz (`0.1.0-SNAPSHOT`). Sem `-PgroxRepo`, em `build/repo`. Detalhes e o uso das coordenadas no livro (Referência, Plugins e tarefas Gradle).
+
 ## Aplicações sem `grails-app/` (`grox-dsl`)
 
 Uma aplicação pode usar só os módulos `grox-core`, `grox-gorm`, `grox-gsp`, `grox-security` e `grox-dsl`, sem o módulo Grails nem o layout `grails-app/` (exemplo completo em `sample-plain/`). As rotas são declaradas por closure ou por anotação, e as respostas seguem o estilo dos controllers do Grails (`render view:/model:`, `render json:`, `render text:`, `respond`, `redirect`). O pipeline HTTP (segurança, sessão, estáticos, `/actuator`, páginas de erro) é o mesmo das apps Grails.

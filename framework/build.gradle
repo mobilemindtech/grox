@@ -9,6 +9,9 @@ plugins {
 allprojects {
     apply plugin: 'groovy'
     apply plugin: 'java-library'
+    apply plugin: 'maven-publish'
+
+    group = 'org.grox'
 
     repositories {
         mavenCentral()
@@ -17,6 +20,38 @@ allprojects {
     java {
         toolchain {
             languageVersion = JavaLanguageVersion.of(27)
+        }
+        withSourcesJar()
+    }
+
+    // Publicação em um repositório Maven: ./gradlew publish :gradle-plugin:publish -PgroxRepo=<diretório ou URL>
+    // (sem -PgroxRepo, em build/repo). Ver "Publicação" no livro
+    publishing {
+        publications {
+            maven(MavenPublication) {
+                from components.java
+                pom {
+                    name = project.name
+                    description = 'Grox: framework web sobre os atores do Groovy 6 com a API do Grails'
+                    url = 'https://github.com/mobilemindtech/grox'
+                    licenses {
+                        license {
+                            name = 'Apache License, Version 2.0'
+                            url = 'https://www.apache.org/licenses/LICENSE-2.0'
+                        }
+                    }
+                    scm {
+                        url = 'https://github.com/mobilemindtech/grox'
+                    }
+                }
+            }
+        }
+        repositories {
+            maven {
+                name = 'grox'
+                url = providers.gradleProperty('groxRepo').map { file(it).toURI() }
+                        .orElse(rootProject.layout.buildDirectory.dir('repo').map { it.asFile.toURI() })
+            }
         }
     }
 }

@@ -1,10 +1,27 @@
 plugins {
     id 'groovy'
     id 'java-gradle-plugin'
+    id 'maven-publish'
 }
 
 group = 'org.grox'
-version = '0.1.0'
+// a mesma versão do framework (gradle.properties da raiz)
+version = new Properties().with { p -> file('../gradle.properties').withInputStream { p.load(it) }; p.getProperty('version') }
+
+java {
+    withSourcesJar()
+}
+
+// o java-gradle-plugin publica o jar e os marcadores org.grox.app e org.grox.lib (ver framework/build.gradle)
+publishing {
+    repositories {
+        maven {
+            name = 'grox'
+            url = providers.gradleProperty('groxRepo').map { file(it).toURI() }
+                    .orElse(layout.buildDirectory.dir('repo').map { it.asFile.toURI() })
+        }
+    }
+}
 
 gradlePlugin {
     plugins {

@@ -19,7 +19,7 @@ A dependência do framework continua no build de cada projeto: os plugins só cu
 // app/build.gradle
 plugins { id 'org.grox.app' }
 dependencies {
-    implementation project(':framework')     // ou a coordenada publicada do framework
+    implementation project(':framework')     // ou 'org.grox:framework:<versão>' (ver Publicação)
     runtimeOnly 'com.h2database:h2:2.5.252'
 }
 application { mainClass = 'minhaapp.Application' }
@@ -126,6 +126,38 @@ dependencies { implementation project(':core') }
 - As `messages*.properties` da biblioteca são mescladas com as da app, e a app prevalece.
 - Views, assets e `application.yml` continuam só na aplicação.
 - No `run` da app, as classes da biblioteca (do mesmo build) recarregam como as da app. Ver [Recarga em desenvolvimento](../recursos/recarga.md#bibliotecas-orggroxlib).
+
+## Publicação em um repositório Maven
+
+O framework (`org.grox:framework` e os módulos `org.grox:grox-*`) e o plugin Gradle (`org.grox.app` e `org.grox.lib`, com os marcadores de plugin) são publicados com a versão do `gradle.properties` da raiz (`version=0.1.0-SNAPSHOT`), com o jar de fontes:
+
+```bash
+./gradlew publish :gradle-plugin:publish -PgroxRepo=/caminho/do/repositorio-maven
+```
+
+Sem `-PgroxRepo`, a publicação vai para `build/repo`. Um projeto fora do repositório do Grox usa então as coordenadas publicadas no lugar do build incluído:
+
+```groovy
+// settings.gradle
+pluginManagement {
+    repositories {
+        maven { url = uri('<url do repositório>') }
+        gradlePluginPortal()
+    }
+}
+
+// build.gradle
+plugins { id 'org.grox.app' version '0.1.0-SNAPSHOT' }
+repositories {
+    maven { url = uri('<url do repositório>') }
+    mavenCentral()
+}
+dependencies {
+    implementation 'org.grox:framework:0.1.0-SNAPSHOT'
+}
+```
+
+O build paralelo de uma app Grails (`grox/` no repositório da app) continua com o Grox local por build composto (`groxDir`), sem precisar da publicação.
 
 ## Apps sem `grails-app/`
 

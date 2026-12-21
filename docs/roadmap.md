@@ -212,6 +212,8 @@ Três aplicações Grails 8 privadas (apps A, B e C, de 61 a 404 domain classes)
 - [x] Script `bin/` do `installDist` com nome de app começando por dígito (2026-12-21): o Gradle gerava `$9APP_OPTS` para a app `9app`, que o shell lê como `$9`; o plugin troca para `_9APP_OPTS` (achado no app B; quebrava também o `aotCache`)
 - [x] `dataSource.properties` com chaves do pool do Tomcat (`jmxEnabled`, `maxActive`, `maxIdle`, `maxWait`) derrubava a subida (`MissingPropertyException` no `HikariDataSource`); agora são ignoradas como no `RelaxedDataBinder` do Grails, com nomes relaxados e conversão de tipo (2026-12-21, achado no app A e no app B em production)
 
+- [x] Publicação em repositório Maven (2026-12-21): framework, módulos e plugin Gradle com `./gradlew publish :gradle-plugin:publish -PgroxRepo=...`, versão no `gradle.properties` da raiz
+
 ## Modularização
 
 Plano em [modularizacao.md](modularizacao.md) (branch `modularizacao`): núcleo `grox-core` sem Grails, `grox-gorm`, `grox-gsp`, `grox-assets`, `grox-security`, `grox-grails`, `grox-grails-plugins` e, depois, uma DSL própria.
