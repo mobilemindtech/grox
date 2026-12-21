@@ -151,7 +151,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 
 | Recurso | | Observação |
 |---|---|---|
-| Domain classes, `save`/`delete`/`get`/`list`/`count`, dynamic finders, `findWhere`, HQL | ✅ | |
+| Domain classes, `save`/`delete`/`get`/`list`/`count`, dynamic finders, `findWhere`, HQL | ✅ | Argumentos convertidos para o tipo da propriedade, como no GORM: `true` numa `String` procura `'true'` |
 | Finders booleanos (`findAllEnabled()`, `findNotEnabled()`, `findEnabledByNome`) | ✅ | |
 | `constraints` (todas as nativas do Grails, `validator`, `unique` com escopo), `errors` | ✅ | `creditCard`, `scale`, `notEqual`, `shared`/`importFrom` ❌ |
 | `hasMany`, `belongsTo`, `mappedBy`, `transients`, `addTo`/`removeFrom`, cascata | ✅ | |

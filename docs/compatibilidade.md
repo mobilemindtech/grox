@@ -97,7 +97,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 
 | Recurso | | Observação |
 |---|---|---|
-| Domain classes, `save`/`delete`/`get`/`list`/`count`, dynamic finders (inclusive os booleanos: `findAllAtivo()`, `findAtivoByNome`), `findWhere`, HQL | ✅ | |
+| Domain classes, `save`/`delete`/`get`/`list`/`count`, dynamic finders (inclusive os booleanos: `findAllAtivo()`, `findAtivoByNome`), `findWhere`, HQL | ✅ | Os argumentos são convertidos para o tipo da propriedade nos dois sentidos, como no GORM: `'42'` numa `Integer` e `true`, número ou enum numa `String` (`findAllByEnabled(true)` procura `'true'`) |
 | `constraints` (todas as nativas do Grails, `validator`, `unique` com escopo), `errors` | ✅ | `creditCard`, `scale`, `notEqual`, `shared`/`importFrom` ❌ |
 | `hasMany`, `belongsTo`, `mappedBy`, `transients`, `addTo`/`removeFrom`, cascata | ✅ | many-to-many ✅: dono é o lado de quem o outro faz `belongsTo`, tabela `dono_propriedade`, colunas `dono_id`/`alvo_id`. `hasOne` ✅ (ver a seção do app C); `embedded` e herança ✅ (abaixo); coleções de tipos básicos ❌ |
 | `static mapping` (table, version, sort, id generator, column/length/sqlType, autoTimestamp) | ✅ | Índices, cache, lazy/eager por propriedade ❌ |

@@ -253,6 +253,22 @@ class GormTest {
         }
     }
 
+    @Test
+    void 'finder com Boolean, numero ou enum numa propriedade String converte para texto, como o GORM'() {
+        Autor.withNewTransaction {
+            autor('true')
+            autor('42')
+            autor('DAYS')
+        }
+        Autor.withNewSession {
+            assert Autor.findAllByNome(true)*.nome == ['true']
+            assert Autor.findByNome(42)?.nome == '42'
+            assert Autor.countByNome(java.util.concurrent.TimeUnit.DAYS) == 1
+            assert Autor.findAllByNomeInList([true, 42])*.nome.sort() == ['42', 'true']
+            assert Autor.where { nome == true }.list()*.nome == ['true']
+        }
+    }
+
     static Autor autor(String nome, Integer idade = null, String email = null) {
         (Autor) new Autor(nome: nome, idade: idade, email: email).save(failOnError: true)
     }

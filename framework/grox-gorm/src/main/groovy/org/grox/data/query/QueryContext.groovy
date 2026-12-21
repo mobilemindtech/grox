@@ -72,6 +72,9 @@ class QueryContext {
 
     private static Object convertOne(DomainProperty p, Object v) {
         if (v instanceof CharSequence && p.type != String && DataBinder.isSimple(p.type)) return DataBinder.convert(v.toString(), p.type)
+        // e o inverso, como o conversionService do GORM: findAllByAtivo(true) numa propriedade String procura 'true'
+        if (p.type == String && (v instanceof Boolean || v instanceof Number || v instanceof Character)) return v.toString()
+        if (p.type == String && v instanceof Enum) return ((Enum) v).name()
         v instanceof GString ? v.toString() : v   // o Hibernate 7 recusa GString (o GORM converte)
     }
 
