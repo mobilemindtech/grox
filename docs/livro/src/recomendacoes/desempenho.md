@@ -4,19 +4,19 @@ Este capítulo reúne o que fazer, e o que evitar, para tirar proveito do desemp
 
 ## Grox x Grails em números
 
-A mesma aplicação (o mesmo `grails-app/`) medida no Grails 8.0.0, no Grox com o módulo Grails (compat) e reescrita no `grox-dsl` (puro), na mesma máquina, com H2 em memória e segurança ligada:
+A mesma aplicação (o mesmo `grails-app/`) medida no Grails 8.1.0, no Grox com o módulo Grails (compat) e reescrita no `grox-dsl` (puro), na mesma máquina, com H2 em memória e segurança ligada:
 
-| | Grails 8 | Grox compat | Grox puro |
+| | Grails 8.1 | Grox compat | Grox puro |
 |---|---:|---:|---:|
-| Texto, 64 conexões | 1× | ~3,4× | ~3,2× |
-| Página GSP com layout, 64 conexões | 1× | ~2,7× a 4,6× | ~2,6× a 4,3× |
-| JSON, 64 conexões | 1× | ~1,3× | ~1,4× |
-| Página GSP, latência com 1 conexão | 1,5 a 2,1 ms | 0,7 ms | 0,7 ms |
-| Texto, latência com 1 conexão | 0,21 ms | 0,31 ms | 0,3 ms |
-| JSON, latência com 1 conexão | 0,38 ms | 0,45 a 0,48 ms | 0,36 ms |
-| Subida | 17 a 19 s | 8 a 9 s | 8 a 8,5 s |
+| Texto, 64 conexões | 1× | ~2,7× a 4,3× | ~1,3× a 2,5× |
+| Página GSP com layout, 64 conexões | 1× | ~2,2× a 2,4× | ~1,9× a 2,3× |
+| JSON, 64 conexões | 1× | ~1,7× a 1,9× | ~1,7× a 1,9× |
+| Página GSP, latência com 1 conexão | 2,9 a 3,1 ms | 0,5 a 0,8 ms | 0,6 a 0,7 ms |
+| Texto, latência com 1 conexão | 0,36 ms | 0,27 a 0,28 ms | 0,25 a 0,26 ms |
+| JSON, latência com 1 conexão | 0,41 a 0,49 ms | 0,39 a 0,42 ms | 0,37 a 0,45 ms |
+| Subida | 25 a 29 s | 11 a 16 s | 10 a 11,5 s |
 
-Medido em 2026-11-27, com o JDK 27. O ganho maior está nas páginas GSP e sob carga. Numa requisição isolada e trivial (texto, JSON), o Grails ainda responde um pouco mais rápido, porque cada requisição no Grox troca de thread pelo menos duas vezes. A página de login do piloto app A, medida no mesmo MySQL e Redis, deu de 2× a 2,4× com 64 conexões. Método, números completos e o que ainda está em aberto: `docs/benchmark.md` no repositório; cada rodada, com a comparação contra a versão anterior, fica em `docs/benchmark-historico.md`.
+Medido em 2026-12-20, com o JDK 27, numa máquina de desenvolvimento carregada: as razões valem, os valores absolutos não (as subidas, por exemplo, ficaram mais lentas que o normal nas três). O ganho maior está nas páginas GSP e sob carga; numa requisição isolada e trivial (texto, JSON) o Grox agora empata ou fica à frente. No A/B da mesma rodada, o Grails 8.1.0 ficou de 6% a 18% abaixo do 8.0.0 sob carga. A página de login do piloto app A, medida no mesmo MySQL e Redis, deu de 2× a 2,4× com 64 conexões (contra o Grails 8.0). Método, números completos e o que ainda está em aberto: `docs/benchmark.md` no repositório; cada rodada, com a comparação contra a versão anterior, fica em `docs/benchmark-historico.md`.
 
 ## Concorrência dos controllers
 

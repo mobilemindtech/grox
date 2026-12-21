@@ -10,7 +10,7 @@ bench/build/install/bench/bin/bench http://host:8080/x 128 30 5 "Authorization: 
 ```
 
 - **Rodada completa e histórico:** `BASE=<checkout compilado> bench/rodada.sh` mede tudo abaixo em A/B (HEAD x base) e `bench/resumo.py` gera as tabelas; os resultados de cada rodada ficam em [benchmark-historico.md](benchmark-historico.md), para pegar regressões.
-- **Grails x Grox:** `bench/run-livros.sh grails|grox|plain` sobe a app de referência numa das três versões e mede texto, GSP e JSON com 64 e com 1 conexão (ver [abaixo](#grails-x-grox-compat-x-grox-puro-2026-10-10)).
+- **Grails x Grox:** `bench/run-livros.sh grails|grox|plain` sobe a app de referência numa das três versões e mede texto, GSP e JSON com 64 e com 1 conexão (ver [Grails 8.1](#grails-81-x-grox-compat-x-grox-puro-2026-12-20) e [Grails 8.0](#grails-x-grox-compat-x-grox-puro-2026-10-10)). `GRAILS_JAR` troca o jar do Grails (A/B entre versões).
 - **O que o `run.sh` faz:** sobe o `sample-app` empacotado (views pré-compiladas, `grox.gsp.reload=false`, ambiente development com os dados do BootStrap), obtém um JWT de admin para as rotas `/api/**` e roda o `LoadGen` em cada URL.
 - **Páginas com login:** `bench/run-logado.sh rotulo /usuario/index` faz login por formulário e mede com o cookie da sessão (o Basic faria bcrypt a cada requisição); mostra também o tempo de CPU do processo por requisição. Com `DIST=<installDist de outra versão>`, mede uma versão anterior para comparar em A/B.
 - **O `LoadGen`** (`bench/`): N conexões HTTP/1.1 keep-alive (`Content-Length` ou `chunked`), uma virtual thread por conexão com socket bloqueante, uma requisição por vez, aquecimento separado da medição e histograma logarítmico de latência (p50, p90, p99, p99.9). Não use o `HttpClient` do JDK como gerador: ele é lento o bastante para virar o gargalo.
@@ -38,6 +38,56 @@ O que o profiling (JFR) mostrou e o que foi feito:
 | Carga e linking de classes (Hibernate, JAXB, Groovy, Netty) | AOT cache do JDK 25+ (tarefa `aotCache`). Em desenvolvimento, JIT só C1 (`grox { fastDevStartup = true }`, o padrão) |
 
 Não atacado: o BootStrap (~2 s) é código da aplicação, e o parse/JAXB do `orm.xml` (~1,5 s) é interno do Hibernate.
+
+## Grails 8.1 x Grox compat x Grox puro (2026-12-20)
+
+A mesma rodada da [seção de 2026-10-10](#grails-x-grox-compat-x-grox-puro-2026-10-10), agora com o Grails 8.1.0 (Spring Boot 4.1.3) em `bench/livros-grails` e o Grox do `HEAD` (Groovy 6.0.1, JDK 27). Duas rodadas intercaladas (Grails, compat, puro, puro, compat, Grails), 20 s de aquecimento, 10 s com 64 conexões e 10 s com 1 conexão, sem erros nem respostas fora de 2xx.
+
+**Máquina carregada:** é o desktop de desenvolvimento, com o gerador de carga na mesma máquina e load average de 12 a 30 ao longo da rodada. As subidas ficaram mais lentas que em outubro nas três versões, e a mesma versão variou até 2× entre as duas rodadas no texto (o puro, que rodou no meio, no pior momento, ficou abaixo do compat no texto, o inverso de outubro). Só a comparação dentro de cada rodada vale; não compare com os números absolutos de outubro.
+
+| req/s com 64 conexões (duas rodadas) | Grails 8.1 | Grox compat | Grox puro |
+|---|---:|---:|---:|
+| Texto | 5.881 · 5.966 | 25.433 · 16.186 | 14.802 · 7.852 |
+| GSP com layout | 1.055 · 945 | 2.482 · 2.046 | 2.044 · 2.177 |
+| JSON | 7.268 · 5.387 | 12.232 · 10.500 | 12.005 · 10.506 |
+
+| p50 com 1 conexão | Grails 8.1 | Grox compat | Grox puro |
+|---|---:|---:|---:|
+| Texto | 0,36 ms | 0,27 a 0,28 ms | 0,25 a 0,26 ms |
+| GSP com layout | 2,93 a 3,12 ms | 0,54 a 0,76 ms | 0,62 a 0,73 ms |
+| JSON | 0,41 a 0,49 ms | 0,39 a 0,42 ms | 0,37 a 0,45 ms |
+
+| Subida (até responder) e memória | Grails 8.1 | Grox compat | Grox puro |
+|---|---:|---:|---:|
+| Subida | 24,8 a 28,7 s | 11,3 a 16,3 s | 10,3 a 11,5 s |
+| RSS no fim da rodada | 1,5 a 1,7 GB | 1,0 a 1,2 GB | 0,9 a 1,0 GB |
+
+- **Sob carga:** o compat atende de 2,7× a 4,3× o Grails 8.1 no texto, de 2,2× a 2,4× na GSP e de 1,7× a 1,9× em JSON.
+- **Com 1 conexão, o Grox agora também é mais rápido no texto** (0,25 a 0,28 ms contra 0,36 ms) e empata ou ganha em JSON. Em outubro o Grails 8.0 era mais rápido no texto (0,21 contra 0,36 ms do compat). Parte é o Grox (as séries de 2026-11-26 a 29 tiraram o runtime do Groovy do caminho de toda requisição) e parte é o Grails: no A/B abaixo, o 8.1 ficou mais lento que o 8.0 nesta máquina.
+- **GSP com 1 conexão:** de 4× a 5× mais rápido no Grox.
+
+### Grails 8.0.0 x 8.1.0 (A/B)
+
+Para separar o que é do Grails, o mesmo `bench/livros-grails` com o 8.0.0 e com o 8.1.0 (`GRAILS_JAR=... bench/run-livros.sh grails`), na ordem 8.0, 8.1, 8.1, 8.0, logo depois da rodada acima:
+
+| | Grails 8.0.0 | Grails 8.1.0 | 8.1 / 8.0 |
+|---|---:|---:|---:|
+| Texto, req/s com 64 conexões | 5.613 · 5.697 | 5.179 · 4.821 | −12% |
+| GSP, req/s com 64 conexões | 962 · 1.006 | 815 · 795 | −18% |
+| JSON, req/s com 64 conexões | 4.703 · 4.748 | 4.178 · 4.711 | −6% |
+| Texto, p50 com 1 conexão | 0,33 · 0,35 ms | 0,44 · 0,46 ms | +30% |
+| GSP, p50 com 1 conexão | 3,42 · 2,98 ms | 3,51 · 3,08 ms | +2% |
+| JSON, p50 com 1 conexão | 0,49 · 0,48 ms | 0,51 · 0,48 ms | ≈ |
+| Subida | 22,5 · 28,4 s | 28,8 · 31,1 s | +15% |
+
+Nada nas notas do 8.1 promete desempenho (a invocação da action por `MethodHandle` é por uniformidade, e o filtro de codificação passou para a frente dos demais). O 8.1 traz o Spring Boot 4.1 e mais auto-configurações; com a máquina nesse nível de carga, a diferença de 6% a 18% sob carga é indicativa, não conclusiva.
+
+```bash
+./gradlew :bench:installDist :bench:livros:installDist :sample-plain:installDist
+./gradlew -p bench/livros-grails bootJar                       # grailsVersion=8.1.0 (gradle.properties)
+./gradlew -p bench/livros-grails bootJar -PgrailsVersion=8.0.0 # o jar anterior, para o A/B (copie antes de gerar o outro)
+for a in grails grox plain plain grox grails; do bench/run-livros.sh $a; done
+```
 
 ## Grails x Grox compat x Grox puro (2026-10-10)
 

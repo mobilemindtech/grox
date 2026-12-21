@@ -37,6 +37,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Context classloader da thread = classloader da aplicação nas actions e views | ✅ | Bibliotecas que varrem pacotes (swagger) enxergam as classes recarregáveis |
 | Recarga de controllers, services e domain classes no `run` | ✅ | Classloaders por geração, sem spring-loaded nem devtools. Recarga leve para artefatos e completa para domain e `src/` |
 | Actuator (health, info, metrics, prometheus) | ✅ | Formato próprio (não é o do Micrometer) |
+| Progresso da subida do Grails 8.1 (página, `/__grails/startup`, `grails.startup.progress.*`, `grails.boot.StartupTask`) | ✅ | Já incluso. Ver [Operação](../recursos/operacao.md#progresso-da-subida) |
 | `@grails.gorm.annotation.Entity` (domain class fora de `grails-app/domain`) | ✅ | Para apps sem o layout Grails (`grox-dsl`) |
 | `BootStrap` sem o módulo Grails (`grox-dsl`) | ✅ | Classe `BootStrap` no pacote da app (com `environments {}`) ou `bootstrap { init { } destroy { } }` da DSL de projeto |
 | Interceptors sem o módulo Grails (`grox-dsl`) | 🟡 | `before`/`after`/`error` na DSL de rotas (por escopo e padrão de caminho) e `@Before`/`@After`/`@OnError` nos `@Handler` (extensão Grox); classes `*Interceptor` ❌ |

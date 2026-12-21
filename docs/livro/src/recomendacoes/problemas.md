@@ -25,6 +25,7 @@ Sintomas conhecidos, a causa e o que fazer, agrupados por área. No fim, as ferr
 | A expressão de acesso impede a subida | Regra inválida em `interceptUrlMap`, `staticRules` ou `@Secured` | Corrija a expressão indicada no log |
 | `o segredo JWT precisa ter ao menos 32 bytes` | `jwt.secret` curto | Use um segredo maior |
 | Aviso: `grails.redis configurado, mas o jedis não está no classpath` | Plugin sem a dependência | Declare `implementation libs.jedis` (ou remova o bloco) |
+| Um script que espera a app (`curl` em laço) segue antes de ela ficar pronta | Em development, a porta abre no começo da subida e responde `503` com a página de progresso | Confira o status (`curl -sf`, que falha em `503`), não só a conexão; ou desligue com `grails.startup.progress.enabled: false` |
 | Bloco do YAML vira uma `String` | Versões antigas: variável de ambiente homônima (`MAIL`, `PATH`) | O Grox atual só sobrepõe valores-folha; atualize |
 
 ## Requisições

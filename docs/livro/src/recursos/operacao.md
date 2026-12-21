@@ -77,6 +77,60 @@ O `close()` da aplicação, chamado também pelo shutdown hook no `SIGTERM`, faz
 
 Em Kubernetes, deixe o `terminationGracePeriodSeconds` maior que `grox.shutdown.timeout`.
 
+## Progresso da subida
+
+Como o módulo `grails-startup-progress` do Grails 8.1, já incluso no Grox. Em development, a porta abre logo no começo da subida, e quem a abre vê como ela vai, em vez de uma conexão recusada:
+
+- **Um navegador** recebe a página de progresso: o estágio (artefatos, módulos, services e beans, web, Hibernate, BootStrap, plugins e jobs), a barra, o que roda agora, as tarefas e as fases mais lentas até ali. Ela recarrega o endereço aberto quando a aplicação fica pronta, **depois do BootStrap**.
+- **Os demais clientes** recebem `503` em texto, com `Retry-After: 5` e o cabeçalho `Grails-Startup-Phase`.
+- **Se a subida falha**, a página mostra a exceção e o stack trace. Se um navegador acompanhava a página, a subida espera até 5 s ele receber a falha, fecha a porta e termina como antes.
+
+A subida escreve no log o endereço com o token que mostra os detalhes:
+
+```
+Progresso da subida: http://localhost:8080/?grailsStartupToken=Xf3...
+```
+
+O token tem 256 bits, é sorteado a cada JVM e só vai para o log: ver os detalhes exige o mesmo acesso que ler o log. Abrir o endereço grava um cookie `HttpOnly; SameSite=Strict` e redireciona para o endereço sem o token. Sem ele, a página mostra só a barra (os detalhes nem saem do servidor).
+
+### Relatório
+
+Pronta a aplicação, `/__grails/startup` mostra quanto levou cada fase e cada tarefa: como página ou, com `Accept: application/json` ou `?format=json`, como JSON, para acompanhar o tempo de subida no CI. O log traz o endereço com o token (`Relatório da subida: ...`).
+
+```bash
+curl -s 'http://localhost:8080/__grails/startup?format=json'    # sem o cookie: só estágio e tempo total
+```
+
+### Tarefas da aplicação
+
+Trabalho longo da subida (carga de tabelas, aquecimento de cache) aparece na página como "n de m, agora em X" com a `StartupTask` do Grails. Sem nada registrando a subida (em produção, por padrão), ela não faz nada:
+
+```groovy
+import grails.boot.StartupTask
+
+class BootStrap {
+    def grailsApplication
+
+    def init = { servletContext ->
+        StartupTask.start(grailsApplication.mainContext, 'Carregando tabelas', tabelas.size()).withCloseable { task ->
+            tabelas.each { t -> task.startItem(t.nome); carregar(t) }
+        }
+    }
+}
+```
+
+Fora do módulo Grails, a mesma tarefa é `org.grox.management.StartupProgress.task(descricao, total)`. O Grox já reporta a construção do `SessionFactory` do Hibernate, que roda em paralelo.
+
+### Abrir o navegador
+
+`grails.startup.progress.openBrowser: true` abre o navegador na página (já com o token) ao começar a subida. O `run` repassa à aplicação toda propriedade Gradle `grails.startup.progress.*`, então dá para ligar só para você, em todos os projetos, em `~/.gradle/gradle.properties`, ou numa execução:
+
+```bash
+./gradlew run -Pgrails.startup.progress.openBrowser
+```
+
+As chaves estão em [Configuração](../referencia/configuracao.md#progresso-da-subida-grailsstartupprogress). A página nunca abre com `server.port: 0` (testes).
+
 ## Subida rápida
 
 ### Desenvolvimento
@@ -107,6 +161,7 @@ O `aotCache` faz uma execução de treino da aplicação instalada: ela sobe num
 | Access log | `grox.accessLog` (no Grails, do container) |
 | Desligamento | Gracioso por padrão, com `OUT_OF_SERVICE` |
 | AOT cache | Tarefa `aotCache` *(extensão Grox)* |
+| Progresso da subida | As chaves e a página do Grails 8.1, sem dependência a acrescentar. Servida pelo próprio Netty (o Grails sobe um servidor do JDK e depois o troca pelo Tomcat). Acompanha só a primeira subida, não as recargas. Mostra fases e módulos, não bean a bean |
 
 ## Veja também
 

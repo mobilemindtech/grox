@@ -105,7 +105,7 @@ class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateData
             Thread.ofPlatform().name('grox-hibernate').start {
                 Thread.currentThread().contextClassLoader = loader
                 try {
-                    ready.complete(build.call())
+                    ready.complete(org.grox.management.StartupProgress.task('Hibernate: SessionFactory', -1).withCloseable { build.call() })
                 } catch (Throwable t) {
                     ready.completeExceptionally(t)
                 }

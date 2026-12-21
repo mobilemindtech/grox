@@ -71,6 +71,11 @@ class GroxAppPlugin implements Plugin<Project> {
             t.workingDir = project.projectDir
             // sem GRAILS_ENV o padrão do framework é production (artefato); o run é development, como o bootRun
             t.systemProperty('grox.env.default', 'development')
+            // progresso da subida, como o bootRun do Grails 8.1: -Pgrails.startup.progress.openBrowser (ou no
+            // gradle.properties do projeto ou do usuário) chega à aplicação como propriedade de sistema; sem valor vale true
+            project.providers.gradlePropertiesPrefixedBy('grails.startup.progress.').get().each { String k, String v ->
+                t.systemProperty(k, v == '' ? 'true' : v)
+            }
             t.jvmArgumentProviders.add(new FastStartupArgs(fastStartup))
             t.jvmArgumentProviders.add(reloadArgs)
             t.jvmArgumentProviders.add(new GroxLayout.AppDirArgs(ext.appDir))

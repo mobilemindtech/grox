@@ -13,7 +13,7 @@ case $APP in
 esac
 sleep 1
 PID=$(pgrep -n -f "Xmx$XMX -XX:NativeMemoryTracking=summary -Dgrails.env")
-for i in $(seq 1 600); do curl -s -o /dev/null localhost:8080/ola/x && break; kill -0 $PID 2>/dev/null || { echo "$APP $XMX: morreu na subida"; tail -5 $SP/mem-$APP.log; exit 1; }; sleep 0.2; done
+for i in $(seq 1 600); do curl -sf -o /dev/null localhost:8080/ola/x && break; kill -0 $PID 2>/dev/null || { echo "$APP $XMX: morreu na subida"; tail -5 $SP/mem-$APP.log; exit 1; }; sleep 0.2; done
 if [ "$APP" = plain ]; then
   for n in $(seq 1 20); do
     curl -s -o /dev/null -u admin:admin -H 'Content-Type: application/json' \

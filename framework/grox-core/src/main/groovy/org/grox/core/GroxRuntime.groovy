@@ -4,6 +4,8 @@ import groovy.util.logging.Slf4j
 import org.grox.core.reload.Handoff
 import org.grox.http.NettyServer
 import org.grox.http.RequestDispatcher
+import org.grox.management.StartupProgress
+import org.grox.management.StartupProgressDispatcher
 import org.grox.i18n.MessageSource
 import org.grox.i18n.SpringMessageSource
 import org.grox.service.ServiceRegistry
@@ -85,14 +87,35 @@ class GroxRuntime implements AutoCloseable {
 
     GroxRuntime start() {
         long t0 = System.nanoTime()
+        StartupProgressDispatcher gate = startupGate()
+        try {
+            doStart(t0, gate)
+        } catch (Throwable e) {
+            if (gate != null) {
+                gate.progress.failed(e)
+                // a página de progresso mostra a falha a quem a acompanha antes de o servidor fechar
+                gate.progress.awaitFailureSeen(5000)
+                if (!handoff?.previous) {
+                    server?.close()
+                    server = null
+                }
+            }
+            throw e
+        }
+        this
+    }
+
+    private void doStart(long t0, StartupProgressDispatcher gate) {
         modules = loadModules(application.classLoader)
         modules.each { it.runtime = this }
+        if (gate != null) gate.progress.moduleCount = modules.size()
         phase('scan') { application.scan([GroxApplication.SERVICE] + modules.collectMany { it.artefactTypes }) }
         modules.each { it.prepare() }
         log.debug("Módulos: ${modules*.name.join(', ')}")
         modules.each { m -> phase("${m.name}.initialize") { m.initialize() } }
 
         long tBeans = System.nanoTime()
+        progress?.begin('services e beans')
         services = new ServiceRegistry()
         application.getArtefacts('Service').each { services.register(it) }
         messages = new MessageSource(application.classLoader, 'messages',
@@ -119,21 +142,15 @@ class GroxRuntime implements AutoCloseable {
 
         dispatcher = modules.findResult { it.createDispatcher() }
         if (dispatcher == null) throw new IllegalStateException('Nenhum módulo atende as requisições (createDispatcher)')
+        RequestDispatcher app = handoff ? handoff.entry : dispatcher
         if (handoff?.previous) {
             server = handoff.previous.server // o DevReloader troca a entrada depois
-        } else {
-            server = new NettyServer(
-                    config.getProperty('server.address', String, '0.0.0.0'),
-                    config.getProperty('server.port', Integer, 8080),
-                    config.getProperty('grox.http.maxContentLength', Integer, 10 * 1024 * 1024),
-                    config.getProperty('grox.http.workerThreads', Integer, 0),
-                    handoff ? handoff.entry : dispatcher)
-            server.requestTimeoutSeconds = config.getProperty('grox.http.requestTimeout', Integer, 30)
-            server.idleTimeoutSeconds = config.getProperty('grox.http.idleTimeout', Integer, 60)
-            server.maxConnections = config.getProperty('grox.http.maxConnections', Integer, 10_000)
-            server.maxPipelined = config.getProperty('grox.http.maxPipelined', Integer, 16)
-            server.maxFormFields = config.getProperty('grox.http.maxFormFields', Integer, org.grox.http.NettyHttpHandler.DEFAULT_MAX_FORM_FIELDS)
-            server.start()
+        } else if (server == null) {
+            server = newServer(gate ?: app).start()
+        }
+        if (gate != null) {
+            gate.open(app)
+            gate.progress.ready()
         }
         if (!handoff) Runtime.runtime.addShutdownHook(Thread.ofPlatform().unstarted { close() })
 
@@ -146,7 +163,73 @@ class GroxRuntime implements AutoCloseable {
         log.info("Grox iniciado em ${ms}ms: http://localhost:${port} (ambiente: ${application.environmentName}, ${summary.join(', ')})")
         log.info("Subida por fase (ms): ${startupPhases.collect { k, v -> "$k=$v" }.join(', ')}; " +
                 "JVM até aqui: ${java.lang.management.ManagementFactory.runtimeMXBean.uptime}ms")
-        this
+        if (gate?.reportPath) {
+            log.info("Relatório da subida: http://localhost:${port}${gate.reportPath}?${gate.progress.signInQuery()}")
+        }
+    }
+
+    private NettyServer newServer(RequestDispatcher entry) {
+        def s = new NettyServer(
+                config.getProperty('server.address', String, '0.0.0.0'),
+                config.getProperty('server.port', Integer, 8080),
+                config.getProperty('grox.http.maxContentLength', Integer, 10 * 1024 * 1024),
+                config.getProperty('grox.http.workerThreads', Integer, 0),
+                entry)
+        s.requestTimeoutSeconds = config.getProperty('grox.http.requestTimeout', Integer, 30)
+        s.idleTimeoutSeconds = config.getProperty('grox.http.idleTimeout', Integer, 60)
+        s.maxConnections = config.getProperty('grox.http.maxConnections', Integer, 10_000)
+        s.maxPipelined = config.getProperty('grox.http.maxPipelined', Integer, 16)
+        s.maxFormFields = config.getProperty('grox.http.maxFormFields', Integer, org.grox.http.NettyHttpHandler.DEFAULT_MAX_FORM_FIELDS)
+        s
+    }
+
+    /** O progresso da subida desta geração (null se nem a página nem o relatório estiverem ligados). */
+    StartupProgress progress
+
+    /**
+     * Progresso da subida ({@code grails.startup.progress.*}, as chaves do Grails 8.1). Com a página ligada (padrão em
+     * development, com porta fixa), o servidor abre a porta já aqui e responde com o progresso até a subida terminar;
+     * com só o relatório, ele fica na frente da aplicação para atender {@code /__grails/startup}. Nas recargas o
+     * servidor é o da primeira geração: não há página de novo.
+     */
+    private StartupProgressDispatcher startupGate() {
+        if (handoff?.previous) return null
+        boolean dev = development
+        int requestedPort = config.getProperty('server.port', Integer, 8080)
+        boolean page = config.getProperty('grails.startup.progress.enabled', Boolean, dev) && requestedPort > 0
+        boolean report = config.getProperty('grails.startup.progress.endpoint.enabled', Boolean, dev)
+        if (!page && !report) return null
+        progress = new StartupProgress(application.applicationClass.simpleName,
+                config.getProperty('grails.startup.progress.showDetails', Boolean, dev))
+        StartupProgress.current = progress
+        def gate = new StartupProgressDispatcher(progress,
+                config.getProperty('grails.startup.progress.statusPath', String, '/__grails/startup-progress'),
+                report ? config.getProperty('grails.startup.progress.endpoint.path', String, '/__grails/startup') : null)
+        if (page) {
+            server = newServer(gate).start()
+            progress.usePort(server.port)
+            String url = "http://localhost:${server.port}/?${progress.signInQuery()}"
+            log.info("Progresso da subida: ${url}")
+            if (config.getProperty('grails.startup.progress.openBrowser', Boolean, false)) {
+                openBrowser(url, config.getProperty('grails.startup.progress.browserCommand', String))
+            }
+        }
+        gate
+    }
+
+    /** Abre o navegador na página de progresso (já com o token), sem esperar o comando. */
+    static void openBrowser(String url, String command) {
+        List<String> cmd
+        String os = System.getProperty('os.name', '').toLowerCase()
+        if (command) cmd = command.trim().split(/\s+/).toList()
+        else if (os.contains('mac')) cmd = ['open']
+        else if (os.contains('win')) cmd = ['rundll32', 'url.dll,FileProtocolHandler']
+        else cmd = ['xdg-open']
+        try {
+            new ProcessBuilder(cmd + [url]).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        } catch (IOException e) {
+            log.warn("Não foi possível abrir o navegador com ${cmd.join(' ')}: ${e.message}")
+        }
     }
 
     /** Tempos de cada fase da subida (ms), no log e em {@code groxRuntime.startupPhases}; as de 0 ms saem. */
@@ -154,12 +237,15 @@ class GroxRuntime implements AutoCloseable {
 
     void phase(String name, Closure body) {
         long t = System.nanoTime()
+        progress?.begin(name)
         body.call()
         phase(name, t)
     }
 
     void phase(String name, long since) {
-        startupPhases[name] = (System.nanoTime() - since).intdiv(1_000_000) as Long
+        long ms = (System.nanoTime() - since).intdiv(1_000_000) as Long
+        startupPhases[name] = ms
+        progress?.finished(name, ms)
     }
 
     /** Classe presente no classpath da aplicação (plugin opcional). */

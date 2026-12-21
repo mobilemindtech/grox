@@ -194,6 +194,20 @@ A extensão `grox { reload = false }` do `build.gradle` desliga a recarga sem pa
 
 Veja [Operação](../recursos/operacao.md).
 
+## Progresso da subida (`grails.startup.progress`)
+
+| Chave | Padrão | Descrição |
+|---|---|---|
+| `grails.startup.progress.enabled` | `true` em development | Abre a porta no começo da subida com a página de progresso. Nunca com `server.port: 0` |
+| `grails.startup.progress.showDetails` | `true` em development | Mostra fases, tarefas e falha a quem entrou com o token do log |
+| `grails.startup.progress.openBrowser` | `false` | Abre o navegador na página ao começar a subida |
+| `grails.startup.progress.browserCommand` | o do sistema | Comando que abre o navegador (`xdg-open`, `open`, `rundll32 url.dll,FileProtocolHandler`); recebe o endereço como último argumento |
+| `grails.startup.progress.statusPath` | `/__grails/startup-progress` | Onde a página consulta o estado |
+| `grails.startup.progress.endpoint.enabled` | `true` em development | Serve o relatório da subida |
+| `grails.startup.progress.endpoint.path` | `/__grails/startup` | Caminho do relatório |
+
+O `run` repassa as propriedades Gradle `grails.startup.progress.*` (`-P` ou `gradle.properties`). Veja [Operação](../recursos/operacao.md#progresso-da-subida).
+
 ## Execução e ciclo de vida
 
 | Chave | Padrão | Descrição |

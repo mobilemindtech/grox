@@ -85,6 +85,16 @@ O `run` passa à app, por propriedades de sistema, os diretórios de classes e r
 
 O classpath do `run` traz a saída dessas bibliotecas (classes e resources) no lugar dos jars (o `compileGroovy` da app usa os jars, e o Gradle os reescreveria com a JVM rodando), e o `groxReloadStamp` também as compila. Sem `gradlew`, ou com `-Dgrox.reload.compile=false`, a IDE compila. Veja [Recarga em desenvolvimento](../recursos/recarga.md).
 
+### Progresso da subida no `run`
+
+Como o `bootRun` do Grails 8.1, o `run` repassa à app, como propriedade de sistema, toda propriedade Gradle que começa com `grails.startup.progress.` (de `-P`, do `gradle.properties` do projeto ou de `~/.gradle/gradle.properties`). Sem valor, vale `true`:
+
+```bash
+./gradlew run -Pgrails.startup.progress.openBrowser
+```
+
+Só o `run` recebe: testes e a distribuição não. Veja [Operação](../recursos/operacao.md#progresso-da-subida).
+
 ### AOT cache
 
 ```bash

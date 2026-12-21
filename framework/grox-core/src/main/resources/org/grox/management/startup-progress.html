@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{TITLE}}</title>
+<link rel="icon" href="data:,">
+<noscript><meta http-equiv="refresh" content="5"></noscript>
+<style>
+:root {
+    color-scheme: light dark;
+    --bg: #f4f5f7; --card: #fff; --text: #1c2024; --muted: #5f6b76; --line: #e3e7eb;
+    --track: #e7ebef; --accent: #2f6fd6; --ok: #2b8a4b; --danger: #c3312f; --danger-soft: #fdeeee;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0f1215; --card: #181c21; --text: #e5e9ed; --muted: #98a3ae; --line: #293038;
+        --track: #293038; --accent: #6ea1f5; --ok: #5cc177; --danger: #f07a78; --danger-soft: #3a1d1d;
+    }
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; min-height: 100vh; padding: 8vh 16px 32px; display: flex; justify-content: center;
+    background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { width: 100%; max-width: 680px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; }
+h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+.bar { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.bar > div { height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .4s ease; }
+.ready .bar > div { background: var(--ok); }
+.failed .bar > div { background: var(--danger); }
+.row { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 14px; }
+.stage { color: var(--text); font-weight: 500; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 24px 0 8px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+td { padding: 4px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+td.ms { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 80px; }
+td.w { width: 35%; padding-left: 12px; }
+td.w div { height: 6px; background: var(--accent); border-radius: 3px; opacity: .55; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.now { margin-top: 14px; font-size: 14px; }
+.failure { margin-top: 20px; background: var(--danger-soft); border-radius: 8px; padding: 14px 16px; }
+.failure strong { color: var(--danger); }
+.failure pre { white-space: pre-wrap; word-break: break-word; max-height: 50vh; overflow: auto; margin: 10px 0 0; }
+.hint { margin-top: 20px; color: var(--muted); font-size: 13px; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+<div class="card" id="card">
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="row"><span class="stage" id="stage"></span><span id="elapsed"></span></div>
+    <div class="now hidden" id="now"></div>
+    <div class="failure hidden" id="failure"><strong id="failureTitle"></strong><pre id="trace"></pre></div>
+    <div id="tasksBox" class="hidden"><h2>Tarefas</h2><table id="tasks"></table></div>
+    <div id="phasesBox" class="hidden"><h2 id="phasesTitle"></h2><table id="phases"></table></div>
+    <p class="hint hidden" id="signIn">Para ver as fases, as tarefas e os erros, abra o endereço com o token que a subida escreveu no log.</p>
+</div>
+</main>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+(function () {
+    'use strict';
+    var MODE = '{{MODE}}';
+    var STATUS = '{{STATUS_PATH}}';
+    var $ = function (id) { return document.getElementById(id); };
+    var ms = function (v) { return v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + ' s' : v + ' ms'; };
+    function el(tag, text, cls) {
+        var e = document.createElement(tag);
+        if (text != null) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+    }
+    function rows(table, items, max) {
+        table.replaceChildren();
+        items.forEach(function (it) {
+            var tr = el('tr');
+            tr.appendChild(el('td', it.name));
+            var w = el('td', null, 'w'), b = el('div');
+            b.style.width = (max ? Math.max(1, Math.round(100 * it.millis / max)) : 0) + '%';
+            w.appendChild(b);
+            tr.appendChild(w);
+            tr.appendChild(el('td', it.text || ms(it.millis), 'ms'));
+            table.appendChild(tr);
+        });
+    }
+    function render(s) {
+        var done = s.phase === 'READY', failed = s.phase === 'FAILED';
+        $('card').className = 'card' + (done ? ' ready' : failed ? ' failed' : '');
+        $('title').textContent = (MODE === 'report' ? 'Subida de ' : done ? '' : 'Subindo ') + s.application + (done && MODE !== 'report' ? ' está pronta' : '');
+        $('sub').textContent = MODE === 'report' ? 'Quanto cada fase da subida levou.'
+            : failed ? 'A subida falhou. Corrija o erro e suba de novo.'
+            : 'A página recarrega sozinha quando a aplicação estiver pronta.';
+        $('bar').style.width = s.progress + '%';
+        $('stage').textContent = s.label + (done || failed ? '' : ' · ' + s.progress + '%');
+        $('elapsed').textContent = ms(s.elapsedMillis) + (s.jvmUptimeMillis ? ' (JVM: ' + ms(s.jvmUptimeMillis) + ')' : '');
+        $('signIn').classList.toggle('hidden', !s.signInForDetails);
+        var now = $('now');
+        now.classList.toggle('hidden', !s.activity);
+        if (s.activity) {
+            now.replaceChildren(document.createTextNode('Agora: '), el('code', s.activity), document.createTextNode(' há ' + ms(s.activityMillis)));
+        }
+        var tasks = s.tasks || [];
+        $('tasksBox').classList.toggle('hidden', !tasks.length);
+        var t = $('tasks');
+        t.replaceChildren();
+        tasks.forEach(function (k) {
+            var tr = el('tr');
+            var count = k.total >= 0 ? k.completed + ' de ' + k.total : k.completed ? String(k.completed) : '';
+            tr.appendChild(el('td', k.description + (k.item ? ': ' + k.item : '')));
+            tr.appendChild(el('td', count, 'ms'));
+            tr.appendChild(el('td', k.running ? 'em andamento' : ms(k.millis), 'ms'));
+            t.appendChild(tr);
+        });
+        var phases = MODE === 'report' ? (s.phases || []) : (s.slowestPhases || []);
+        $('phasesBox').classList.toggle('hidden', !phases.length);
+        $('phasesTitle').textContent = MODE === 'report' ? 'Fases' : 'Fases mais lentas até agora';
+        var max = phases.reduce(function (a, p) { return Math.max(a, p.millis); }, 0);
+        rows($('phases'), phases, max);
+        var f = $('failure');
+        f.classList.toggle('hidden', !failed);
+        if (failed) {
+            $('failureTitle').textContent = s.failure ? s.failure.type + (s.failure.message ? ': ' + s.failure.message : '') : 'A subida falhou (detalhes no log)';
+            $('trace').textContent = s.failure ? s.failure.stackTrace : '';
+        }
+    }
+    var state = JSON.parse($('data').textContent);
+    render(state);
+    if (MODE !== 'progress') return;
+    var failures = 0;
+    function poll() {
+        fetch(STATUS, {cache: 'no-store', credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (s) {
+            failures = 0;
+            if (s.phase === 'READY') { location.reload(); return; }
+            render(s);
+            if (s.phase !== 'FAILED') setTimeout(poll, 400); else setTimeout(poll, 2000);
+        }).catch(function () {
+            // o processo saiu (falha) ou o servidor ainda não voltou: continua tentando, mais devagar
+            failures++;
+            setTimeout(poll, Math.min(5000, 400 * failures));
+        });
+    }
+    setTimeout(poll, 300);
+})();
+</script>
+</body>
+</html>

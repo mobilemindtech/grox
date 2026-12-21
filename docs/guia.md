@@ -1307,6 +1307,34 @@ class BootStrap {
   - O cache vale para aquele JDK e aquele classpath. Com outro, a JVM avisa e sobe sem ele.
 - O log mostra o tempo de cada fase da subida (`Subida por fase`).
 
+## Progresso da subida (`grails.startup.progress`)
+
+Como o módulo `grails-startup-progress` do Grails 8.1, mas já no `grox-core` (sem dependência a acrescentar). Em development, a porta abre logo no começo da subida e responde enquanto a aplicação sobe:
+
+- **Página de progresso.** Um navegador recebe uma página (`503`, `Retry-After: 5`) com o estágio (artefatos, módulos, services e beans, web, Hibernate, BootStrap, plugins e jobs), a barra, a fase em andamento, as tarefas reportadas e as fases mais lentas até ali. Ela recarrega o endereço aberto quando a aplicação fica pronta, **depois do BootStrap**. Outros clientes recebem `503` em texto, com o cabeçalho `Grails-Startup-Phase`.
+- **Falha.** Se a subida falha, a página mostra a exceção e o stack trace. Se um navegador acompanhava a página, a subida espera até 5 s ele receber a falha, fecha a porta e lança a exceção como antes.
+- **Detalhes só com o token.** A subida escreve no log `Progresso da subida: http://localhost:8080/?grailsStartupToken=...`. O token tem 256 bits, vale para a JVM e só vai para o log. Abrir o endereço grava um cookie `HttpOnly; SameSite=Strict` e redireciona para o endereço sem o token. Sem ele, só a barra: os detalhes nem saem do servidor.
+- **Relatório.** Pronta a aplicação, `/__grails/startup` mostra quanto levou cada fase e cada tarefa (página, ou JSON com `Accept: application/json` ou `?format=json`, para acompanhar o tempo de subida no CI). O log também traz o endereço com o token.
+- **Tarefas da aplicação.** `grails.boot.StartupTask` (a API do Grails) reporta trabalho longo da subida como "n de m, agora em X"; sem nada registrando a subida, não faz nada. O Grox já reporta a construção do `SessionFactory` do Hibernate, que roda em paralelo.
+
+```groovy
+StartupTask.start(applicationContext, 'Carregando tabelas', tabelas.size()).withCloseable { task ->
+    tabelas.each { t -> task.startItem(t.nome); carregar(t) }
+}
+```
+
+| Chave | Padrão | Descrição |
+|---|---|---|
+| `grails.startup.progress.enabled` | development | Abre a porta no começo da subida com a página de progresso. Nunca com `server.port: 0` |
+| `grails.startup.progress.showDetails` | development | Mostra os detalhes a quem entrou com o token |
+| `grails.startup.progress.openBrowser` | `false` | Abre o navegador na página (já com o token) ao começar a subida |
+| `grails.startup.progress.browserCommand` | o do sistema | Comando que abre o navegador (`xdg-open`, `open`, `rundll32 url.dll,FileProtocolHandler`) |
+| `grails.startup.progress.statusPath` | `/__grails/startup-progress` | Onde a página consulta o estado |
+| `grails.startup.progress.endpoint.enabled` | development | Serve o relatório depois da subida |
+| `grails.startup.progress.endpoint.path` | `/__grails/startup` | Caminho do relatório |
+
+O `run` do plugin `org.grox.app` repassa à aplicação toda propriedade Gradle `grails.startup.progress.*`, como o `bootRun` do Grails: `./gradlew run -Pgrails.startup.progress.openBrowser`, ou uma vez em `~/.gradle/gradle.properties` para todos os projetos. Diferenças para o Grails: a página é servida pelo próprio Netty (o Grails sobe um servidor do JDK e o troca pelo Tomcat), então não há troca de servidor nem janela de porta fechada; e a página só acompanha a primeira subida (as recargas em desenvolvimento seguram as requisições até a geração nova subir). Scripts que esperam a aplicação pela porta devem conferir o status (`curl -sf`), não só a conexão.
+
 ## Aplicações sem `grails-app/` (`grox-dsl`)
 
 Uma aplicação pode usar só os módulos `grox-core`, `grox-gorm`, `grox-gsp`, `grox-security` e `grox-dsl`, sem o módulo Grails nem o layout `grails-app/` (exemplo completo em `sample-plain/`). As rotas são declaradas por closure ou por anotação, e as respostas seguem o estilo dos controllers do Grails (`render view:/model:`, `render json:`, `render text:`, `respond`, `redirect`). O pipeline HTTP (segurança, sessão, estáticos, `/actuator`, páginas de erro) é o mesmo das apps Grails.

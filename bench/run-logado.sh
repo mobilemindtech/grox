@@ -13,7 +13,7 @@ URL=${2:-/usuario/index}
 fuser -k 8080/tcp 2>/dev/null; sleep 1
 JAVA_OPTS="-Dgrails.env=development -Dgrox.gsp.reload=false -Dorg.slf4j.simpleLogger.defaultLogLevel=warn $3" nohup $D/bin/sample-app > $SP/bench-$1.log 2>&1 &
 PID=$!
-for i in $(seq 1 240); do curl -s -o /dev/null localhost:8080/actuator/health && break; sleep 0.5; done
+for i in $(seq 1 240); do curl -sf -o /dev/null localhost:8080/actuator/health && break; sleep 0.5; done
 J=$SP/bench-cookies-$1.txt; rm -f $J
 CSRF=$(curl -s -c $J -b $J localhost:8080/login/auth | grep -oP 'name="_csrf" value="\K[^"]+')
 curl -s -o /dev/null -c $J -b $J --data-urlencode "username=admin" --data-urlencode "password=admin" --data-urlencode "_csrf=$CSRF" localhost:8080/login/authenticate

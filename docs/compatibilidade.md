@@ -20,6 +20,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | Scaffolding dinâmico (`static scaffold = Livro`) e tags `f:` do plugin fields | 🟡 | Actions do `RestfulController` e views geradas dos templates (`src/main/templates/scaffolding/`). Geração de código (`generate-all`), `scaffold = true` e os templates `_fields/` por propriedade ❌ |
 | Artefatos fora do pacote da aplicação; `messages.properties` de plugins mesclados | ✅ | Pelo índice `META-INF/grox/packages` gerado pelos plugins Gradle |
 | Actuator (health, info, metrics, prometheus) | ✅ | Formato próprio (não é o do Micrometer) |
+| Progresso da subida do Grails 8.1 (`grails-startup-progress`: página, `/__grails/startup`, `grails.startup.progress.*`, `grails.boot.StartupTask`, `-Pgrails.startup.progress.*` no `run`) | ✅ | No `grox-core`, sem dependência. A página é servida pelo próprio Netty (sem troca de servidor); acompanha só a primeira subida, não as recargas. Sem o Actuator `startup` do Spring Boot nem bean a bean (o Grox mostra fases e módulos) |
 | Plugin console (`/console`) | ✅ | Editor simples (sem CodeMirror), histórico no navegador, rollback opcional. Arquivos salvos no servidor ❌. Ativado por `grox.console.enabled` ou `grails.plugin.console.enabled` |
 | Plugin quartz (jobs em `grails-app/jobs`) | ✅ | `static triggers` com `cron` (formato do Quartz, sem `L`/`W`/`#`) e `simple`, `static concurrent`; jobs como beans (nome completo da classe) e `getArtefacts(JobArtefactHandler.TYPE)` com `GrailsJobClass`. Trigger `custom`, `JobExecutionContext`, `quartzScheduler` e clustering ❌ |
 | Plugin audit-logging (`Auditable`, `grails.plugin.auditLog.*`, `auditRequestResolver`, `AuditLogContext`, gravação depois do commit, `asyncWrite`) | ✅ | `Stampable` compila, mas não grava `createdBy`/`lastUpdatedBy`. Vários datasources ❌ |
@@ -158,6 +159,20 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `TenantResolver`, `FixedTenantResolver`, `SystemPropertyTenantResolver`, `SessionTenantResolver` | ✅ | `SubDomainTenantResolver`, `HttpHeaderTenantResolver`, `CookieTenantResolver` ❌ (fáceis de implementar) |
 | Tenant do usuário logado (`UserTenantResolver`) | ✅ | Extensão Grox |
 | Modos DATABASE e SCHEMA | ❌ | |
+
+## Grails 8.1 (2026-12-20)
+
+O que o Grails 8.1.0 mudou e como fica no Grox:
+
+| Mudança do 8.1 | | No Grox |
+|---|---|---|
+| Página de progresso e relatório da subida | ✅ | Ver a linha em "Estrutura e convenções" e o [guia](guia.md#progresso-da-subida-grailsstartupprogress) |
+| `grails.gorm.leftJoinAssociationSort` ligado por padrão (ordenar por `autor.nome` mantém os livros sem autor) | ✅ | O Grox sempre fez a ordenação por associação com `left join`. A chave para voltar ao 8.0 (`false`) não existe: o Grails 9 a remove |
+| Binding de objeto aninhado pela lista branca da classe dele (8.0.2) | 🟡 | `dateCreated`, `lastUpdated` e propriedades sem setter já ficam de fora. Mas um mapa aninhado de domain class (`{"item": {"id": 5, "name": "x"}}`) só resolve pelo `id`: as demais chaves não são vinculadas (pendente no roadmap) |
+| Action que devolve um `Publisher` responde em Server-Sent Events | ❌ | Pendente (streaming e SSE, no roadmap) |
+| Plugin `grails-spring-ai` | ❌ | Fora do escopo |
+| Linha certa nos erros de GSP (comentários, expressões de várias linhas) | 🟡 | O motor de GSP do Grox é próprio e já informa a linha; os casos corrigidos no 8.1 estão no roadmap para conferir |
+| Action invocada por um `MethodHandle` em todos os ambientes (a exceção da action sai sem `InvocationTargetException`) | ✅ | O Grox invoca por `Method.invoke` e desembrulha a `InvocationTargetException`: a action lança a própria exceção, como no 8.1. Trocar por `MethodHandle` está no roadmap como otimização |
 
 ## Diferenças intencionais
 

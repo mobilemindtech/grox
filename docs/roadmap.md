@@ -51,8 +51,20 @@ Status: **não iniciado**. Ordem sugerida:
   - [x] Hot reload de controllers, services, taglibs, domain classes e `src/` no `run`, com classloaders por geração, recarga leve e completa, e Gradle contínuo incremental (ver [guia](guia.md#recarga-de-classes-em-desenvolvimento))
   - [x] Recarga das bibliotecas `org.grox.lib` do mesmo build (diretas e transitivas), como o `app-c-core` do app-c: classes, resources, classpath do `run` sem os jars delas e Gradle contínuo; com fontes fora da raiz do build (build paralelo), Gradle sob demanda (`grox.reload.sources`), porque o contínuo não as vê (2026-11-04)
   - [ ] Recarga das views das raízes externas do build paralelo (hoje chegam só pelo `processResources`)
-  - [ ] Respostas em streaming e Server-Sent Events
+  - [ ] Respostas em streaming e Server-Sent Events (o Grails 8.1 responde em SSE quando a action devolve um `Publisher`; `grails.async.streaming.*`)
   - [ ] Assets: minificação e gzip no `assetCompile`; avaliar o asset-pipeline 5.2.0 quando sair a versão estável
+
+## Grails 8.1.0 (2026-12-20)
+
+O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatibilidade](compatibilidade.md#grails-81-2026-12-20)).
+
+- [x] Progresso da subida (`grails-startup-progress`): a porta abre no começo da subida com a página de progresso (estágio, fases, tarefas, falha), detalhes só com o token do log, relatório em `/__grails/startup` (página e JSON), `grails.boot.StartupTask`, `openBrowser` e o repasse das propriedades `grails.startup.progress.*` no `run`. A construção do `SessionFactory` aparece como tarefa
+- [x] Benchmark contra o Grails 8.1.0 (`bench/livros-grails`), ver [benchmark.md](benchmark.md#grails-81-x-grox-compat-x-grox-puro-2026-12-20)
+- [x] `leftJoinAssociationSort` ligado por padrão no 8.1: o Grox já ordenava por associação com `left join`
+- [ ] Binding de mapa aninhado de domain class: vincular as demais chaves além do `id` (`{"item": {"id": 5, "name": "x"}}` muda `item.name` no Grails), pela lista branca da classe aninhada como no 8.0.2
+- [ ] Conferir a linha dos erros de GSP nos casos que o Grails 8.1 corrigiu (depois de `<%-- --%>`, expressão ou atributo de várias linhas, `${` sem fechar, última linha sem quebra)
+- [ ] Respostas em streaming e SSE (ver Fase 7, Desenvolvimento)
+- [ ] Invocar as actions por `MethodHandle` (o Grails 8.1 usa um por action) no lugar do `Method.invoke` do `ActionMethod`: medir em A/B
 
 ## Pendente: pedidos de usuários (2026-10-11)
 
