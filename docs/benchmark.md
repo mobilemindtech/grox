@@ -251,7 +251,41 @@ EXTRA=-Dgrails.plugin.springsecurity.csrf.enabled=false bench/run-mem.sh grox 64
 - **O que ocupa o heap** (histograma de classes depois de subir, `-Xmx256m`: Grails 104 MB, Grox 80 MB): nos dois, os maiores são as metaclasses do Groovy (`MetaMethodIndex$Cache`, `CachedMethod`, `java.lang.reflect.Method`), não o Hibernate. Com menos classes carregadas, o Grox cria menos metaclasses. Esse é o próximo alvo, se a memória importar: menos chamadas dinâmicas nas classes do framework, e `@CompileStatic` onde não há dinamismo.
 - **RSS:** com heap pequeno, o RSS fica de 300 a 520 MB nos dois, dominado por metaspace, code cache do JIT, GC e arenas nativas, e não pelo heap. Para conter o RSS num contêiner, limite também `-XX:MaxMetaspaceSize` e `-XX:ReservedCodeCacheSize`, e use `-XX:+UseSerialGC` em instâncias pequenas.
 - **Sessões do CSRF:** no Grox, cada GET anônimo da `/livros` cria uma sessão (o token do `<g:form>`), e o gerador de carga não devolve o cookie; com 48 MB e CSRF desligado ainda houve OOM, então não é isso que define o mínimo nesta app. Num robô de verdade, o peso das sessões vale a pena acompanhar (ver acima).
-- **Apps reais:** o app A e o app C carregam muito mais classes (o app-c-core sozinho tem milhares), e não foram medidos: a diferença acima vem da pilha (Spring, Undertow, Spring Security, GORM), que é a mesma, mas as classes da app pesam mais. Para medir, use o `grox/` do build paralelo e o `bootJar` do Grails com o mesmo `-Xmx`.
+- **Apps reais:** ver a seção seguinte (app A e app B, 2026-12-21).
+
+## Memória nas apps reais: app A e app B (2026-12-21)
+
+As duas apps reais, cada uma no Grails 8.0.0 (o `bootJar` do projeto) e no Grox (o `installDist` do `grox/` do build paralelo), com o mesmo JDK 27, a mesma configuração (development, H2 em memória no modo MySQL, jobs desligados, `pt_BR`) e o mesmo método do `run-mem.sh`: heap vivo depois de `jcmd GC.run`, RSS e NMT, parada e depois de 20 s de carga com 64 conexões na página de login. Rodadas intercaladas (Grails, Grox, Grox, Grails); os valores de memória se repetiram entre as rodadas.
+
+| app A (80 domain classes, 57 controllers, 194 GSPs), `-Xmx1g` | Grails 8.0 | Grox | Grox / Grails |
+|---|---:|---:|---:|
+| Heap vivo, parada | 221 MB | 152 MB | −31% |
+| Classes carregadas | 30.400 | 22.060 | −27% |
+| Metaspace + class space | 166 MB | 121 MB | −27% |
+| Threads | 62 | 50 | −19% |
+| RSS, parada | 1.145 a 1.267 MB | 935 a 951 MB | −20% |
+| RSS, depois da carga | 1.468 a 1.474 MB | 1.006 a 1.007 MB | −32% |
+| Subida | 65 a 73 s | 26 s | −62% |
+
+| app B (18 domain classes, 25 controllers, 86 GSPs), `-Xmx1g` | Grails 8.0 | Grox | Grox / Grails |
+|---|---:|---:|---:|
+| Heap vivo, parada | 157 MB | 112 MB | −29% |
+| Classes carregadas | 28.520 | 18.855 | −34% |
+| Metaspace + class space | 147 MB | 98 MB | −33% |
+| Threads | 57 | 45 a 47 | −19% |
+| RSS, parada | 1.042 a 1.068 MB | 554 a 590 MB | −46% |
+| RSS, depois da carga | 1.222 a 1.230 MB | 960 a 1.048 MB | −18% |
+| Subida | 55 a 58 s | 18 s | −68% |
+
+| Com `-Xmx256m` (uma rodada; as duas sobem e aguentam a carga) | Grails 8.0 | Grox |
+|---|---:|---:|
+| app A: RSS parada → depois da carga | 729 → 811 MB | 526 → 592 MB (−27%) |
+| app B: RSS parada → depois da carga | 701 → 756 MB | 478 → 540 MB (−29%) |
+
+- **O ganho da app de livros se repete nas apps reais:** de 27% a 34% menos heap vivo, classes e metaspace, e um quinto a menos de threads. O RSS cai de 20% a 46% com `-Xmx1g` (depende de quanto heap o G1 já tinha reservado) e de 27% a 29% com `-Xmx256m`, onde o heap pesa menos e o que sobra é metaspace, code cache e threads.
+- **Ressalvas:** a carga é na página de login, com o banco vazio; não é o uso real. O `bootJar` do Grails saiu sem os assets pré-compilados (o `assetCompile` do projeto falha por um conflito Groovy 5.1.3 x 5.1.4 no classpath do plugin), então nas páginas o asset-pipeline processa os assets a cada requisição: a vazão do Grails na carga (13 a 41 req/s) não vale, e a memória depois da carga pesa um pouco a favor do Grox. A memória **parada**, antes de qualquer requisição, não é afetada.
+- **Achado no app B:** o script `bin/` do `installDist` quebra quando o nome da app começa com dígito: o Gradle gera a variável `$<NOME>_OPTS`, e o shell lê `$4...` como o parâmetro posicional. Na medição, a app subiu com `java -cp lib/*` direto.
+
 
 ## Grails compat x grox-dsl (2026-10-09)
 
