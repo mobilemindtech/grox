@@ -264,9 +264,18 @@ class GroxRuntime implements AutoCloseable {
 
     /** Diretório de fontes usado com reload em desenvolvimento (null se não existir ou reload desligado). */
     File devDirectory(String key, String defaultPath) {
-        if (!config.getProperty('grox.gsp.reload', Boolean, development)) return null
-        File dir = new File(config.getProperty(key, String, defaultPath))
-        dir.directory ? dir : null
+        List<File> dirs = devDirectories(key, defaultPath)
+        dirs ? dirs.first() : null
+    }
+
+    /**
+     * Os diretórios de fontes da chave, separados por {@code File.pathSeparator}, em ordem de prioridade (o primeiro
+     * ganha), só os que existem. O {@code run} do build paralelo passa os das raízes externas ({@code grox { source }}).
+     */
+    List<File> devDirectories(String key, String defaultPath) {
+        if (!config.getProperty('grox.gsp.reload', Boolean, development)) return []
+        config.getProperty(key, String, defaultPath).split(java.util.regex.Pattern.quote(File.pathSeparator))
+                .findAll { it }.collect { new File(it) }.findAll { it.directory }
     }
 
     /**

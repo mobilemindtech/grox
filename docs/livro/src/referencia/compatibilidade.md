@@ -16,7 +16,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Artefatos fora do pacote da aplicação; `messages.properties` de plugins mesclados | ✅ | Pelo índice `META-INF/grox/packages` gerado pelos plugins Gradle |
 | Artefatos no pacote padrão (`UrlMappings`, `LoginController` sem `package`) | ✅ | Indexados pelo plugin Gradle (`class:` no índice) |
 | Plugins, profiles, `grails` CLI | ❌ | O plugin Gradle cobre o layout e o build. Artefatos compartilhados: biblioteca `org.grox.lib` |
-| Scaffolding dinâmico (`static scaffold = Livro`) e tags `f:` do plugin fields | 🟡 | Actions do `RestfulController` e views geradas dos templates (`src/main/templates/scaffolding/`). Geração de código (`generate-all`), `scaffold = true` e os templates `_fields/` ❌ |
+| Scaffolding dinâmico (`static scaffold = Livro`) e tags `f:` do plugin fields | 🟡 | Actions do `RestfulController` e views geradas dos templates (`src/main/templates/scaffolding/`). `f:field` com `label`, com corpo e sem `bean`. Geração de código (`generate-all`), `scaffold = true` e os templates `_fields/` ❌ |
 | `application.yml` + `environments`, `application.groovy` e `runtime.groovy` (`ConfigSlurper`, mesclados ao yml) | ✅ | |
 | `spring.config.import` (`classpath:`, `file:`, `optional:`; `.yml` e `.groovy`) | ✅ | O importado vence quem o importou. Sem `configtree:`, curingas nem perfis do Spring |
 | Perfil `grox` (`application-grox.yml`/`.groovy`) | ✅ | Extensão Grox: sempre ativo no Grox, nunca no Grails. Outros perfis (`spring.profiles.active`) ❌ |

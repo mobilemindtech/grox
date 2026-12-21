@@ -440,6 +440,16 @@ class SampleAppTest {
     }
 
     @Test
+    void 'f:field com label, com corpo e sem bean, como o plugin fields'() {
+        def body = new TestClient(base).loggedIn('admin', 'admin').page('/grupo/campos').body()
+        assert body =~ /<label for="nome">Nome do grupo<span class="required-indicator">\*<\/span><\/label><input type="text" name="nome"/
+        assert body.contains('<input id="corpo" value="Campos" data-label="Nome"/>')
+        assert body =~ /<div class="fieldcontain"><label for="E-mail">E-mail<\/label><input type="email" name="username" value="a@b.com" id="username" \/><\/div>/
+        // label sem mensagem: o próprio texto
+        assert body.contains('<div class="fieldcontain"><label for="SubCategoria">grupo.sub.label</label></div>')
+    }
+
+    @Test
     void 'scaffold dinamico: CRUD por formulario com as views geradas e JSON'() {
         def c = new TestClient(base).loggedIn('admin', 'admin')
         def lista = c.page('/grupo/index')

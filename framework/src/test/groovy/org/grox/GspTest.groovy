@@ -16,6 +16,23 @@ import static org.junit.jupiter.api.Assertions.assertThrows
 
 class GspTest {
 
+
+    @Test
+    void 'ViewLocator com varios diretorios: o primeiro que tem a view ganha, depois o classpath'() {
+        File base = java.nio.file.Files.createTempDirectory('views').toFile()
+        File projeto = new File(base, 'projeto'), raiz = new File(base, 'raiz')
+        new File(projeto, 'livro').mkdirs()
+        new File(raiz, 'livro').mkdirs()
+        new File(projeto, 'livro/index.gsp').text = 'projeto'
+        new File(raiz, 'livro/index.gsp').text = 'raiz'
+        new File(raiz, 'livro/show.gsp').text = 'show'
+        def locator = new org.grox.view.gsp.ViewLocator([projeto, raiz], GspTest.classLoader)
+        assert locator.directory == projeto
+        assert locator.find('livro/index').file.text == 'projeto'
+        assert locator.find('livro/show').file.text == 'show'
+        assert locator.find('livro/nada') == null
+        base.deleteDir()
+    }
     @Test
     void 'compatibilidades do app C: each com var em expressao, ? final no in, each aninhado sem var, aspas no atributo'() {
         def m = [lista: [[filhos: [1, 2]], [filhos: [3]]], obj: [itens: ['a', 'b']]]

@@ -64,6 +64,42 @@ class GroxSources {
                 }
                 addRoot(project, main, index, patchedDir, appDir, 'patched', { String base -> null }, true)
             }
+            // run: views e estáticos relidos direto das raízes (sem isso, só a cópia do processResources, que nada
+            // atualiza com a app no ar; os assets já vão pelo GroxAppPlugin). A ordem é a dos overrides: patches, o
+            // projeto, as raízes da última à primeira
+            List<File> priority = (patchFiles ? [patchedDir] : []) + [project.projectDir] + roots.reverse()
+            project.plugins.withId('application') {
+                project.tasks.named('run', org.gradle.api.tasks.JavaExec).configure { org.gradle.api.tasks.JavaExec t ->
+                    t.jvmArgumentProviders.add(new DevDirsArgs(priority, appDir))
+                }
+            }
+        }
+    }
+
+    /**
+     * {@code grox.gsp.viewsDir} (todos os diretórios de views, em ordem de prioridade) e {@code grox.static.dir} (o
+     * primeiro que existe) para o {@code run} com raízes externas.
+     */
+    static class DevDirsArgs implements org.gradle.process.CommandLineArgumentProvider, Serializable {
+        private final List<File> roots
+        private final String appDir
+
+        DevDirsArgs(List<File> roots, String appDir) {
+            this.roots = roots
+            this.appDir = appDir
+        }
+
+        @org.gradle.api.tasks.Internal
+        List<File> getRoots() { roots }
+
+        @Override
+        Iterable<String> asArguments() {
+            List<File> views = roots.collect { new File(it, "${appDir}/views") }.findAll { it.directory }
+            File statics = roots.collect { new File(it, 'src/main/resources/public') }.find { it.directory }
+            List<String> args = []
+            if (views) args << "-Dgrox.gsp.viewsDir=${views*.absolutePath.join(File.pathSeparator)}".toString()
+            if (statics) args << "-Dgrox.static.dir=${statics.absolutePath}".toString()
+            args
         }
     }
 

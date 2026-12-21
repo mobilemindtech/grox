@@ -51,9 +51,9 @@ class GspModule extends GroxModule {
         }
         GspTemplateEngine.imports = providedImports(runtime.modules)
         boolean reload = config.getProperty('grox.gsp.reload', Boolean, runtime.development)
-        def locator = new ViewLocator(runtime.devDirectory('grox.gsp.viewsDir', org.grox.core.AppLayout.current(runtime.config) + '/views'), runtime.application.classLoader)
+        def locator = new ViewLocator(runtime.devDirectories('grox.gsp.viewsDir', org.grox.core.AppLayout.current(runtime.config) + '/views'), runtime.application.classLoader)
         views = new GspViews(new GspTemplateEngine(locator, reload, tagLibs, runtime.application.classLoader), tagLibs,
                 config.getProperty('grails.sitemesh.default.layout', String))
-        log.debug("Views: ${locator.directory ?: 'classpath:views/'} (reload: ${reload}); namespaces de tags: ${tagLibs.namespaceNames}")
+        log.debug("Views: ${locator.directories ? locator.directories.join(', ') : 'classpath:views/'} (reload: ${reload}); namespaces de tags: ${tagLibs.namespaceNames}")
     }
 }

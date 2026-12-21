@@ -40,14 +40,29 @@ class FieldsTagLib implements TagLibApi {
         }
     }
 
-    /** {@code <f:field bean="livro" property="titulo"/>}: rótulo, widget e marcação de erro e obrigatório. */
-    def field = { Map attrs ->
-        Object bean = resolveBean(attrs.bean)
+    /**
+     * {@code <f:field bean="livro" property="titulo"/>}: rótulo, widget e marcação de erro e obrigatório. Como no
+     * plugin, {@code label} troca o rótulo (código de mensagem ou o próprio texto) e o corpo da tag substitui o widget
+     * (com {@code bean}, {@code property}, {@code value}, {@code label}, {@code required} e {@code invalid} no corpo).
+     * Sem {@code bean}, o campo é só o rótulo ({@code label} ou o nome natural de {@code property}) e o corpo.
+     */
+    def field = { Map attrs, body ->
+        if (attrs.containsKey('bean') && !attrs.bean) throw new IllegalArgumentException('<f:field>: o atributo bean está nulo')
         String name = attrs.property?.toString()
-        if (bean == null || !name) throw new IllegalArgumentException('<f:field> exige bean e property')
+        if (!name) throw new IllegalArgumentException('<f:field> exige o atributo property')
+        Object bean = resolveBean(attrs.bean)
+        String prefix = attrs.prefix?.toString() ?: ''
+        String label = attrs.label ? g.message(code: attrs.label.toString(), default: attrs.label.toString()).toString() : null
+        if (bean == null) {
+            String text = label ?: naturalName(name)
+            Map model = [bean: null, property: name, value: attrs.value, label: text, required: false, invalid: false, prefix: prefix]
+            out << '<div class="fieldcontain"><label for="' << Html.escape(prefix + name) << '">' << Html.escape(text) << '</label>' <<
+                    (body ? body(model) : '') << '</div>'
+            return
+        }
         DomainProperty p = domainOf(bean.getClass()).persistentProperties[name]
         if (p == null) throw new IllegalArgumentException("<f:field>: ${bean.getClass().simpleName} não tem a propriedade ${name}")
-        out << fieldHtml(bean, p, attrs.prefix?.toString() ?: '')
+        out << fieldHtml(bean, p, prefix, label, body)
     }
 
     /** {@code <f:display bean="livro"/>}: lista rótulo/valor; com {@code property}, só o valor. */
@@ -105,7 +120,7 @@ class FieldsTagLib implements TagLibApi {
 
     // --- campos ---
 
-    private String fieldHtml(Object bean, DomainProperty p, String prefix) {
+    private String fieldHtml(Object bean, DomainProperty p, String prefix, String customLabel = null, Closure body = null) {
         DomainClass dc = domainOf(bean.getClass())
         if (p.kind == DomainProperty.Kind.EMBEDDED) return embeddedHtml(bean, dc, p, prefix)
         Map<String, Object> rules = constraintsOf(dc, p.name)
@@ -114,9 +129,14 @@ class FieldsTagLib implements TagLibApi {
         String name = prefix + p.name
         StringBuilder sb = new StringBuilder()
         sb << '<div class="fieldcontain' << (required ? ' required' : '') << (invalid ? ' error' : '') << '">'
-        sb << '<label for="' << name << '">' << Html.escape(label(dc, p))
+        String text = customLabel ?: label(dc, p)
+        sb << '<label for="' << name << '">' << Html.escape(text)
         if (required) sb << '<span class="required-indicator">*</span>'
-        sb << '</label>' << widget(bean, p, name, rules, required) << '</div>'
+        // a tag fechada também recebe um corpo, vazio: aí vale o widget padrão (o hasBody do plugin)
+        String w = body ? body([bean: bean, property: p.name, value: valueOf(bean, p), label: text, required: required,
+                                invalid: invalid, prefix: prefix])?.toString() : null
+        if (!w?.trim()) w = widget(bean, p, name, rules, required)
+        sb << '</label>' << w << '</div>'
         sb.toString()
     }
 

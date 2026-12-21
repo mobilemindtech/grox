@@ -4,4 +4,9 @@ package sample
 class GrupoController {
 
     static scaffold = Grupo
+
+    /** {@code <f:field>} com label, com corpo e sem bean (views/grupo/campos.gsp). */
+    def campos() {
+        [grupo: new Grupo(nome: 'Campos')]
+    }
 }

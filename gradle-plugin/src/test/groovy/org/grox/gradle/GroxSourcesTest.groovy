@@ -119,6 +119,30 @@ grox {
         assert !result.output.contains('groxPatch')
     }
 
+    @Test
+    void 'run rele views e estaticos direto das raizes, na ordem dos overrides'() {
+        app()
+        file('app/grails-app/assets/javascripts/app.js', '')
+        file('app/src/main/resources/public/robots.txt', '')
+        file('grox/grails-app/views/livro/index.gsp', 'projeto')
+        file('grox/build.gradle', """
+plugins { id 'org.grox.app' }
+application { mainClass = 'demo.Application' }
+grox { source('../app') }
+tasks.register('argsDoRun') {
+    def run = tasks.named('run', JavaExec)
+    doLast { run.get().jvmArgumentProviders.each { p -> p.asArguments().each { println 'ARG ' + it } } }
+}
+""")
+        def out = runner('argsDoRun', '--no-configuration-cache').build().output
+        String sep = File.pathSeparator
+        String views = new File(dir, 'grox/grails-app/views').canonicalPath + sep + new File(dir, 'app/grails-app/views').canonicalPath
+        List<String> args = out.readLines().findAll { it.startsWith('ARG -Dgrox.') }*.substring(4)
+                .collect { String a -> a.contains('=') ? a.substring(0, a.indexOf('=') + 1) + a.substring(a.indexOf('=') + 1).split(java.util.regex.Pattern.quote(sep)).collect { new File(it).canonicalPath }.join(sep) : a }
+        assert args.contains('-Dgrox.gsp.viewsDir=' + views)
+        assert args.contains('-Dgrox.static.dir=' + new File(dir, 'app/src/main/resources/public').canonicalPath)
+    }
+
     private GradleRunner runner(String... tasks) {
         GradleRunner.create().withProjectDir(new File(dir, 'grox')).withPluginClasspath()
                 .withArguments((tasks as List) + ['--stacktrace'])

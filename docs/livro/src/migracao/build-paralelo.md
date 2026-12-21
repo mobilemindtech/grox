@@ -157,11 +157,11 @@ exec ./gradlew -q run "$@"
 
 ## Views e assets
 
-Com raízes externas, o `processResources` reúne as views de todas as raízes (com overrides e patches) e o `compileGsp` as pré-compila de lá. Os assets vêm do projeto ou da última raiz que os tem; no `run`, o plugin passa `-Dgrox.assets.dir` com o diretório original, e editar um asset vale na hora.
+Com raízes externas, o `processResources` reúne as views de todas as raízes (com overrides e patches) e o `compileGsp` as pré-compila de lá. No `run`, o plugin passa os diretórios originais, e editar uma view, um asset ou um estático vale na hora: `-Dgrox.gsp.viewsDir` com os diretórios de views de todas as raízes, na ordem dos overrides (patches, o projeto, as raízes da última à primeira); `-Dgrox.assets.dir` e `-Dgrox.static.dir` com o primeiro que existe nessa ordem. Os padrões `include`/`exclude` das raízes não valem nesse modo: uma view excluída de uma raiz ainda é achada nela.
 
 ## Recarga com vários subprojetos
 
-Num build com vários subprojetos (o app-c: `app-c-core` com domains e services, usado por `app-c-web`, `app-c-api` e `app-c-jobs`), a recarga do `run` de uma app acompanha também as bibliotecas `org.grox.lib` de que ela depende, inclusive as transitivas. Editar um service em `app C-services` recarrega o `app-c-web` como se fosse dele. Como as raízes externas ficam fora da raiz do build, onde o Gradle contínuo não enxerga, a app observa os fontes originais e roda o Gradle a cada mudança (ver [Fontes fora da raiz do build](../recursos/recarga.md#fontes-fora-da-raiz-do-build)). As views das raízes externas ainda não recarregam: elas chegam ao classpath pelo `processResources`. Quando uma biblioteca muda, a app inteira é recompilada (no app-c, cerca de 3 minutos por mudança no `app-c-core`) (ver [Recarga em desenvolvimento](../recursos/recarga.md#bibliotecas-orggroxlib)).
+Num build com vários subprojetos (o app-c: `app-c-core` com domains e services, usado por `app-c-web`, `app-c-api` e `app-c-jobs`), a recarga do `run` de uma app acompanha também as bibliotecas `org.grox.lib` de que ela depende, inclusive as transitivas. Editar um service em `app C-services` recarrega o `app-c-web` como se fosse dele. Como as raízes externas ficam fora da raiz do build, onde o Gradle contínuo não enxerga, a app observa os fontes originais e roda o Gradle a cada mudança (ver [Fontes fora da raiz do build](../recursos/recarga.md#fontes-fora-da-raiz-do-build)). As views das raízes externas recarregam como as do projeto (ver acima). Quando uma biblioteca muda, a app inteira é recompilada (no app-c, cerca de 3 minutos por mudança no `app-c-core`) (ver [Recarga em desenvolvimento](../recursos/recarga.md#bibliotecas-orggroxlib)).
 
 ## No CI
 

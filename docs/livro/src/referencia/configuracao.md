@@ -159,7 +159,7 @@ Estas chaves complementam as do spring-security (mais abaixo).
 | Chave | Padrão | Descrição |
 |---|---|---|
 | `grox.gsp.reload` | `true` em development | Views, estáticos e assets lidos dos diretórios de fontes e recompilados quando mudam. Fora de development, vêm do classpath |
-| `grox.gsp.viewsDir` | `grails-app/views` | Diretório das views em desenvolvimento (também das `.pug` e `.md`) |
+| `grox.gsp.viewsDir` | `grails-app/views` | Diretório das views em desenvolvimento (também das `.pug` e `.md`). Aceita vários, separados por `:` (`;` no Windows), em ordem de prioridade: o `run` do build paralelo passa os das raízes externas |
 | `grox.pug.reload` | o de `grox.gsp.reload` | Relê os templates Pug quando mudam; desligado, templates e expressões ficam em cache |
 | `grox.pug.prettyPrint` | `false` | HTML do Pug indentado |
 | `grox.markdown.reload` | o de `grox.gsp.reload` | Relê as views `.md` quando mudam |

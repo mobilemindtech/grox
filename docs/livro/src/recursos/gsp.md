@@ -89,7 +89,7 @@ O plugin `org.grox.app` adiciona a tarefa `compileGsp`, ligada por padrão (`gro
 
 ## Reload em desenvolvimento
 
-Com `grox.gsp.reload` (ligado por padrão em `development`), as views são lidas de `grails-app/views` (`grox.gsp.viewsDir`) e recompiladas quando o arquivo muda. Isso exige rodar a partir do diretório do projeto, como faz o `gradle run`. Nos demais casos elas vêm do classpath e são compiladas uma vez. O reload das views independe da [recarga de classes](recarga.md) e continua funcionando depois dela.
+Com `grox.gsp.reload` (ligado por padrão em `development`), as views são lidas de `grails-app/views` (`grox.gsp.viewsDir`) e recompiladas quando o arquivo muda. Isso exige rodar a partir do diretório do projeto, como faz o `gradle run`. No [build paralelo](../migracao/build-paralelo.md), o `run` aponta para as views das raízes externas. Nos demais casos elas vêm do classpath e são compiladas uma vez. O reload das views independe da [recarga de classes](recarga.md) e continua funcionando depois dela.
 
 ## Erros
 

@@ -138,7 +138,7 @@ class LivroController {
 
 A AST faz o controller estender `grails.rest.RestfulController<Livro>`, que implementa `index` (`max` até 100), `show`, `create`, `save`, `edit`, `update` e `delete`, com os ganchos `queryForResource`, `createResource`, `listAllResources`, `countResources`, `saveResource`, `updateResource`, `deleteResource` e `getObjectToBind`. Formulários HTML (`form`, `multipartForm`) recebem o redirecionamento com a mensagem no flash (`default.created.message`, `default.updated.message`, `default.deleted.message`, `default.not.found.message`); os outros formatos, `respond` com o status (201, 200, 204, 404). Erros de validação dão 422, com a view `create`/`edit` ou os erros em JSON. O `scaffold = true` do Grails 2 é um erro de compilação.
 
-As views que a app não tiver (`views/livro/index.gsp`, `show`, `create`, `edit`) são geradas dos templates de scaffold, no formato dos do Grails 3+ (`${propertyName}`, `${className}`, `\${...}` para as expressões da GSP), e compiladas uma vez. Para trocá-los, ponha os seus em `src/main/templates/scaffolding/` (o plugin Gradle os copia para `templates/scaffolding/` no classpath). As views usam as tags `f:` (subconjunto do plugin fields): `f:all`, `f:field`, `f:display` e `f:table`, com o widget pelo tipo e pelas constraints (`inList`, `email`, `url`, `password`, `maxSize`, `widget: 'textarea'`, associações como `<select>`, `hasMany` fora do formulário). Os rótulos vêm de `<domain>.<propriedade>.label` ou do nome natural; as mensagens padrão (`default.list.label`, `default.button.create.label`...) estão no framework em inglês e português.
+As views que a app não tiver (`views/livro/index.gsp`, `show`, `create`, `edit`) são geradas dos templates de scaffold, no formato dos do Grails 3+ (`${propertyName}`, `${className}`, `\${...}` para as expressões da GSP), e compiladas uma vez. Para trocá-los, ponha os seus em `src/main/templates/scaffolding/` (o plugin Gradle os copia para `templates/scaffolding/` no classpath). As views usam as tags `f:` (subconjunto do plugin fields): `f:all`, `f:field` (com `label`, com corpo no lugar do widget e sem `bean`, como no plugin), `f:display` e `f:table`, com o widget pelo tipo e pelas constraints (`inList`, `email`, `url`, `password`, `maxSize`, `widget: 'textarea'`, associações como `<select>`, `hasMany` fora do formulário). Os rótulos vêm de `<domain>.<propriedade>.label` ou do nome natural; as mensagens padrão (`default.list.label`, `default.button.create.label`...) estão no framework em inglês e português.
 
 ### Parâmetros das actions
 
@@ -1569,7 +1569,7 @@ Na aplicação: `grailsApplication.config.getProperty('api.base')`, `config.getP
 | `grox.gsp.reload` | `true` em development | Views e estáticos lidos dos diretórios de fontes |
 | `grox.pug.reload` / `grox.markdown.reload` | o de `grox.gsp.reload` | Relê as views `.pug` / `.md` quando mudam (sem ele, cache) |
 | `grox.pug.prettyPrint` | `false` | HTML do Pug indentado |
-| `grox.gsp.viewsDir` | `grails-app/views` | |
+| `grox.gsp.viewsDir` | `grails-app/views` | Vários diretórios separados por `File.pathSeparator`, em ordem de prioridade (o `run` do build paralelo passa os das raízes externas) |
 | `grox.reload.enabled` | `true` | Recarga de classes no `run` em development (ver [Recarga](#recarga-de-classes-em-desenvolvimento)). Também `-Dgrox.reload.enabled=false` |
 | `-Dgrox.reload.compile` | `true` | `false`: não inicia o Gradle contínuo (a IDE compila) |
 | `-Dgrox.reload.interval` | `500` | Intervalo do monitoramento, em ms |
