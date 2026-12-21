@@ -209,6 +209,8 @@ Revisão do framework inteiro (a modularização moveu todos os fontes desde a d
 
 Três aplicações Grails 8 privadas (apps A, B e C, de 61 a 404 domain classes) servem de candidatas à migração. O código delas não fica neste repositório; o que cada uma exigiu do Grox está em [Compatibilidade](compatibilidade.md) e no capítulo "Casos reais" do livro.
 
+- [x] Script `bin/` do `installDist` com nome de app começando por dígito (2026-12-21): o Gradle gerava `$9APP_OPTS` para a app `9app`, que o shell lê como `$9`; o plugin troca para `_9APP_OPTS` (achado no app B; quebrava também o `aotCache`)
+
 ## Modularização
 
 Plano em [modularizacao.md](modularizacao.md) (branch `modularizacao`): núcleo `grox-core` sem Grails, `grox-gorm`, `grox-gsp`, `grox-assets`, `grox-security`, `grox-grails`, `grox-grails-plugins` e, depois, uma DSL própria.

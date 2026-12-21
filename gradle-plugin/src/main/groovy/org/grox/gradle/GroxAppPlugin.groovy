@@ -83,6 +83,11 @@ class GroxAppPlugin implements Plugin<Project> {
         // testes sem GRAILS_ENV rodam em test, como no Grails
         project.tasks.withType(Test).configureEach { Test t -> t.systemProperty('grox.env.default', 'test') }
 
+        // nome de app que começa com dígito (9app) gera $9APP_OPTS no script, que o shell lê como $9 + "APP_OPTS"
+        project.tasks.named('startScripts', CreateStartScripts).configure { CreateStartScripts t ->
+            t.optsEnvironmentVar = varName(t.optsEnvironmentVar)
+            t.exitEnvironmentVar = varName(t.exitEnvironmentVar)
+        }
         // AOT cache (JDK 25+): o script de start usa lib/grox.aot quando existe (e não durante o treino)
         project.tasks.named('startScripts', CreateStartScripts).configure { CreateStartScripts t ->
             t.doLast {
@@ -181,6 +186,11 @@ fi''')
         Iterable<String> asArguments() {
             enabled.get() ? ['-XX:TieredStopAtLevel=1'] : []
         }
+    }
+
+    /** Nome de variável de ambiente válido no shell: com "_" na frente quando começa com dígito. */
+    static String varName(String name) {
+        name && Character.isDigit(name.charAt(0)) ? "_${name}".toString() : name
     }
 
     /** Propriedades lidas pelo {@code DevReloader} do framework (só age em development). */

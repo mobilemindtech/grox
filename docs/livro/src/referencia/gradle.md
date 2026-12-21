@@ -70,6 +70,8 @@ Aplica os plugins `groovy` e `application` e:
 
 Com o plugin `application`, também valem `run`, `installDist`, `distZip`/`distTar` e `startScripts`.
 
+O script `bin/<app>` lê as opções da JVM de `JAVA_OPTS` e de `<APP>_OPTS` (o nome da app em maiúsculas). Quando o nome começa com dígito, a variável ganha um `_` na frente (`_9APP_OPTS` para a app `9app`): `$9APP_OPTS` seria lido pelo shell como o parâmetro `$9`.
+
 ### Recarga no `run`
 
 O `run` passa à app, por propriedades de sistema, os diretórios de classes e resources e, se houver `gradlew` na raiz, o comando do Gradle contínuo:
