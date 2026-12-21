@@ -1568,7 +1568,7 @@ Na aplicação: `grailsApplication.config.getProperty('api.base')`, `config.getP
 | `dataSource.driverClassName`, `username`, `password` | —, `sa`, `''` | |
 | `dataSource.dbCreate` | `none` | `create-drop`, `create`, `update`, `validate`, `none` |
 | `dataSource.logSql`, `dataSource.formatSql` | `false` | Mostra o SQL gerado |
-| `dataSource.properties.*` | | Repassado ao HikariCP (`maximumPoolSize`, `connectionTimeout`...) |
+| `dataSource.properties.*` | | Repassado ao HikariCP (`maximumPoolSize`, `connectionTimeout`, `idleTimeout`...), como no Grails: nomes com hífen ou sublinhado viram camelCase, o valor é convertido para o tipo do setter, e as chaves que o HikariCP não tem (as do pool do Tomcat de apps antigas, como `jmxEnabled`, `maxActive`, `maxIdle`) são ignoradas, com um aviso no log |
 | `hibernate.*` | | Repassado ao Hibernate |
 | `grox.management.enabled`, `basePath`, `metricsAccess` | `true`, `/actuator`, `[ROLE_ADMIN]` | Endpoints de gestão |
 | `grox.accessLog.enabled`, `format` | `false`, `text` | Log de acesso (`text` ou `json`) |

@@ -168,6 +168,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `id composite: ['role', 'user']` (ex.: `UserRole`) | ✅ | Sem classe de id: a entidade é a chave. `save()` insere ou mescla (ou `insert: true`), e `ident()` devolve a instância. `idEq` ❌ |
 | Nomes de tabela e coluna do GORM (snake_case), inclusive palavras reservadas (`User` → `` `user` ``, `userCriado` → `user_criado_id`); dígito e sigla não separam (`valor10Meses` → `valor10meses_id`, `codigoERP` → `codigoerp`) | ✅ | |
 | `dbCreate: update` | 🟡 | Por padrão só adiciona (`grox.schema.update: safe`), como o GORM sobre Hibernate 5, também com `hibernate.dialect` explícito |
+| `dataSource.properties` com chaves de outro pool (`jmxEnabled`, `maxActive`, `maxIdle`...) | ✅ | Ignoradas como no `RelaxedDataBinder` do Grails (aviso no log); as do HikariCP valem com nome relaxado e conversão de tipo |
 | `withTransaction`, `withNewTransaction`, `withSession`, `withNewSession` | ✅ | |
 | Eventos `beforeInsert`/`beforeUpdate`/`beforeDelete`/`beforeValidate`, `afterInsert`/`afterUpdate`/`afterDelete`/`afterLoad`, `dateCreated`/`lastUpdated` | ✅ | `before*` e `Pre*` também no flush de alterações sem `save()`. `onLoad` ❌ |
 | Listeners `@Listener(Dominio)` com `PreInsertEvent`, `PreUpdateEvent`, `PreDeleteEvent` e `Post*`; subclasses de `AbstractPersistenceEventListener` (bean `hibernateDatastore`) | ✅ | Disparados pelo `save()`/`delete()` do Grox; alterações só por flush automático não disparam `PreUpdate` |

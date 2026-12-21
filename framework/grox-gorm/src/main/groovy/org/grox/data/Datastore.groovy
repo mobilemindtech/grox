@@ -205,8 +205,42 @@ class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateData
         String driver = config.getProperty('dataSource.driverClassName', String)
         if (driver) hikari.driverClassName = driver
         hikari.poolName = 'grox'
-        (ds.get('properties') instanceof Map ? (Map) ds.get('properties') : [:]).each { k, v -> hikari[k.toString()] = v }
+        List<String> ignored = applyPoolProperties(hikari, ds.get('properties') instanceof Map ? (Map) ds.get('properties') : [:])
+        if (ignored) {
+            log.warn("dataSource.properties sem equivalente no HikariCP, ignoradas como no Grails: ${ignored.join(', ')}")
+        }
         hikari
+    }
+
+    /**
+     * Aplica {@code dataSource.properties} ao pool como o {@code RelaxedDataBinder} do Grails: nomes com hífen ou
+     * sublinhado viram camelCase, o valor é convertido para o tipo do setter e as chaves sem setter (as do pool
+     * do Tomcat, como {@code jmxEnabled} e {@code maxActive}) são ignoradas. Devolve as ignoradas.
+     */
+    static List<String> applyPoolProperties(Object pool, Map properties) {
+        List<String> ignored = []
+        properties.each { k, v ->
+            String name = k.toString().replaceAll(/[-_]+([a-zA-Z0-9])/) { all, String c -> c.toUpperCase() }
+            String setter = 'set' + name.capitalize()
+            java.lang.reflect.Method m = pool.class.methods.find { it.name == setter && it.parameterCount == 1 }
+            if (m == null) {
+                ignored << k.toString()
+                return
+            }
+            m.invoke(pool, poolValue(v, m.parameterTypes[0]))
+        }
+        ignored
+    }
+
+    private static Object poolValue(Object v, Class<?> type) {
+        if (v == null || type.isInstance(v)) return v
+        String s = v.toString().trim()
+        // if, e não switch sobre Class (armadilha do Groovy 6, ver docs/desenvolvimento.md)
+        if (type == int || type == Integer) return s as Integer
+        if (type == long || type == Long) return s as Long
+        if (type == boolean || type == Boolean) return s.toBoolean()
+        if (type == String) return s
+        v
     }
 
     static Map<String, Object> flatten(String prefix, Object value) {

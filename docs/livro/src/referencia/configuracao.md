@@ -229,7 +229,7 @@ O `run` repassa as propriedades Gradle `grails.startup.progress.*` (`-P` ou `gra
 | `dataSource.dbCreate` | `none` | `create-drop`, `create`, `update`, `validate` ou `none` |
 | `dataSource.logSql` | `false` | Mostra o SQL gerado |
 | `dataSource.formatSql` | `false` | Formata o SQL mostrado |
-| `dataSource.properties.*` | | Repassado ao HikariCP (`maximumPoolSize`, `connectionTimeout`, `idleTimeout`...) |
+| `dataSource.properties.*` | | Repassado ao HikariCP (`maximumPoolSize`, `connectionTimeout`, `idleTimeout`...), como no Grails: nomes com hífen ou sublinhado viram camelCase, o valor é convertido para o tipo do setter, e as chaves que o HikariCP não tem (as do pool do Tomcat de apps antigas, como `jmxEnabled`, `maxActive`, `maxIdle`) são ignoradas, com um aviso no log |
 
 ```yaml
 dataSource:
