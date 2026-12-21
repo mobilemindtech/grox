@@ -180,7 +180,9 @@ APP_DEVELOPMENT_DATASOURCE_USERNAME=... APP_DEVELOPMENT_DATASOURCE_PASSWORD=... 
 
 ## 10. Sessão no Redis
 
-O Grox não lê `server.servlet.session` nem `spring.session.redis`. Troque por:
+Sem `grox.session`, o Grox usa a configuração do Spring Session que a app já tem: o bloco `spring.session.redis` liga o Redis, com a URL de `spring.data.redis.*`, o cookie de `server.servlet.session.cookie.name` e o timeout de `server.servlet.session.timeout`. Confira no log da subida: `Sessão no Redis: ... (de spring.data.redis)`; se aparecer `Sessão em memória`, a configuração do Spring não foi encontrada (por exemplo, só num perfil do Spring que o Grox não ativa).
+
+Para outra configuração só no Grox, use um bloco `grox.session`, que tem precedência:
 
 ```yaml
 grox:

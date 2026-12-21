@@ -20,7 +20,7 @@ Os plugins vêm no módulo `grox-grails-plugins`, incluído pelo `framework`. De
 | rendering | `pdfRenderingService`, `renderPdf` | `flying-saucer-pdf` | ✅ só PDF |
 | audit-logging | `Auditable`, `AuditLogContext` | | ✅ |
 | hibernate-filter | `static hibernateFilters` | | ✅ |
-| spring-session / cookie-session | `grox.session` (memória/Redis) | | troque a configuração |
+| spring-session / cookie-session | `grox.session` (memória/Redis) | | spring-session: a mesma configuração; cookie-session: troque |
 | cache | | | ❌ (o cache de 2º nível do Hibernate funciona via JCache) |
 | JSON Views (`.gson`) | | | ❌ não planejado |
 | scaffolding, fields | `static scaffold = X`, tags `f:all`, `f:field`, `f:display`, `f:table` | | 🟡 só o scaffold dinâmico ([Controllers](../recursos/controllers.md#scaffold-dinâmico)) |
@@ -87,7 +87,7 @@ Domain classes `Auditable`, configuração em `grails.plugin.auditLog.*` com as 
 
 ## spring-session e cookie-session
 
-Não são lidos. Configure `grox.session.store: redis` (ou `memory`). As sessões existentes não são migradas. Veja [Sessão HTTP](../recursos/sessao.md).
+O spring-session-redis é substituído pelo store `redis` do Grox, que lê a mesma configuração (`spring.session.redis`, `spring.data.redis`, `server.servlet.session`) quando não há `grox.session`. O cookie-session não é lido: configure `grox.session.store` (`memory` ou `redis`). As sessões existentes não são migradas. Veja [Sessão HTTP](../recursos/sessao.md#migrando-do-spring-session-redis).
 
 ## GPars
 

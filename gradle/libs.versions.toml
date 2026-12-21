@@ -67,6 +67,7 @@ groovy-dateutil = { module = "org.apache.groovy:groovy-dateutil", version.ref = 
 groovy-test-junit6 = { module = "org.apache.groovy:groovy-test-junit6", version.ref = "groovy" }
 
 netty-codec-http = { module = "io.netty:netty-codec-http", version.ref = "netty" }
+netty-bom = { module = "io.netty:netty-bom", version.ref = "netty" }
 sitemesh = { module = "org.sitemesh:sitemesh", version.ref = "sitemesh" }
 hibernate-core = { module = "org.hibernate.orm:hibernate-core", version.ref = "hibernate" }
 hibernate-jcache = { module = "org.hibernate.orm:hibernate-jcache", version.ref = "hibernate" }

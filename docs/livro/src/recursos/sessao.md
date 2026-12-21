@@ -104,7 +104,18 @@ Na recarga de classes, a sessão continua (o usuário segue logado). Instâncias
 
 ## Migrando do spring-session-redis
 
-O Grox não lê `server.servlet.session` nem `spring.session.redis`. Crie um bloco `grox.session` equivalente:
+Sem `grox.session`, o Grox usa as chaves do Spring Boot que a app Grails já tem para o Spring Session, cada uma só na falta da equivalente do Grox:
+
+| Grox | Na falta, do Spring |
+|---|---|
+| `grox.session.store` | `spring.session.store-type`; ou `redis` quando há o bloco `spring.session.redis` |
+| `grox.session.redis.url` | `spring.data.redis.url`, ou `host`, `port`, `username`, `password`, `database` e `ssl.enabled` (também o legado `spring.redis.*`) |
+| `grox.session.cookieName` | `server.servlet.session.cookie.name` |
+| `grox.session.timeout` | `spring.session.timeout` ou `server.servlet.session.timeout` (`60m`, `1h`, `PT1H` ou segundos) |
+
+A subida registra no log onde a sessão fica: `Sessão no Redis: redis://host:6379 (de spring.data.redis), cookie ..., timeout ...` ou `Sessão em memória (perdida ao reiniciar)`. A senha não aparece.
+
+Para outra configuração no Grox, um bloco `grox.session` tem precedência:
 
 ```yaml
 grox:
@@ -124,7 +135,7 @@ As chaves e a serialização são diferentes das do Spring Session. Os dois conv
 | Recurso | Grox |
 |---|---|
 | Container de Servlet | Não há: a sessão é própria, com a interface `HttpSession` |
-| spring-session | Substituído por `grox.session.store: redis` |
+| spring-session | Substituído pelo store `redis` do Grox, configurado pelas mesmas chaves (`spring.session.redis`, `spring.data.redis`, `server.servlet.session`) ou por `grox.session` |
 | Atributos não serializáveis no Redis | ❌ (erro claro ao gravar) |
 | Allowlist de desserialização | *(extensão Grox)* |
 | Limite de sessões por usuário | ❌ |

@@ -487,6 +487,8 @@ grox:
       keyPrefix: 'grox:session:'
 ```
 
+Sem `grox.session.store`, vale a configuração do Spring Session da app Grails: o bloco `spring.session.redis` (ou `spring.session.store-type: redis`) liga o store `redis`, com a URL de `spring.data.redis.*` (ou `spring.redis.*`), o cookie de `server.servlet.session.cookie.name` e o timeout de `spring.session.timeout`/`server.servlet.session.timeout`. A subida registra no log o store usado.
+
 - **`memory`:** um nó só; as sessões ficam na memória do processo.
 - **`redis`:** o cliente é o Lettuce. Cada sessão é um hash `grox:session:<id>` com TTL igual ao timeout, então ela sobrevive a reinícios e é compartilhada entre nós.
   - **Gravação:** só ao fim da requisição, e só do que mudou: atributos alterados, removidos e os **lidos com valor mutável**, para que `session.carrinho << item` também seja salvo. A autenticação e o flash não são regravados só por terem sido lidos: valores que implementam `org.grox.session.SessionValue` dizem se mudaram (`isModified()`).

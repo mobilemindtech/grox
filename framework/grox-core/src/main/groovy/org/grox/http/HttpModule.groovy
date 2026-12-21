@@ -82,16 +82,22 @@ class HttpModule extends GroxModule {
         sessions
     }
 
-    /** {@code grox.session.store}: memory (padrão) ou redis. */
+    /** {@code grox.session.store}: memory (padrão) ou redis; também pelas chaves do Spring Session ({@link org.grox.session.SessionConfig}). */
     private SessionRepository createSessionRepository() {
-        String cookie = config.getProperty('grox.session.cookieName', String, 'GROXSESSIONID')
-        int timeout = config.getProperty('grox.session.timeout', Integer, 1800)
-        String store = config.getProperty('grox.session.store', String, 'memory')
+        String cookie = org.grox.session.SessionConfig.cookieName(config)
+        int timeout = org.grox.session.SessionConfig.timeout(config)
+        String store = org.grox.session.SessionConfig.store(config)
+        if (store == 'redis') {
+            log.info("Sessão no Redis: ${org.grox.session.SessionConfig.masked(org.grox.session.SessionConfig.redisUrl(config))} " +
+                    "(de ${org.grox.session.SessionConfig.redisSource(config)}), cookie ${cookie}, timeout ${timeout}s")
+        } else {
+            log.info("Sessão em memória (perdida ao reiniciar), cookie ${cookie}, timeout ${timeout}s")
+        }
         return switch (store) {
             case 'memory' -> new MemorySessionRepository(cookie, timeout,
                     config.getProperty('grox.session.maxActive', Integer, MemorySessionRepository.DEFAULT_MAX_ACTIVE))
             case 'redis' -> new RedisSessionRepository(
-                    config.getProperty('grox.session.redis.url', String, 'redis://localhost:6379'),
+                    org.grox.session.SessionConfig.redisUrl(config),
                     config.getProperty('grox.session.redis.keyPrefix', String, 'grox:session:'),
                     cookie, timeout, runtime.application.classLoader, sessionPackages())
             default -> throw new IllegalArgumentException("grox.session.store inválido: ${store} (use memory ou redis)")

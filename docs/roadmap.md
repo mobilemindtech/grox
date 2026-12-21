@@ -78,6 +78,13 @@ O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatib
 - [x] Testes com o `groovy.http.HttpBuilder` no lugar do `java.net.http.HttpClient` (`TestClient` do sample-app, `SamplePlainTest` e o livro). Cuidados: `followRedirects false`, URL absoluta (com `baseUri`, `//host/x` vai para outro host) e corpo binário lido em ISO-8859-1
 - [x] Scaffold dinâmico na versão compat: `static scaffold = X` (AST → `RestfulController<X>`), `RestfulController` com flash/redirect para formulários e 422 nos erros, views geradas dos templates (sobrescrevíveis em `src/main/templates/scaffolding/`) e tags `f:` (subconjunto do plugin fields). Geração de código fica de fora
 - [ ] Módulo Pug (pug4j) como motor de views alternativo à GSP: adiado (2026-10-11); avaliar quando houver uso
+- [ ] Observabilidade (2026-12-22). Hoje há `/actuator/health`, `/info`, `/metrics` e `/prometheus` (requisições por rota, status e memória da JVM) e o log de texto. Falta:
+  - **Rastreamento:** OpenTelemetry (OTLP) com spans da requisição, das consultas do Hibernate, do Redis, das chamadas HTTP de saída, dos jobs e dos services-ator, propagando o contexto pelo `ContextPropagation` (`ScopedValue`), sem o agente Java (que pesa na subida e no AOT cache)
+  - **Logs correlacionados:** id da requisição (`X-Request-Id` ou o `traceparent`) no MDC e na resposta; opção de log em JSON para o Loki/ELK; usuário e tenant no contexto do log
+  - **Métricas:** pool do Hikari, Hibernate (consultas, cache L2, sessões), Redis, jobs (execuções, falhas, duração), GC, threads virtuais e event loop do Netty; histogramas de latência por rota no `/prometheus`
+  - **Painéis e alertas:** um dashboard do Grafana de exemplo no livro e regras básicas (erro 5xx, latência, health DOWN)
+  - Avaliar Micrometer (API conhecida das apps Spring/Grails) contra exportação própria, pelo custo na subida e na memória
+- [ ] Console web com realce de sintaxe Groovy no editor, como o Groovy Console (2026-12-22). Hoje é um `<textarea>` simples. Restrições: a página tem CSP (`script-src 'unsafe-inline'`, sem CDN), então o editor (CodeMirror 6 ou um realce próprio leve) precisa ir no jar do `grox-grails-plugins`; manter `Ctrl+Enter`, seleção, histórico e rascunho; avaliar também numeração de linhas, destaque da linha do erro e autocomplete dos bindings
 
 ## Pendente: benchmark Grails x Grox compat x Grox puro (2026-10-10)
 
@@ -212,6 +219,8 @@ Três aplicações Grails 8 privadas (apps A, B e C, de 61 a 404 domain classes)
 - [x] Script `bin/` do `installDist` com nome de app começando por dígito (2026-12-21): o Gradle gerava `$9APP_OPTS` para a app `9app`, que o shell lê como `$9`; o plugin troca para `_9APP_OPTS` (achado no app B; quebrava também o `aotCache`)
 - [x] `dataSource.properties` com chaves do pool do Tomcat (`jmxEnabled`, `maxActive`, `maxIdle`, `maxWait`) derrubava a subida (`MissingPropertyException` no `HikariDataSource`); agora são ignoradas como no `RelaxedDataBinder` do Grails, com nomes relaxados e conversão de tipo (2026-12-21, achado no app A e no app B em production)
 
+- [x] `grox-core` publica o `netty-bom` (`api platform`): todos os módulos do Netty da app na versão do Grox. O `solrj` do app B trazia o `netty-transport-native-epoll` 4.1 (pelo ZooKeeper), o Lettuce o detectava e quebrava na primeira conexão ao Redis (`NoClassDefFoundError: EpollIoHandler`) (2026-12-22)
+- [x] Sessão pelas chaves do Spring Session quando não há `grox.session` (`spring.session.redis`, `spring.data.redis`, `server.servlet.session`), com o store usado no log; antes, o app B caía na sessão em memória e pedia login a cada reinício (2026-12-22)
 - [x] Build paralelo: o `run` relê as views e os estáticos das raízes externas (`grox.gsp.viewsDir` com vários diretórios); antes, editar uma GSP no app B só valia depois de reiniciar (2026-12-22)
 - [x] `f:field` com `label`, com corpo e sem `bean`, como o plugin fields (2026-12-22, achado no app B)
 - [x] Console com segundo fator TOTP (Google/Microsoft Authenticator), obrigatório em production: cadastro na própria página, sessão liberada por tempo, `X-Console-OTP` com JWT, código de uso único e bloqueio após 5 erros (2026-12-22)

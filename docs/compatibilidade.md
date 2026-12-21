@@ -125,7 +125,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 
 | Recurso | | Observação |
 |---|---|---|
-| Sessão em memória e no Redis (`grox.session.store`) | ✅ | Gravação diferencial, TTL, troca de id no login |
+| Sessão em memória e no Redis (`grox.session.store`) | ✅ | Gravação diferencial, TTL, troca de id no login. Sem `grox.session`, lê as chaves do Spring Session (`spring.session.redis`, `spring.data.redis`, `server.servlet.session`) |
 | Atributos não serializáveis no Redis | ❌ | Erro claro ao gravar |
 | Outros stores (JDBC, Hazelcast) | ❌ | Implemente `org.grox.session.SessionRepository` |
 

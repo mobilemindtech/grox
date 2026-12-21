@@ -47,9 +47,9 @@ class SecurityModule extends GroxModule {
                     config.getProperty('grox.security.loginThrottle.windowSeconds', Integer, 300))
         }
         // revogação de JWT compartilhada quando as sessões estão no Redis
-        String revocations = config.getProperty('grox.security.tokenRevocation.store', String, config.getProperty('grox.session.store', String, 'memory'))
+        String revocations = config.getProperty('grox.security.tokenRevocation.store', String, org.grox.session.SessionConfig.store(config))
         if (security.jwt != null && revocations == 'redis') {
-            security.jwt.revocations = new TokenRevocations.Redis(config.getProperty('grox.session.redis.url', String, 'redis://localhost:6379'))
+            security.jwt.revocations = new TokenRevocations.Redis(org.grox.session.SessionConfig.redisUrl(config))
         }
         String rest = !cfg.restActive ? 'não' : (cfg.gormTokenStorage ? "gorm (${cfg.tokenDomainClassName})" : 'jwt') +
                 (cfg.useBearerToken ? ', Authorization: Bearer' : ", cabeçalho ${cfg.tokenHeaderName}")
