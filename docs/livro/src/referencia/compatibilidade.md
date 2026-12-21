@@ -244,7 +244,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 
 | Plugin | | Observação |
 |---|---|---|
-| console (`/console`) | ✅ | Editor simples (sem CodeMirror), histórico no navegador, rollback opcional. Arquivos salvos no servidor ❌ |
+| console (`/console`) | ✅ | Editor simples (sem CodeMirror), histórico no navegador, rollback opcional. Arquivos salvos no servidor ❌. Extensão Grox: segundo fator TOTP obrigatório em production |
 | quartz (jobs em `grails-app/jobs`) | ✅ | `static triggers` com `cron` (sem `L`/`W`/`#`) e `simple`, `static concurrent`, `job.triggers()`, jobs como beans e `GrailsJobClass` em `getArtefacts(JobArtefactHandler.TYPE)`. Trigger `custom`, `JobExecutionContext` e clustering ❌ |
 | audit-logging (`Auditable`, `grails.plugin.auditLog.*`, `auditRequestResolver`, `AuditLogContext`, gravação depois do commit, `asyncWrite`) | ✅ | `Stampable` compila, mas não grava `createdBy`/`lastUpdatedBy`. Vários datasources ❌ |
 | redis (`redisService`: `withRedis`, `memoize*`, `memoizeObject`, `withPipeline`, `withTransaction`, conexões e sentinel) | ✅ | A app declara o jedis. Sem `grails.redis`, usa `localhost:6379`. `memoizeDomainList`/`memoizeDomainObject` e `@Memoize` ❌ |

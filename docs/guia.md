@@ -1012,8 +1012,23 @@ Listas inteiras: `xls.fillHeader(['Nome', 'Cidade'])` e `xls.add(contas, ['clien
 | `grox.console.path` | `/console` | |
 | `grox.console.access` | `[ROLE_ADMIN]` | Com segurança ativa (sessão com CSRF, ou JWT/Basic) |
 | `grox.console.localOnly` | `true` | **Sem** segurança ativa, só aceita requisições de localhost |
+| `grox.console.twoFactor.required` | `true` só em production | Segundo fator (TOTP) obrigatório: Google Authenticator, Microsoft Authenticator e afins |
+| `grox.console.twoFactor.secrets.<usuário>` | | Segredo Base32 de cada usuário. Também pela variável de ambiente (`GROX_CONSOLE_TWOFACTOR_SECRETS_ADMIN`) |
+| `grox.console.twoFactor.secret` | | Segredo comum, para quem não tem o seu (e para o console sem segurança) |
+| `grox.console.twoFactor.validity` | `60` | Minutos em que a sessão fica liberada depois do código |
+| `grox.console.twoFactor.issuer` | nome da aplicação | Nome da conta no app autenticador (`<issuer> console`) |
 
 Cada execução é registrada no log `org.grox.plugins.console.WebConsole`, com o usuário e a duração. **Atenção:** o console executa qualquer código com os privilégios da aplicação. Não o habilite em produção sem necessidade.
+
+### Segundo fator (TOTP)
+
+Em production, o console exige, além do login com a role de acesso, o código de 6 dígitos de um app autenticador (Google Authenticator, Microsoft Authenticator, Authy, 1Password: TOTP da RFC 6238, SHA1, 30 s).
+
+1. **Cadastro.** Sem segredo configurado para o usuário, `/console` mostra uma chave nova, as instruções para adicioná-la no app (opção de inserir a chave de configuração) e a linha de configuração. A chave muda a cada abertura e só vale depois de configurada, então vê-la não libera nada.
+2. **Configuração.** O segredo vai em `grox.console.twoFactor.secrets.<usuário>`, de preferência pela variável de ambiente (`GROX_CONSOLE_TWOFACTOR_SECRETS_ADMIN=...`), ou em `grox.console.twoFactor.secret`, comum a todos. Usuário com ponto ou `@` (e-mail) só no `application.yml`: `grox.console.twoFactor.secrets: { 'ana@empresa.com': ... }`.
+3. **Uso.** `/console` pede o código; validado (`POST /console/verify` com `{"code": "123456"}`), a sessão fica liberada por `validity` minutos. Sem sessão (JWT), cada `POST /console/execute` manda o código no cabeçalho `X-Console-OTP`.
+
+Cada código vale uma vez (por usuário), o relógio do celular pode estar até 30 s adiantado ou atrasado, e 5 códigos errados em 5 minutos bloqueiam o usuário por 5 minutos. Validações, erros e bloqueios vão para o log `org.grox.plugins.console.WebConsole`. Os contadores ficam na memória de cada instância.
 
 ## Injeção de dependências
 

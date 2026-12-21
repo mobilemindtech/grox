@@ -90,6 +90,7 @@
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', '@@HEADER@@': '@@CSRF@@' },
         body: JSON.stringify({ code, rollback: rollback.checked })
       });
+      if (r.status === 401 && r.headers.get('X-Console-TwoFactor')) { location.reload(); return; }
       if (!r.ok) { status.textContent = 'HTTP ' + r.status; bloco('erro', await r.text(), 'erro'); return; }
       const j = await r.json();
       const div = document.createElement('div'); div.innerHTML = '<hr style="border-color:#333">'; saida.prepend(div);

@@ -181,7 +181,7 @@ Configure o tempo de término do orquestrador (`terminationGracePeriodSeconds`) 
 - [ ] Sessão e revogação no Redis se houver mais de um nó
 - [ ] Jobs ligados em um nó só
 - [ ] `grox.http.trustedProxies` conforme a rede; HSTS no proxy ou em `securityHeaders`
-- [ ] Console web desligado (`grox.console.enabled` só em development)
+- [ ] Console web desligado (`grox.console.enabled` só em development); se ligado, com o segundo fator configurado (`grox.console.twoFactor.secrets.<usuário>`, ver [Plugins](../recursos/plugins.md))
 - [ ] `/actuator/health` no readiness; `terminationGracePeriodSeconds` > `grox.shutdown.timeout`
 - [ ] Backend de log e access log configurados
 - [ ] Heap (`-Xmx` ou `MaxRAMPercentage`), metaspace e code cache definidos, com folga para o RSS no limite do contêiner

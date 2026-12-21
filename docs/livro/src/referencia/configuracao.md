@@ -291,6 +291,11 @@ Tudo sob `hibernate.*` é repassado ao Hibernate. Chaves que o Grox define ou tr
 | `grox.console.path` | `/console` | |
 | `grox.console.access` | `[ROLE_ADMIN]` | Regras de acesso com segurança ativa |
 | `grox.console.localOnly` | `true` | **Sem** segurança ativa, só aceita requisições de localhost |
+| `grox.console.twoFactor.required` | `true` só em production | Segundo fator (TOTP) obrigatório: Google Authenticator, Microsoft Authenticator e afins |
+| `grox.console.twoFactor.secrets.<usuário>` | | Segredo Base32 de cada usuário. Também pela variável de ambiente (`GROX_CONSOLE_TWOFACTOR_SECRETS_ADMIN`) |
+| `grox.console.twoFactor.secret` | | Segredo comum, para quem não tem o seu (e para o console sem segurança) |
+| `grox.console.twoFactor.validity` | `60` | Minutos em que a sessão fica liberada depois do código |
+| `grox.console.twoFactor.issuer` | nome da aplicação | Nome da conta no app autenticador (`<issuer> console`) |
 
 ## Spring Security (`grails.plugin.springsecurity`)
 

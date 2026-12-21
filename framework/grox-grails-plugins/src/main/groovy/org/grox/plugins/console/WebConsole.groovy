@@ -33,16 +33,35 @@ import org.slf4j.LoggerFactory
  * origem, sem proxy). Em qualquer caso, o {@code /execute} exige {@code Content-Type:
  * application/json} e recusa requisições de outro site ({@code Origin}, {@code Sec-Fetch-Site}):
  * um formulário ou script de outra página não consegue executar código.</p>
+ *
+ * <p>Segundo fator (TOTP, apps como Google ou Microsoft Authenticator): obrigatório em production
+ * ({@code grox.console.twoFactor.required}). O segredo Base32 de cada usuário fica em
+ * {@code grox.console.twoFactor.secrets.<usuário>} (ou na variável de ambiente correspondente), com
+ * {@code grox.console.twoFactor.secret} como segredo comum. Validado o código, a sessão fica liberada por
+ * {@code grox.console.twoFactor.validity} minutos; sem sessão (JWT), cada execução manda o código em
+ * {@code X-Console-OTP}. Cada código vale uma vez, e 5 erros em 5 minutos bloqueiam o usuário por 5 minutos.</p>
  */
 @Slf4j
 class WebConsole implements Endpoint {
 
     static final int MAX_TEXT = 200_000
+    static final String OTP_HEADER = 'X-Console-OTP'
+    static final String SESSION_ATTR = 'grox.console.twoFactor'
+    static final int MAX_FAILURES = 5
+    static final long FAILURE_WINDOW_MS = 5 * 60_000L
 
     final String path
     final List<String> access
     final boolean localOnly
     final GroxRuntime runtime
+    final boolean twoFactorRequired
+    final long twoFactorValidityMs
+    final String twoFactorIssuer
+
+    /** Último passo TOTP aceito por usuário: um código não vale duas vezes. */
+    private final java.util.concurrent.ConcurrentHashMap<String, Long> lastStep = new java.util.concurrent.ConcurrentHashMap<>()
+    /** Erros por usuário: [quantidade, início da janela]. */
+    private final java.util.concurrent.ConcurrentHashMap<String, long[]> failures = new java.util.concurrent.ConcurrentHashMap<>()
 
     WebConsole(GroxRuntime runtime) {
         this.runtime = runtime
@@ -51,6 +70,11 @@ class WebConsole implements Endpoint {
         Object a = config.get('grox.console.access')
         this.access = a != null ? (a as List)*.toString() : ['ROLE_ADMIN']
         this.localOnly = config.getProperty('grox.console.localOnly', Boolean, true)
+        this.twoFactorRequired = config.getProperty('grox.console.twoFactor.required', Boolean,
+                runtime.application.environmentName == 'production')
+        this.twoFactorValidityMs = config.getProperty('grox.console.twoFactor.validity', Integer, 60) * 60_000L
+        this.twoFactorIssuer = config.getProperty('grox.console.twoFactor.issuer', String,
+                runtime.application.applicationClass.simpleName)
     }
 
     private org.grox.security.SecurityFilter getSecurity() {
@@ -66,7 +90,7 @@ class WebConsole implements Endpoint {
     List<String> accessFor(String path) { access }
 
     boolean handles(String p) {
-        p == path || p == path + '/execute'
+        p == path || p == path + '/execute' || p == path + '/verify'
     }
 
     /** Sem segurança ativa, só localhost (a menos de grox.console.localOnly: false). */
@@ -129,9 +153,19 @@ class WebConsole implements Endpoint {
         }
         if (req.path == path) {
             if (req.method != 'GET') return status(405)
-            return page(req)
+            return twoFactorRequired && !verifiedSession(req) ? twoFactorPage(req) : page(req)
         }
         if (req.method != 'POST') return status(405)
+        if (req.path == path + '/verify') return verify(req)
+        if (twoFactorRequired && !verifiedSession(req)) {
+            String otp = req.getHeader(OTP_HEADER)
+            String erro = otp ? checkCode(userOf(req), otp, req.remoteAddr) : 'segundo fator exigido: valide o código do app autenticador'
+            if (erro != null) {
+                def r = json(401, [error: erro, twoFactor: true])
+                r.setHeader('X-Console-TwoFactor', 'required')
+                return r
+            }
+        }
         Map body
         try {
             body = (Map) req.JSON
@@ -140,6 +174,137 @@ class WebConsole implements Endpoint {
         }
         if (!(body?.code instanceof String)) return json(400, [error: 'envie {"code": "..."}'])
         json(200, execute((String) body.code, body.rollback == true, wr))
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // segundo fator (TOTP)
+    // ------------------------------------------------------------------------------------------------
+
+    /** Usuário autenticado, ou null (console sem segurança, só localhost). */
+    static String userOf(GroxRequest req) {
+        ((Authentication) req.getAttribute(SecurityContextHolder.REQUEST_ATTR))?.name
+    }
+
+    /** Segredo Base32 do usuário: {@code secrets} (mapa ou variável de ambiente), senão o comum. */
+    String secretFor(String user) {
+        def config = runtime.config
+        String s = null
+        if (user) {
+            Object map = config.get('grox.console.twoFactor.secrets')
+            // a configuração expande chaves com ponto em mapas aninhados: 'ana@x.com' vira ana@x -> com
+            Object v = map
+            for (String part : user.tokenize('.')) v = v instanceof Map ? ((Map) v).get(part) : null
+            if (v instanceof CharSequence) s = v.toString()
+            if (!s && !user.contains('.')) s = config.getProperty('grox.console.twoFactor.secrets.' + user, String)
+        }
+        s ?: config.getProperty('grox.console.twoFactor.secret', String)
+    }
+
+    /** A sessão passou pelo segundo fator, com o mesmo usuário, dentro da validade. */
+    boolean verifiedSession(GroxRequest req) {
+        Object v = req.getSession(false)?.getAttribute(SESSION_ATTR)
+        if (!(v instanceof String)) return false
+        String txt = (String) v
+        int i = txt.lastIndexOf('|')
+        if (i < 0) return false
+        txt.substring(0, i) == (userOf(req) ?: '') && txt.substring(i + 1).toLong() > System.currentTimeMillis()
+    }
+
+    /** @return null se o código vale; senão o motivo */
+    String checkCode(String user, String code, String remote) {
+        String key = user ?: ''
+        String quem = user ?: 'console'
+        String secret = secretFor(user)
+        if (!secret) return 'segundo fator sem segredo configurado para ' + quem
+        long now = System.currentTimeMillis()
+        long[] f = failures.get(key)
+        if (f != null && now - f[1] < FAILURE_WINDOW_MS && f[0] >= MAX_FAILURES) {
+            log.warn("Console: segundo fator bloqueado para ${quem} de ${remote} (muitas tentativas)")
+            return 'muitas tentativas: aguarde alguns minutos'
+        }
+        long step = Totp.matchingStep(secret, code, now)
+        boolean fresh = false
+        if (step >= 0) {
+            lastStep.compute(key, { String k, Long last ->
+                if (last == null || step > last) {
+                    fresh = true
+                    return step
+                }
+                return last
+            } as java.util.function.BiFunction)
+        }
+        if (!fresh) {
+            failures.compute(key, { String k, long[] old ->
+                old == null || now - old[1] >= FAILURE_WINDOW_MS ? ([1L, now] as long[]) : ([old[0] + 1, old[1]] as long[])
+            } as java.util.function.BiFunction)
+            log.warn("Console: código do segundo fator ${step >= 0 ? 'repetido' : 'inválido'} para ${quem} de ${remote}")
+            return step >= 0 ? 'código já usado: aguarde o próximo' : 'código inválido'
+        }
+        failures.remove(key)
+        log.info("Console: segundo fator validado para ${quem} de ${remote}")
+        null
+    }
+
+    /** POST {@code /verify} com {@code {"code": "123456"}}: libera a sessão. */
+    private GroxResponse verify(GroxRequest req) {
+        if (!twoFactorRequired) return json(200, [ok: true])
+        Map body
+        try {
+            body = (Map) req.JSON
+        } catch (Exception ignored) {
+            body = null
+        }
+        if (!(body?.code instanceof String)) return json(400, [error: 'envie {"code": "123456"}'])
+        String user = userOf(req)
+        String erro = checkCode(user, (String) body.code, req.remoteAddr)
+        if (erro != null) return json(401, [error: erro, twoFactor: true])
+        long until = System.currentTimeMillis() + twoFactorValidityMs
+        req.getSession(true)?.setAttribute(SESSION_ATTR, (user ?: '') + '|' + until)
+        json(200, [ok: true])
+    }
+
+    private GroxResponse twoFactorPage(GroxRequest req) {
+        String user = userOf(req)
+        String secret = secretFor(user)
+        String cadastro = secret ? '' : cadastro(user)
+        String csrf = security?.cfg?.csrfEnabled ? security.csrfToken(req) : ''
+        String html = WebConsole.getResourceAsStream('/org/grox/plugins/console/console-2fa.html').getText('UTF-8')
+                .replace('@@CSRF@@', Html.escape(csrf))
+                .replace('@@HEADER@@', SecurityFilter.CSRF_HEADER)
+                .replace('@@VERIFY@@', Html.escape(path + '/verify'))
+                .replace('@@APP@@', Html.escape(runtime.application.applicationClass.simpleName))
+                .replace('@@USER@@', Html.escape(user ?: 'console'))
+                .replace('@@FORM@@', secret ? '' : 'hidden')
+                .replace('@@CADASTRO@@', cadastro)
+        def resp = new GroxResponse(contentType: 'text/html')
+        resp.setHeader('Cache-Control', 'no-store')
+        resp.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'self'")
+        resp.writer.write(html)
+        resp.committed = true
+        resp
+    }
+
+    /**
+     * Instruções de cadastro com um segredo novo, gerado a cada abertura: ele só vale depois que alguém o
+     * põe na configuração, então mostrá-lo a quem passou da senha não libera nada.
+     */
+    private String cadastro(String user) {
+        String novo = Totp.newSecret()
+        String conta = user ?: 'console'
+        String issuer = twoFactorIssuer + ' console'
+        boolean simples = user && user ==~ /[A-Za-z0-9_]+/
+        String env = simples ? 'GROX_CONSOLE_TWOFACTOR_SECRETS_' + user.toUpperCase() : 'GROX_CONSOLE_TWOFACTOR_SECRET'
+        String yml = user ? "grox.console.twoFactor.secrets: { '${user}': ${novo} }" : "grox.console.twoFactor.secret: ${novo}"
+        String agrupado = novo.replaceAll(/(.{4})/, '$1 ').trim()
+        '<section>' +
+                '<p>O segundo fator ainda não foi configurado para <b>' + Html.escape(conta) + '</b>.</p><ol>' +
+                '<li>No Google Authenticator ou no Microsoft Authenticator, adicione uma conta pela opção de inserir a chave ' +
+                'de configuração (baseada em tempo): conta <code>' + Html.escape(issuer) + '</code>, chave ' +
+                '<code class="chave">' + Html.escape(agrupado) + '</code>.</li>' +
+                '<li>Configure a mesma chave na aplicação e reinicie, pela variável de ambiente<pre>' +
+                Html.escape(env + '=' + novo) + '</pre>ou no application.yml<pre>' + Html.escape(yml) + '</pre></li></ol>' +
+                '<p class="uri">' + Html.escape(Totp.uri(issuer, conta, novo)) + '</p>' +
+                '<p>A chave muda a cada abertura desta página e só vale depois de configurada.</p></section>'
     }
 
     /** @return result, resultType, output, error, durationMs, rolledBack */
