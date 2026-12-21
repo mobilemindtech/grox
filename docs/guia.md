@@ -310,6 +310,7 @@ Livro.createCriteria().list {
   - Códigos: `typeMismatch.<Classe>.<prop>`, `typeMismatch.<prop>`, `typeMismatch.java.lang.Integer`, `typeMismatch`.
   - Mensagens padrão em pt e en.
 - Associações aceitam `grupo.id=3` (params), `{"grupo": {"id": 3}}` (JSON) ou `grupo=3`. Id vazio ou `null` limpa a associação.
+- **Mapa aninhado de associação**, como no `GrailsWebDataBinder`: com `id` encontrado, as demais chaves (`grupo.nome=x`) são vinculadas no grupo associado; sem `id` (ou com um que não existe), no grupo já associado ou num novo. No `hasMany`, cada mapa com `id` atualiza a entidade, e sem `id` vira uma nova. Vale a lista branca da classe associada (sem `id`, `version`, `dateCreated`, `lastUpdated`, `bindable: false` nem propriedades sem setter); `include`/`exclude` aceitam caminhos (`'grupo.nome'`, `'grupo.*'`). Erros de conversão ficam no objeto aninhado.
 - Argumento de action do tipo domain: se a requisição traz `id`, a entidade é **carregada** e recebe o binding (`null` se não existir); senão é criada uma nova. Nos dois casos `validate()` já foi chamado, então basta checar `usuario.hasErrors()`.
 
 ### Validação e mensagens

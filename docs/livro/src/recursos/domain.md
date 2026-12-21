@@ -86,7 +86,7 @@ Uma propriedade cujo tipo é outra domain class vira many-to-one, com carga lazy
 class Livro { Autor autor }
 ```
 
-A coluna é `autor_id`. No binding, aceita `autor.id=3`, `autor=3` ou `{"autor": {"id": 3}}`; id vazio limpa a associação.
+A coluna é `autor_id`. No binding, aceita `autor.id=3`, `autor=3` ou `{"autor": {"id": 3}}`; id vazio limpa a associação, e as demais chaves (`autor.nome`) são vinculadas no autor, como no Grails (ver [binding de associações](validacao.md#associações)).
 
 ### One-to-many (`hasMany`)
 

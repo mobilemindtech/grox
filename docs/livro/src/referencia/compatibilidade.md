@@ -74,6 +74,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Command objects com constraints (`Validateable`) e domain classes como argumento (carregadas por id) | ✅ | |
 | Erros de conversão no binding (`typeMismatch`) | ✅ | Parâmetros simples de action (`show(Long id)`) com valor inválido viram `null` sem erro |
 | `@BindingFormat('dd/MM/yyyy')` | ✅ | Date, java.time e números |
+| Binding de mapa aninhado de associação (`autor.nome`, `{"autor": {"id": 3, "nome": ...}}`, `hasMany` com mapas) pela lista branca da classe associada; caminhos no `include`/`exclude` | ✅ | Como o Grails 7 e o 8.0.2+ |
 | `grails.databinding.dateFormats` | ✅ | Formatos de `Date` tentados na ordem, antes dos padrões ISO do Grox |
 | `PropertyEditorRegistrar`, `CustomDateEditor`, `StructuredDateEditor` | ✅ | Editor por tipo (o caminho da propriedade é ignorado) |
 | `grails.rest.RestfulController` | ✅ | Formulários com flash e redirect, 422 com a view nos erros, ganchos `*Resource`. Sem `patch` |

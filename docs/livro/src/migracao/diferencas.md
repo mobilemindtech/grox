@@ -86,6 +86,7 @@ O `resources.groovy` aceita o subconjunto do BeanBuilder usado na prática (`nom
 - **`render { }` sem `contentType`** gera HTML pelo `MarkupBuilder` (como no Grails).
 - **`render x as JSON` fecha o writer**, como no Grails: um segundo render na mesma resposta é descartado.
 - **Parâmetro simples inválido** (`show(Long id)` com `id=abc`) vira `null` sem erro.
+- **Mapas aninhados de associação** (`autor.nome` nos params) passaram a ser vinculados na entidade associada em 2026-12, como no Grails. Antes o Grox só resolvia o `id`: uma app que contava com isso para ignorar campos da associada precisa de `include`/`bindable: false`.
 - **Transients e propriedades `def`** ainda são vinculados no binding (o Grails não vincula por padrão): proteja campos com `bindable: false`.
 - **SiteMesh 3** no lugar do 2: a API das tags de layout é a mesma, e `<sitemesh:write>` também funciona.
 - **Asset pipeline sem pré-processadores** (SASS, LESS, Babel) nem minificação.

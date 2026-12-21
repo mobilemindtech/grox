@@ -101,6 +101,64 @@ class GormTest {
     }
 
     @Test
+    void 'binding de mapa aninhado de domain vincula as demais chaves pela lista branca da classe dela'() {
+        def ana = new Autor(nome: 'Ana').save(failOnError: true, flush: true)
+        def bia = new Autor(nome: 'Bia').save(failOnError: true, flush: true)
+        Date criado = Persistence.withNewSession { Autor.get(ana.id).dateCreated }
+        def bind = org.grox.data.binding.DataBinder.&bind
+        Autor.withTransaction { status ->
+            def livro = new Livro(titulo: 'Groovy', autor: Autor.get(bia.id))
+            // {"autor": {"id": ana, "nome": ...}}: associa a Ana e muda o nome dela; dateCreated, version e id ficam de fora
+            bind(livro, [titulo: 'Groovy 6', autor: [id: ana.id.toString(), nome: 'Ana Maria', dateCreated: '2000-01-01', version: 99]])
+            assert livro.titulo == 'Groovy 6' && livro.autor.id == ana.id && livro.autor.nome == 'Ana Maria'
+            assert livro.autor.dateCreated == criado && !livro.autor.hasErrors()
+            // grupo.id=&grupo.nome=x (params): id vazio desassocia
+            bind(livro, [autor: [id: '', nome: 'x']])
+            assert livro.autor == null
+            // sem id: vincula numa nova (ou na já associada)
+            bind(livro, [autor: [nome: 'Caio', idade: '30']])
+            assert livro.autor.id == null && livro.autor.nome == 'Caio' && livro.autor.idade == 30
+            def nova = livro.autor
+            bind(livro, [autor: [email: 'caio@x.com']])
+            assert livro.autor.is(nova) && livro.autor.email == 'caio@x.com' && livro.autor.nome == 'Caio'
+            // id que não existe: como no Grails, as chaves vão para a já associada (o id não é vinculado)
+            livro.autor = Autor.get(bia.id)
+            bind(livro, [autor: [id: '999999']])
+            assert livro.autor.id == bia.id && livro.autor.nome == 'Bia'
+            // include/exclude com caminho: autor.nome sim, autor.idade não
+            bind(livro, [autor: [id: ana.id, nome: 'Ana', idade: '41']], [include: ['autor.nome']])
+            assert livro.autor.id == ana.id && livro.autor.nome == 'Ana' && livro.autor.idade == null
+            bind(livro, [autor: [id: ana.id, nome: 'Outra', idade: '42']], [exclude: ['autor.nome']])
+            assert livro.autor.nome == 'Ana' && livro.autor.idade == 42
+            // include só da associação: a lista branca da classe aninhada
+            bind(livro, [titulo: 'nao', autor: [id: ana.id, nome: 'Ana B', dateCreated: '2000-01-01']], [include: ['autor']])
+            assert livro.titulo == 'Groovy 6' && livro.autor.nome == 'Ana B' && livro.autor.dateCreated == criado
+            // formulário: autor.id e autor.nome nos params (chaves com ponto)
+            def params = new org.grox.http.GroxParams()
+            params.putAll(['autor.id': bia.id.toString(), 'autor.nome': 'Bia Lima'])
+            bind(livro, params)
+            assert livro.autor.id == bia.id && livro.autor.nome == 'Bia Lima'
+            // erro de conversão fica no objeto aninhado, como no Grails
+            bind(livro, [autor: [id: ana.id, idade: 'abc']])
+            assert livro.autor.errors.getFieldError('idade') != null
+            status.setRollbackOnly()
+        }
+    }
+
+    @Test
+    void 'binding de hasMany com mapas atualiza os existentes e cria os novos'() {
+        def ana = new Autor(nome: 'Ana').save(failOnError: true, flush: true)
+        def ids = ['A', 'B'].collect { new Livro(titulo: it, autor: ana).save(failOnError: true, flush: true).id }
+        Autor.withTransaction {
+            def a = Autor.get(ana.id)
+            org.grox.data.binding.DataBinder.bind(a, [livros: [[id: ids[0], titulo: 'A2'], [id: ids[1]], [titulo: 'Novo 1'], [titulo: 'Novo 2']]])
+            assert a.livros*.titulo.sort() == ['A2', 'B', 'Novo 1', 'Novo 2'] && a.livros.every { it.autor.is(a) }
+            a.save(failOnError: true, flush: true)
+        }
+        assert Persistence.withNewSession { Livro.findAllByAutor(Autor.get(ana.id))*.titulo.sort() } == ['A2', 'B', 'Novo 1', 'Novo 2']
+    }
+
+    @Test
     void 'violacao de restricao do banco vira DataIntegrityViolationException em todos os caminhos'() {
         def ana = new Autor(nome: 'Ana', email: 'ana@x.com').save(failOnError: true, flush: true)
         new Livro(titulo: 'Groovy', autor: ana).save(failOnError: true, flush: true)

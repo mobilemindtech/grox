@@ -31,6 +31,7 @@ Uma lista para revisar antes de colocar uma aplicação no ar. O Grox já liga v
 
 - [ ] `bindable: false` nas constraints de campos que o usuário não pode escolher: tenant, papéis, flags de conta, preços calculados.
 - [ ] Telas de administração que precisam desses campos usam `bindData(obj, params, [include: [...]])`.
+- [ ] Associações também recebem binding: `autor.id=3&autor.nome=x` muda o nome do autor 3, como no Grails. Se a tela só escolhe a associação, use `include` com o caminho (`['autor.id']` não vincula nada além da escolha) ou `bindable: false` nos campos da classe associada.
 - [ ] SQL nativo (`createNativeQuery`, `groovy.sql.Sql`) **não é filtrado por tenant**: inclua `tenant_id = :tenant` com `Tenants.currentId()`.
 - [ ] HQL sempre com parâmetros (`:nome` ou `?1`), nunca concatenando entrada do usuário.
 - [ ] `Tenants.withoutId { }` só onde é preciso ver todos os tenants, e nunca com entrada do usuário decidindo o tenant.

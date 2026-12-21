@@ -56,27 +56,100 @@ class DataBinder {
     }
 
     /**
-     * {@code hasMany} de domain classes por ids ({@code <g:select multiple>}, {@code [{"id": 1}]} no JSON), como o
-     * {@code GrailsWebDataBinder}: cada id vira a entidade, e a coleção existente é atualizada com
-     * {@code addTo}/{@code removeFrom} (o lado {@code belongsTo} também), sem trocar a coleção persistente.
+     * {@code hasMany} de domain classes, como o {@code GrailsWebDataBinder}: cada id vira a entidade; um mapa com
+     * {@code id} encontrado vira a entidade com as demais chaves vinculadas nela (pela lista branca da classe dela),
+     * e um mapa sem {@code id} (ou com um que não existe) vira uma instância nova vinculada. A coleção existente é
+     * atualizada com {@code addTo}/{@code removeFrom} (o lado {@code belongsTo} também), sem trocar a coleção persistente.
      */
-    private static void bindAssociations(Object target, String name, MetaProperty mp, Class<?> type, Object raw) {
+    private static void bindAssociations(Object target, String name, MetaProperty mp, Class<?> type, Object raw, Map nested) {
         Collection items = raw instanceof Collection ? (Collection) raw : raw == null || raw.toString().trim().isEmpty() ? [] : [raw]
-        List wanted = items.collect { resolveAssociation(type, it) }.findAll { it != null }.unique()
+        List wanted = []
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>())
+        for (Object it : items) {
+            Object item
+            if (it instanceof Map && !Gorm.isDomain(it.getClass())) {
+                Object id = idOf((Map) it)
+                item = id != null ? Gorm.api(type).get(id) : null
+                if (item == null) item = type.getDeclaredConstructor().newInstance()
+                bind(item, it, nested)
+            } else {
+                item = resolveAssociation(type, it)
+            }
+            if (item != null && seen.add(item)) wanted << item
+        }
         String suffix = name.capitalize()
         Collection current = (Collection) mp.getProperty(target)
         if (current != null) {
-            (new ArrayList(current) - wanted).each { InvokerHelper.invokeMethod(target, 'removeFrom' + suffix, it) }
+            new ArrayList(current).findAll { Object c -> !seen.contains(c) }.each { InvokerHelper.invokeMethod(target, 'removeFrom' + suffix, it) }
         }
         wanted.each { Object item ->
-            if (current == null || !current.contains(item)) InvokerHelper.invokeMethod(target, 'addTo' + suffix, item)
+            if (current == null || !current.any { it.is(item) }) InvokerHelper.invokeMethod(target, 'addTo' + suffix, item)
             current = (Collection) mp.getProperty(target)
         }
     }
 
-    static final List<String> DEFAULT_DATE_FORMATS = Conversions.DEFAULT_DATE_FORMATS
+    /**
+     * Associação to-one recebida como mapa ({@code {"grupo": {"id": 3, "nome": "x"}}}, {@code grupo.id=3&grupo.nome=x}),
+     * como o {@code GrailsWebDataBinder}:
+     * <ul>
+     *   <li>{@code id} encontrado: associa a entidade e vincula nela as demais chaves, pela lista branca da classe
+     *       dela ({@code id}, {@code version}, {@code dateCreated}, {@code lastUpdated}, {@code bindable: false} e
+     *       propriedades sem setter ficam de fora, como no Grails 7 e no 8.0.2);</li>
+     *   <li>{@code id} vazio ou {@code 'null'}: desassocia;</li>
+     *   <li>sem {@code id}, ou com um que não existe: vincula as chaves na entidade já associada, ou numa nova.</li>
+     * </ul>
+     */
+    private static void bindToOne(Object target, MetaProperty mp, Class<?> type, Object raw, Map nested) {
+        if (!(raw instanceof Map) || Gorm.isDomain(raw.getClass())) {
+            mp.setProperty(target, resolveAssociation(type, raw))
+            return
+        }
+        Map m = (Map) raw
+        Object id = idOf(m)
+        if (id != null) {
+            Object found = Gorm.api(type).get(id)
+            if (found != null) {
+                mp.setProperty(target, found)
+                bind(found, m, nested)
+                return
+            }
+        } else if (m.containsKey('id')) {
+            mp.setProperty(target, null)
+            return
+        }
+        Object current = mp.getProperty(target)
+        if (current == null) {
+            current = type.getDeclaredConstructor().newInstance()
+            mp.setProperty(target, current)
+        }
+        bind(current, m, nested)
+    }
 
-    /** {@code grails.databinding.dateFormats}: tentados na ordem, antes dos formatos padrão (definido na partida). */
+    /** O {@code id} de um mapa aninhado, ou null se ausente, vazio ou {@code 'null'}. */
+    private static Object idOf(Map m) {
+        Object id = m.get('id')
+        if (id instanceof Collection) id = ((Collection) id) ? ((Collection) id).iterator().next() : null
+        if (id == null || id.toString().trim().isEmpty() || id.toString() == 'null') return null
+        id
+    }
+
+    /**
+     * Opções do binding aninhado em {@code prop}: {@code include: ['grupo.nome']} vira {@code include: ['nome']} (o
+     * {@code 'grupo.*'} ou só {@code 'grupo'}: a lista branca da classe aninhada) e {@code exclude: ['grupo.nome']}
+     * vira {@code exclude: ['nome']}.
+     */
+    private static Map nestedOptions(String prop, List include, List exclude) {
+        String p = prop + '.'
+        List inc = include?.collect { it.toString() }?.findAll { it.startsWith(p) }?.collect { it.substring(p.length()) }?.findAll { it != '*' }
+        List exc = exclude?.collect { it.toString() }?.findAll { it.startsWith(p) }?.collect { it.substring(p.length()) }
+        [include: inc ?: null, exclude: exc ?: []]
+    }
+
+    /** {@code include} com {@code prop} ou com um caminho dentro dela ({@code prop.x}, {@code prop.*}). */
+    private static boolean included(List include, String n) {
+        n in include || include.any { it.toString().startsWith(n + '.') }
+    }
+
     static List<String> getDateFormats() { Conversions.dateFormats }
 
     static void setDateFormats(List<String> formats) { Conversions.dateFormats = formats }
@@ -106,7 +179,7 @@ class DataBinder {
         Map<String, Map<String, Object>> rules = ConstraintsBuilder.declared(ClassUtils.userClass(target.getClass()))
         for (MetaProperty mp : target.metaClass.properties) {
             String n = mp.name
-            if (n in NEVER_BIND || n in exclude || (include && !(n in include))) continue
+            if (n in NEVER_BIND || n in exclude || (include && !included(include, n))) continue
             if (entity && n in ENTITY_PROTECTED && !(include && n in include)) continue
             if (n == tenantProp) continue
             if (rules[n]?.bindable == false && !(include && n in include)) continue
@@ -140,13 +213,13 @@ class DataBinder {
                 continue
             }
             if (Gorm.isDomain(t)) {
-                mp.setProperty(target, resolveAssociation(t, raw))
+                bindToOne(target, mp, t, raw, nestedOptions(n, include, exclude))
                 continue
             }
             if (entity && Collection.isAssignableFrom(t)) {
                 DomainProperty dp = Gorm.domain(ClassUtils.userClass(target.getClass())).persistentProperties[n]
                 if (dp != null && (dp.kind == DomainProperty.Kind.ONE_TO_MANY || dp.kind == DomainProperty.Kind.MANY_TO_MANY) && dp.referencedType != null) {
-                    bindAssociations(target, n, mp, dp.referencedType, raw)
+                    bindAssociations(target, n, mp, dp.referencedType, raw, nestedOptions(n, include, exclude))
                     continue
                 }
             }
@@ -171,7 +244,7 @@ class DataBinder {
             }
             if (raw instanceof Map && !Map.isAssignableFrom(t) && !isSimple(t) && t != Object) {
                 Object nested = mp.getProperty(target) ?: t.getDeclaredConstructor().newInstance()
-                bind(nested, raw)
+                bind(nested, raw, nestedOptions(n, include, exclude))
                 mp.setProperty(target, nested)
             } else if (raw == null && t.primitive) {
                 continue

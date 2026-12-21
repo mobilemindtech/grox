@@ -168,7 +168,7 @@ O que o Grails 8.1.0 mudou e como fica no Grox:
 |---|---|---|
 | Página de progresso e relatório da subida | ✅ | Ver a linha em "Estrutura e convenções" e o [guia](guia.md#progresso-da-subida-grailsstartupprogress) |
 | `grails.gorm.leftJoinAssociationSort` ligado por padrão (ordenar por `autor.nome` mantém os livros sem autor) | ✅ | O Grox sempre fez a ordenação por associação com `left join`. A chave para voltar ao 8.0 (`false`) não existe: o Grails 9 a remove |
-| Binding de objeto aninhado pela lista branca da classe dele (8.0.2) | 🟡 | `dateCreated`, `lastUpdated` e propriedades sem setter já ficam de fora. Mas um mapa aninhado de domain class (`{"item": {"id": 5, "name": "x"}}`) só resolve pelo `id`: as demais chaves não são vinculadas (pendente no roadmap) |
+| Binding de objeto aninhado pela lista branca da classe dele (8.0.2) | ✅ | Mapa aninhado de domain class (`{"item": {"id": 5, "name": "x"}}`, `item.name` nos params, `hasMany` com mapas) vinculado na entidade pela lista branca da classe dela; `include`/`exclude` com caminho (`item.name`, `item.*`). Até 2026-12 o Grox só resolvia o `id` |
 | Action que devolve um `Publisher` responde em Server-Sent Events | ❌ | Pendente (streaming e SSE, no roadmap) |
 | Plugin `grails-spring-ai` | ❌ | Fora do escopo |
 | Linha certa nos erros de GSP (comentários, expressões de várias linhas) | 🟡 | O motor de GSP do Grox é próprio e já informa a linha; os casos corrigidos no 8.1 estão no roadmap para conferir |

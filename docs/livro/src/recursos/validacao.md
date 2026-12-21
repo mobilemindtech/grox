@@ -145,6 +145,18 @@ Regras:
 | `grupo=3` | idem |
 | `{"grupo": {"id": 3}}` (JSON) | idem |
 | `grupo.id=` (vazio) ou `null` | limpa a associação |
+| `grupo.id=3&grupo.nome=x` ou `{"grupo": {"id": 3, "nome": "x"}}` | associa o `Grupo` 3 **e muda o nome dele** |
+| `{"grupo": {"nome": "x"}}` (sem `id`) | vincula no grupo já associado, ou num novo |
+| `{"livros": [{"id": 1, "titulo": "x"}, {"titulo": "y"}]}` (`hasMany`) | atualiza o livro 1 e acrescenta um novo; os que não vieram saem da coleção |
+
+Como no Grails, as demais chaves de um mapa aninhado são vinculadas na entidade associada pela lista branca da classe dela: `id`, `version`, `dateCreated`, `lastUpdated`, propriedades com `bindable: false` e as sem setter ficam de fora. Um `id` que não existe é ignorado: as demais chaves vão para a entidade já associada (ou uma nova). Para limitar o que se vincula na associada, use caminhos no `include`/`exclude` do `bindData`:
+
+```groovy
+bindData(livro, params, [include: ['titulo', 'autor.nome']])   // do autor, só o nome
+bindData(livro, params, [exclude: ['autor.email']])
+```
+
+Com `include: ['autor']` (sem caminho), vale a lista branca da classe `Autor`. Erros de conversão no mapa aninhado ficam nos `errors` da entidade aninhada, não nos do dono.
 
 ### Domain class como argumento da action
 

@@ -61,7 +61,7 @@ O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatib
 - [x] Progresso da subida (`grails-startup-progress`): a porta abre no começo da subida com a página de progresso (estágio, fases, tarefas, falha), detalhes só com o token do log, relatório em `/__grails/startup` (página e JSON), `grails.boot.StartupTask`, `openBrowser` e o repasse das propriedades `grails.startup.progress.*` no `run`. A construção do `SessionFactory` aparece como tarefa
 - [x] Benchmark contra o Grails 8.1.0 (`bench/livros-grails`), ver [benchmark.md](benchmark.md#grails-81-x-grox-compat-x-grox-puro-2026-12-20)
 - [x] `leftJoinAssociationSort` ligado por padrão no 8.1: o Grox já ordenava por associação com `left join`
-- [ ] Binding de mapa aninhado de domain class: vincular as demais chaves além do `id` (`{"item": {"id": 5, "name": "x"}}` muda `item.name` no Grails), pela lista branca da classe aninhada como no 8.0.2
+- [x] Binding de mapa aninhado de domain class (2026-12-20): as demais chaves além do `id` (`{"item": {"id": 5, "name": "x"}}`, `item.name`) vão para a entidade pela lista branca da classe dela, como no 8.0.2; `hasMany` com mapas atualiza os existentes e cria os novos; `include`/`exclude` com caminho
 - [ ] Conferir a linha dos erros de GSP nos casos que o Grails 8.1 corrigiu (depois de `<%-- --%>`, expressão ou atributo de várias linhas, `${` sem fechar, última linha sem quebra)
 - [ ] Respostas em streaming e SSE (ver Fase 7, Desenvolvimento)
 - [ ] Invocar as actions por `MethodHandle` (o Grails 8.1 usa um por action) no lugar do `Method.invoke` do `ActionMethod`: medir em A/B
