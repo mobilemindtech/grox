@@ -66,7 +66,13 @@ Sem o wrapper do Gradle, ou com `-Dgrox.reload.compile=false`, a recarga dispara
 
 ### Fontes fora da raiz do build
 
-O Gradle contínuo só percebe mudanças dentro do diretório raiz do build. No [build paralelo](../migracao/build-paralelo.md), os fontes ficam fora dele (`grox { source('..') }`). Quando algum diretório de fontes da app ou das bibliotecas está fora da raiz, o `run` passa todos eles em `grox.reload.sources`. A app então os observa e roda o Gradle (`groxReloadStamp`) uma vez a cada mudança, em vez de usar o `--continuous`. O log mostra `Gradle sob demanda (fontes fora da raiz do build)`.
+O Gradle contínuo só percebe mudanças dentro do diretório raiz do build. No [build paralelo](../migracao/build-paralelo.md), os fontes ficam fora dele (`grox { source('..') }`). Quando algum diretório de fontes da app ou das bibliotecas está fora da raiz, o `run` passa todos eles em `grox.reload.sources`. A app então os observa e roda o Gradle (`groxReloadStamp`) uma vez a cada mudança, em vez de usar o `--continuous`. O log mostra `Gradle sob demanda (fontes fora da raiz do build)` na subida e, a cada mudança, quais arquivos mudaram e o tempo da compilação:
+
+```text
+Recarga: show.gsp, UserController.groovy alterado; compilando...
+Recarga: compilado em 2140ms
+Recarga leve em 85ms (geração 3): UserController
+```
 
 ## Limitações
 

@@ -40,6 +40,8 @@ class ConsoleTest {
         def admin = new TestClient(base).loggedIn('admin', 'admin')
         def page = admin.page('/console')
         assert page.status() == 200 && page.body().contains('<textarea id="codigo"')
+        // editor com realce (o <pre> sob o textarea) e recuo pelo teclado
+        assert page.body().contains('<pre id="realce"') && page.body().contains("ev.key === 'Tab'")
         assert admin.send('POST', '/console/execute', [code: '1']).status() == 403
         // JWT (stateless) não usa CSRF
         def jwt = new TestClient(base).withToken('admin', 'admin')

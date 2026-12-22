@@ -84,7 +84,9 @@ O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatib
   - **Métricas:** pool do Hikari, Hibernate (consultas, cache L2, sessões), Redis, jobs (execuções, falhas, duração), GC, threads virtuais e event loop do Netty; histogramas de latência por rota no `/prometheus`
   - **Painéis e alertas:** um dashboard do Grafana de exemplo no livro e regras básicas (erro 5xx, latência, health DOWN)
   - Avaliar Micrometer (API conhecida das apps Spring/Grails) contra exportação própria, pelo custo na subida e na memória
-- [ ] Console web com realce de sintaxe Groovy no editor, como o Groovy Console (2026-12-22). Hoje é um `<textarea>` simples. Restrições: a página tem CSP (`script-src 'unsafe-inline'`, sem CDN), então o editor (CodeMirror 6 ou um realce próprio leve) precisa ir no jar do `grox-grails-plugins`; manter `Ctrl+Enter`, seleção, histórico e rascunho; avaliar também numeração de linhas, destaque da linha do erro e autocomplete dos bindings
+- [x] Console web com realce de sintaxe Groovy e recuo básico (2026-12-22): realce próprio leve (textarea transparente sobre um `<pre>`, sem biblioteca, dentro da CSP), Enter mantém e avança o recuo, `}` recua, Tab/Shift+Tab no bloco selecionado, Backspace no recuo, Ctrl+Z preservado
+- [x] Recarga sob demanda (build paralelo) registra os arquivos alterados, o início e o tempo da compilação (2026-12-22)
+- [ ] Console web: numeração de linhas, destaque da linha do erro e autocomplete dos bindings e services
 
 ## Pendente: benchmark Grails x Grox compat x Grox puro (2026-10-10)
 

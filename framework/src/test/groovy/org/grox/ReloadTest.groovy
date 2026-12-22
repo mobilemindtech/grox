@@ -4,6 +4,7 @@ import org.codehaus.groovy.control.CompilationUnit
 import org.codehaus.groovy.control.CompilerConfiguration
 import org.grox.core.reload.AppClassLoader
 import org.grox.core.reload.AppClasses
+import org.grox.core.reload.DevReloader
 import org.grox.core.reload.SwitchableDispatcher
 import org.grox.http.GroxRequest
 import org.grox.http.GroxResponse
@@ -154,5 +155,22 @@ class OlaService { String msg() { 'v2' } }'''])
         entry.switchTo(new SwitchableDispatcher.Failure(new IllegalStateException('quebrou')))
         def erro = entry.dispatch(req).join()
         assert erro.status == 503 && erro.text.contains('quebrou')
+    }
+
+    @Test
+    void 'build sob demanda diz quais fontes mudaram'() {
+        Path dir = Files.createDirectories(tmp.resolve('fontes/app'))
+        Files.writeString(dir.resolve('A.groovy'), 'class A {}')
+        Files.writeString(dir.resolve('B.groovy'), 'class B {}')
+        def antes = DevReloader.snapshot([tmp.resolve('fontes')])
+        assert antes.size() == 2   // só arquivos, sem os diretórios
+        Files.writeString(dir.resolve('A.groovy'), 'class A { int x }')
+        Files.delete(dir.resolve('B.groovy'))
+        Files.writeString(dir.resolve('c.gsp'), '<p/>')
+        def depois = DevReloader.snapshot([tmp.resolve('fontes')])
+        assert DevReloader.differences(antes, depois).toSet() == ['A.groovy', 'B.groovy', 'c.gsp'] as Set
+        assert DevReloader.differences(depois, depois).isEmpty()
+        assert DevReloader.describe(['a', 'b']) == 'a, b'
+        assert DevReloader.describe(['a', 'b', 'c', 'd', 'e']) == 'a, b, c e mais 2'
     }
 }

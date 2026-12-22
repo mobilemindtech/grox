@@ -320,21 +320,25 @@ class DevReloader implements AutoCloseable {
      * O carimbo gravado no fim dispara a recarga ({@link #watchStamp}); uma compilação com erro não grava carimbo.
      */
     private void buildOnChange(File wrapper, List<String> cmd, List<Path> sources) {
-        long last = signature(sources)
-        boolean dirty = false
+        Map<Path, Long> last = snapshot(sources)
+        Set<String> changed = new LinkedHashSet<>()
         while (!closed) {
             try {
                 Thread.sleep(intervalMs)
-                long now = signature(sources)
+                Map<Path, Long> now = snapshot(sources)
                 if (now != last) {
+                    changed.addAll(differences(last, now))
                     last = now
-                    dirty = true
-                } else if (dirty) {
-                    dirty = false
+                } else if (changed) {
+                    log.info("Recarga: ${describe(changed)} alterado; compilando...")
+                    changed.clear()
+                    long t0 = System.nanoTime()
                     compiler = new ProcessBuilder(cmd).directory(wrapper.parentFile).inheritIO().start()
                     int code = compiler.waitFor()
                     compiler = null
-                    if (code != 0) log.warn("Recarga: a compilação falhou (gradle saiu com ${code}); continua a versão anterior")
+                    long ms = (System.nanoTime() - t0).intdiv(1_000_000)
+                    if (code != 0) log.warn("Recarga: a compilação falhou em ${ms}ms (gradle saiu com ${code}); continua a versão anterior")
+                    else log.info("Recarga: compilado em ${ms}ms")
                 }
             } catch (InterruptedException ignored) {
                 return
@@ -342,6 +346,41 @@ class DevReloader implements AutoCloseable {
                 log.error('Recarga: erro ao rodar o Gradle', e)
             }
         }
+    }
+
+    /** Arquivos dos fontes com a data de modificação e o tamanho (para dizer quais mudaram). */
+    static Map<Path, Long> snapshot(List<Path> dirs) {
+        Map<Path, Long> files = [:]
+        for (Path dir : dirs) {
+            if (!Files.isDirectory(dir)) continue
+            try {
+                Files.walk(dir).withCloseable { stream ->
+                    stream.filter { Path p -> Files.isRegularFile(p) }.forEach { Path p ->
+                        try {
+                            files[p] = Files.getLastModifiedTime(p).toMillis() * 31 + Files.size(p)
+                        } catch (IOException ignored) {
+                            files[p] = -1L
+                        }
+                    }
+                }
+            } catch (IOException | UncheckedIOException ignored) {
+                files[dir] = -2L // diretório sendo recriado
+            }
+        }
+        files
+    }
+
+    /** Nomes dos arquivos criados, alterados ou apagados entre dois retratos. */
+    static List<String> differences(Map<Path, Long> before, Map<Path, Long> after) {
+        List<String> names = []
+        after.each { Path p, Long v -> if (before[p] != v) names << p.fileName.toString() }
+        before.keySet().each { Path p -> if (!after.containsKey(p)) names << p.fileName.toString() }
+        names
+    }
+
+    static String describe(Collection<String> names) {
+        List<String> list = names.toList()
+        list.size() <= 3 ? list.join(', ') : list.take(3).join(', ') + " e mais ${list.size() - 3}"
     }
 
     @Override

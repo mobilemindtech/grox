@@ -20,7 +20,7 @@ As dependências pesadas ficam `compileOnly` no framework: a aplicação declara
 
 `/console` executa scripts Groovy dentro da aplicação, como o plugin console. Serve para inspecionar dados, testar services e corrigir registros.
 
-- **Editor:** `Ctrl+Enter` executa o script ou só a seleção. Histórico e rascunho ficam no navegador.
+- **Editor:** realce de sintaxe Groovy e recuo básico. Enter mantém o recuo da linha e avança um nível depois de `{`, `[`, `(` ou `->`; digitar `}`, `]` ou `)` no início da linha recua um nível; Tab e Shift+Tab avançam e recuam as linhas selecionadas (sem seleção, Shift+Tab recua a linha do cursor); Backspace no recuo volta até a tabulação anterior; Ctrl+Z desfaz. `Ctrl+Enter` executa o script ou só a seleção. Histórico e rascunho ficam no navegador. O editor não usa biblioteca externa: vai no jar, dentro da CSP da página.
 - **Rollback no final:** roda o script numa transação desfeita ao terminar, para experimentar gravações.
 - **Bindings:** `ctx` com todos os beans (`ctx.usuarioService`, `ctx.getBean('redisService')`, `ctx.beanNames`), `grailsApplication`, `config`, `runtime`, `request`, `session`, `springSecurityService`, `log`, `out` e cada service pelo nome.
 - **Imports:** os pacotes das domain classes, services e controllers já vêm importados, então `Usuario.where { ... }.list()` funciona direto, assim como `Tenants`, `JSON` e `DetachedCriteria`.
