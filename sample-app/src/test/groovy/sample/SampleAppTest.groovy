@@ -440,6 +440,13 @@ class SampleAppTest {
     }
 
     @Test
+    void 'respond dos erros poe o objeto validado no modelo, como no Grails'() {
+        def resp = new TestClient(base).loggedIn('admin', 'admin').page('/grupo/invalido')
+        assert resp.status() == 200
+        assert resp.body().contains('grupo=Natal|erros=true|extra=ok')
+    }
+
+    @Test
     void 'f:field com label, com corpo e sem bean, como o plugin fields'() {
         def body = new TestClient(base).loggedIn('admin', 'admin').page('/grupo/campos').body()
         assert body =~ /<label for="nome">Nome do grupo<span class="required-indicator">\*<\/span><\/label><input type="text" name="nome"/

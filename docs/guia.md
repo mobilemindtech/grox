@@ -121,7 +121,7 @@ class LivroController {
 | `session`, `flash` | Sessão em memória (cookie `GROXSESSIONID`) e escopo flash (dura até a próxima requisição) |
 | `controllerName`, `actionName`, `grailsApplication`, `log` | Como no Grails |
 | `render` | `render 'texto'`, `render text: 'x', contentType: 'text/plain', status: 201`, `render view: 'edit', model: [...]`, `render template: 'linha', model:/bean:/collection:, var:`, `render status: 204`, `render file: bytes, fileName: 'a.pdf'`, `render obj as JSON` (fecha o writer, como no Grails: renders seguintes são descartados) |
-| `respond obj`, `respond obj, status: 201, model: [...], view: 'x'` | Formato `json` responde com o objeto serializado. `html` renderiza a view da action com o modelo `livro`, ou `livroList` + `livroCount` para coleções, mesclado com `model:` |
+| `respond obj`, `respond obj, status: 201, model: [...], view: 'x'` | Formato `json` responde com o objeto serializado. `html` renderiza a view da action com o modelo `livro`, ou `livroList` + `livroCount` para coleções, mesclado com `model:`. `respond livro.errors, view: 'edit'` põe no modelo o objeto validado (`[livro: livro]`, com o `domainSuffix`), como o Grails |
 | `redirect` | `redirect action: 'show', id: 1, params: [...]`, `controller:`, `uri:`, `url:`, `permanent: true` |
 | `withFormat { html { } json { } '*' { } }` | Executa o bloco do formato negociado |
 | `bindData(obj, params, [include:/exclude:])` | Binding com conversão de tipos |

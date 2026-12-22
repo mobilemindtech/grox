@@ -2,6 +2,7 @@ package org.grox.web
 
 import grails.converters.JSON
 import org.grox.core.ClassUtils
+import org.grox.data.validation.ValidationErrors
 import org.grox.http.GroxResponse
 import org.grox.web.json.JsonSupport
 
@@ -136,8 +137,12 @@ class ControllerSupport {
      */
     static Map modelFor(WebRequest wr, Object value) {
         if (value instanceof Map) return (Map) value
-        // respond x.errors, view: 'create', model: [x: x]: os erros já estão no objeto do modelo
-        if (value instanceof org.springframework.validation.Errors) return [:]
+        // respond x.errors, view: 'create': como no Grails, o modelo recebe o objeto validado (errors.target)
+        if (value instanceof org.springframework.validation.Errors) {
+            Object target = value instanceof ValidationErrors ? ((ValidationErrors) value).target : null
+            if (target == null) return [:]
+            value = target
+        }
         String suffix = wr.ctx?.application?.config?.getProperty('grails.scaffolding.templates.domainSuffix', String, '') ?: ''
         if (value instanceof Collection) {
             Collection c = (Collection) value

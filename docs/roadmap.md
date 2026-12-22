@@ -86,6 +86,7 @@ O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatib
   - Avaliar Micrometer (API conhecida das apps Spring/Grails) contra exportação própria, pelo custo na subida e na memória
 - [x] Console web com realce de sintaxe Groovy e recuo básico (2026-12-22): realce próprio leve (textarea transparente sobre um `<pre>`, sem biblioteca, dentro da CSP), Enter mantém e avança o recuo, `}` recua, Tab/Shift+Tab no bloco selecionado, Backspace no recuo, Ctrl+Z preservado
 - [x] Recarga sob demanda (build paralelo) registra os arquivos alterados, o início e o tempo da compilação (2026-12-22)
+- [x] `respond x.errors, view:` põe o objeto validado no modelo (com o `domainSuffix`), como o `DefaultHtmlRenderer` do Grails; antes a view recebia o modelo sem ele (2026-12-22)
 - [ ] Console web: numeração de linhas, destaque da linha do erro e autocomplete dos bindings e services
 
 ## Pendente: benchmark Grails x Grox compat x Grox puro (2026-10-10)

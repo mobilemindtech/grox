@@ -9,4 +9,11 @@ class GrupoController {
     def campos() {
         [grupo: new Grupo(nome: 'Campos')]
     }
+
+    /** {@code respond x.errors, view:}: como no Grails, a view recebe o objeto validado (views/grupo/invalido.gsp). */
+    def invalido() {
+        def grupo = new Grupo(nome: '', sede: new Sede(cidade: 'Natal', uf: 'RN'))
+        grupo.validate()
+        respond grupo.errors, view: 'invalido', model: [extra: 'ok']
+    }
 }

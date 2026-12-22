@@ -5,9 +5,12 @@ class ValidationErrors implements org.springframework.validation.Errors {
 
     final String objectName
     final List<FieldError> allErrors = []
+    /** O objeto validado, como o {@code getTarget()} do {@code BeanPropertyBindingResult} (o {@code respond errors} o põe no modelo). */
+    final Object target
 
-    ValidationErrors(String objectName) {
+    ValidationErrors(String objectName, Object target = null) {
         this.objectName = objectName
+        this.target = target
     }
 
     boolean hasErrors() {

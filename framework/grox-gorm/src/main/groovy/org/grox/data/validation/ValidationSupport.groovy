@@ -16,7 +16,7 @@ trait ValidationSupport {
     }
 
     ValidationErrors getErrors() {
-        if (validationErrors == null) validationErrors = new ValidationErrors(ClassUtils.userClass(this.getClass()).name)
+        if (validationErrors == null) validationErrors = new ValidationErrors(ClassUtils.userClass(this.getClass()).name, this)
         validationErrors
     }
 

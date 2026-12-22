@@ -99,6 +99,7 @@ respond livro                                  // json: o objeto; html: view da 
 respond livros                                  // html: [livroList: livros, livroCount: n]
 respond livro, status: 201, model: [extra: 1], view: 'detalhe'
 respond livro.errors, status: 422               // {"errors": [{"object", "field", "rejected-value", "message"}]}
+respond livro.errors, view: 'edit'              // html: a view edit com [livro: livro] (o objeto dos erros)
 respond null                                    // 404
 ```
 
