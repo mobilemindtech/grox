@@ -434,6 +434,19 @@ class GormTest {
     }
 
     @Test
+    void 'createSQLQuery do Hibernate 5 vira createNativeQuery'() {
+        Livro.withTransaction {
+            new org.grox.testdomain.Pasta(nome: 'sql nativo').save(failOnError: true, flush: true)
+            String coluna = 'nome'
+            // GString, setParameter e list(), como nas apps Grails; várias colunas vêm como Object[]
+            def linhas = org.grox.testdomain.Pasta.withSession { s ->
+                s.createSQLQuery("select ${coluna}, 1 from pasta where nome = :n").setParameter('n', 'sql nativo').list()
+            }
+            assert linhas.size() == 1 && (linhas[0] as List) == ['sql nativo', 1]
+        }
+    }
+
+    @Test
     void 'hasOne: one-to-one com a chave estrangeira no filho'() {
         def r = datastore.domains[org.grox.testdomain.Rosto].persistentProperties.nariz
         assert r.kind == org.grox.data.DomainProperty.Kind.ONE_TO_ONE && r.mappedBy == 'rosto' && r.cascadeAll

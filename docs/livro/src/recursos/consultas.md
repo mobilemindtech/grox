@@ -201,7 +201,7 @@ def sql = new groovy.sql.Sql(dataSource)
 sql.rows('select * from tarefa where tenant_id = ?', [Tenants.currentId()])
 ```
 
-`session.createSQLQuery` foi removido no Hibernate 6: use `createNativeQuery`.
+`session.createSQLQuery(sql)`, que o Hibernate 6 removeu, continua funcionando como no Grails: o Grox o oferece como sinônimo de `createNativeQuery(sql)`. `setParameter`, `setParameterList`, `list()`, `uniqueResult()` e `executeUpdate()` funcionam, e as linhas de várias colunas vêm como `Object[]`. Os métodos do Hibernate 5 que não existem mais na `NativeQuery` (`addScalar`, `setResultTransformer`, `setString` e afins) precisam ser trocados.
 
 ## Diferenças para o Grails
 

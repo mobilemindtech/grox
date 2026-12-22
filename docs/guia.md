@@ -903,7 +903,7 @@ Os beans recebem injeção por nome, como os services, e ficam disponíveis para
 | `messageSource` | API do Spring: `getMessage(code, args, default, locale)` |
 | `groovyPageRenderer` | `render(template:/view:, model:)` para String, dentro ou fora de requisições |
 | `assetResourceLocator` | `findAssetForURI('logo.png')?.inputStream` |
-| `sessionFactory` | `currentSession` é a sessão corrente (também por `getBean(org.hibernate.SessionFactory)`) |
+| `sessionFactory` | `currentSession` é a sessão corrente (também por `getBean(org.hibernate.SessionFactory)`); `createSQLQuery(sql)` do Hibernate 5 é aceito como `createNativeQuery(sql)` |
 | `hibernateDatastore` | Implementa o `HibernateDatastore` do GORM; `mappingContext.getPersistentEntity(nome)` dá o modelo de mapeamento (`PersistentEntity`, `OneToMany`, `ManyToOne`...), somente leitura |
 | `transactionManager` | `PlatformTransactionManager` do Spring: `getTransaction(new DefaultTransactionDefinition())`, `commit(status)`, `rollback(status)` sobre a sessão corrente (REQUIRED, SUPPORTS, MANDATORY) |
 | `localeResolver` | `SessionLocaleResolver`: `resolveLocale(request)` é o locale da requisição |
