@@ -15,6 +15,16 @@ class TarefaController {
         respond tarefa
     }
 
+    /**
+     * Tarefa de outro tenant carregada em {@code Tenants.withId}, com a associação lida só na view: como no
+     * Grails (open session in view), a sessão do bloco fica aberta até o fim da requisição.
+     */
+    def deOutroTenant(String tenant, String titulo) {
+        grails.gorm.multitenancy.Tenants.withId(tenant) {
+            [tarefa: Tarefa.findByTitulo(titulo)]
+        }
+    }
+
     def save(Tarefa tarefa) {
         if (tarefa.hasErrors() || !tarefa.save()) {
             withFormat {

@@ -108,7 +108,7 @@ class ControllerRouter implements Router, AutoCloseable {
     /** Autenticação da requisição e sessão de dados (open session in view) para renderizar fora de uma action. */
     static Object inView(GroxRequest req, Closure body) {
         Authentication auth = (Authentication) req.getAttribute(SecurityContextHolder.REQUEST_ATTR)
-        SecurityContextHolder.with(auth) { Persistence.withSessionIfAvailable(body) }
+        SecurityContextHolder.with(auth) { Persistence.withRequestSession(body) }
     }
 
     @Override

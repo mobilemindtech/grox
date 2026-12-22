@@ -691,7 +691,7 @@ API:
 | | |
 |---|---|
 | `Tenants.currentId()` / `currentIdOrNull()` | Tenant atual |
-| `Tenants.withId('acme') { ... }`, `Tarefa.withTenant('acme') { }` | Executa com outro tenant (abre uma nova sessão se necessário) |
+| `Tenants.withId('acme') { ... }`, `Tarefa.withTenant('acme') { }` | Executa com outro tenant (abre uma nova sessão se necessário). Numa requisição, essa sessão fica aberta até o fim dela, como no open session in view do Grails: a view lê as associações lazy das entidades carregadas no bloco |
 | `Tenants.withCurrent { }` | Executa com o tenant resolvido |
 | `Tenants.withoutId { }` | Sem filtro: vê todos os tenants. Para gravar, atribua o `tenantId` explicitamente |
 | `Tenants.withId(hibernateDatastore, id) { }` (e `currentId`, `withCurrent`, `withoutId`) | As formas do GORM com o datastore (instância ou classe) no primeiro argumento: o Grox tem um datastore só e o ignora |

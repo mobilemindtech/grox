@@ -159,7 +159,7 @@ Eventos de instância: `beforeInsert()`, `beforeUpdate()`, `beforeDelete()`. Tim
 |---|---|
 | `Tenants.currentId()` | Tenant atual; sem ele, `TenantNotFoundException` |
 | `Tenants.currentIdOrNull()` | `null` sem tenant |
-| `Tenants.withId('acme') { }` | Executa com outro tenant (abre nova sessão se preciso) |
+| `Tenants.withId('acme') { }` | Executa com outro tenant (abre nova sessão se preciso; numa requisição, ela fica aberta até o fim, e a view lê as associações lazy) |
 | `Tenants.withCurrent { }` | Executa com o tenant resolvido |
 | `Tenants.withoutId { }` | Sem filtro: vê todos os tenants |
 | `Tenants.withId(hibernateDatastore, id) { }` | As formas com o datastore (instância ou classe) no primeiro argumento, também em `currentId`, `withCurrent` e `withoutId`; o datastore é ignorado (há um só) |

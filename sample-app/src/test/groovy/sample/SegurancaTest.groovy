@@ -286,6 +286,13 @@ class SegurancaTest {
         assert browser.form('/tarefa/save', [titulo: 'Pelo formulário']).status() == 302
         assert TestClient.parse(joao.send('GET', '/tarefa/index.json'))*.titulo.contains('Pelo formulário')
 
+        // Tenants.withId com outro tenant: a associação lazy lida na view (a sessão do bloco fica aberta até o fim
+        // da requisição, como no open session in view do Grails; antes: LazyInitializationException - no session)
+        def g = Grupo.withTransaction { new Grupo(nome: 'Grupo da Globex').save(failOnError: true, flush: true) }
+        Tarefa.withTenant('globex') { Tarefa.withTransaction { new Tarefa(titulo: 'Com grupo', grupo: g).save(failOnError: true, flush: true) } }
+        def outro = maria.send('GET', '/tarefa/deOutroTenant?tenant=globex&titulo=Com+grupo')
+        assert outro.status() == 200 && outro.body().contains('<p class="tarefa">Com grupo · Grupo da Globex</p>')
+
         // usuário sem tenant não acessa dados multi-tenant
         assert client().withToken('suporte', 'suporte').send('GET', '/tarefa/index.json').status() == 403
     }

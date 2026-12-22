@@ -15,14 +15,22 @@ class Persistence {
         private Session session
         private final Closure<Session> opener
         TransactionStatus status
+        /**
+         * Sessões de outros tenants abertas por {@code Tenants.withId} durante uma requisição, uma por tenant,
+         * mantidas até o fim dela (a view usa as entidades carregadas no bloco). Null fora de requisição: lá a
+         * sessão do bloco fecha no fim dele, e um job que percorre os tenants não acumula sessões.
+         */
+        final Map<Object, Session> tenantSessions
 
-        SessionHolder(Session session) {
+        SessionHolder(Session session, Map<Object, Session> tenantSessions = null) {
             this.session = session
             this.opener = null
+            this.tenantSessions = tenantSessions
         }
 
-        SessionHolder(Closure<Session> opener) {
+        SessionHolder(Closure<Session> opener, boolean keepTenantSessions = false) {
             this.opener = opener
+            this.tenantSessions = keepTenantSessions ? new LinkedHashMap<Object, Session>() : null
         }
 
         Session getSession() {
@@ -36,6 +44,10 @@ class Persistence {
 
         void closeIfOpened() {
             if (session?.open) session.close()
+            if (tenantSessions) {
+                for (Session s : tenantSessions.values()) if (s.open) s.close()
+                tenantSessions.clear()
+            }
         }
     }
 
@@ -96,13 +108,43 @@ class Persistence {
     }
 
     static <T> T withSessionIfAvailable(Closure<T> body) {
+        sessionIfAvailable(false, body)
+    }
+
+    /**
+     * Sessão de uma requisição (action ou rota, incluindo a view): como {@link #withSessionIfAvailable}, e as
+     * sessões de outros tenants abertas por {@code Tenants.withId} ficam abertas até o fim dela, como a sessão
+     * do open session in view do Grails (lazy loading na view de uma entidade carregada no bloco).
+     */
+    static <T> T withRequestSession(Closure<T> body) {
+        sessionIfAvailable(true, body)
+    }
+
+    private static <T> T sessionIfAvailable(boolean request, Closure<T> body) {
         if (!available || CURRENT.bound) return body.call()
-        def holder = new SessionHolder({ -> requireDatastore().sessionFactory.openSession() })
+        def holder = new SessionHolder({ -> requireDatastore().sessionFactory.openSession() }, request)
         try {
             return org.grox.core.Scoped.where(CURRENT, holder, body)
         } finally {
             holder.closeIfOpened()
         }
+    }
+
+    /**
+     * Executa com uma sessão de outro tenant (chamado por {@code Tenants.withId} com o tenant forçado já
+     * vinculado, que a sessão fixa na abertura). Numa requisição, a sessão é aberta uma vez por tenant e fecha
+     * no fim da requisição; fora dela, fecha no fim do bloco.
+     */
+    static <T> T withTenantSession(Object tenant, Closure<T> body) {
+        Map<Object, Session> keep = currentHolder()?.tenantSessions
+        if (keep == null) return withNewSession(body)
+        Session s = keep.get(tenant)
+        if (s == null || !s.open) {
+            s = requireDatastore().sessionFactory.openSession()
+            keep.put(tenant, s)
+        }
+        def holder = new SessionHolder(s, keep)
+        org.grox.core.Scoped.where(CURRENT, holder, { -> callWith(body, s) })
     }
 
     /** Vincula a sessão de quem chamou (propagação para services-ator). */

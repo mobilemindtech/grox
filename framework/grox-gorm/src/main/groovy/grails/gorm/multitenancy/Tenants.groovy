@@ -67,11 +67,12 @@ class Tenants {
         boolean dados = holder != null && Persistence.available
         // a sessão Hibernate fixa o tenant na abertura: a da requisição abre aqui, antes do bloco, com o tenant
         // normal dela (abrir dentro do bloco a prenderia ao tenant forçado). Com o mesmo tenant, o bloco a usa, e as
-        // entidades continuam ligadas a ela (lazy na view, dirty checking); com outro, usa uma sessão própria
+        // entidades continuam ligadas a ela (lazy na view, dirty checking); com outro, usa uma sessão própria, que
+        // numa requisição fica aberta até o fim dela (lazy na view, como no Grails)
         if (dados) holder.session
         org.grox.core.Scoped.where(CURRENT, tenant, { ->
             if (dados && !TenantSupport.sessionMatches(holder.session, tenant)) {
-                return Persistence.withNewSession { invokeBody(body, tenant) }
+                return Persistence.withTenantSession(tenant) { invokeBody(body, tenant) }
             }
             invokeBody(body, tenant)
         })
