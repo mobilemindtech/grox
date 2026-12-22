@@ -195,6 +195,7 @@ Na web e nas views, estes itens entraram:
 | `respond x` com `grails.scaffolding.templates.domainSuffix` | ✅ | `usuarioInstance`, `usuarioInstanceList`; `respond x.errors, view:` põe o objeto validado (`usuarioInstance`) no modelo |
 | `request.withFormat`, `request.getRequestURL()`, `request.reader`, `request.exception` | ✅ | `request.withFormat` e `request.format` usam o Content-Type da requisição (`form`, `multipartForm`, `json`), como no Grails; sem corpo, vale o primeiro bloco |
 | `createLink`/`g:form` com `resource: instancia` ou `url: [resource: x, action: 'update']` | ✅ | Controller pelo nome da classe e id da instância (`/cedente/update/1`) |
+| `g:form` com `name`: o `name` vale também como `id` do `<form>` (o atributo `id` é o do link) | ✅ | Como o `outputAttributes` do Grails; permite `document.getElementById(name)` |
 | `request.JSON` e `JSON.parse` devolvem `JSONObject`/`JSONArray` | ✅ | São `Map`/`List`; `opt*`/`get*` do org.json (`optInt`, `optLong`, `optDouble`, `optBoolean`, `optString`, `optJSONObject`, `getInt`...), com `JSONException` |
 | `grails.rest.RestfulController` | ✅ | Formulários com flash e redirect, 422 com a view nos erros, ganchos `*Resource`. Sem `patch`, `Location` só no `save` |
 | `@BindingFormat('dd/MM/yyyy')` | ✅ | Date, java.time e números |

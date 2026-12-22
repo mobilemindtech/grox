@@ -373,6 +373,9 @@ class SampleAppTest {
         assert html =~ /<p class="submenu">Total: \d+<\/p>/
         assert html.contains('15 anos (menor)')
         assert html.contains('<a href="/usuario/create">Novo usuário</a>')
+        // g:form com name: como no Grails, o name vale também como id (para document.getElementById)
+        def busca = (html =~ /<form action="\/usuario\/index" method="get"[^>]*>/)[0]
+        assert busca.contains('name="busca"') && busca.contains('id="busca"') && busca.contains('class="busca"')
 
         def css = call('GET', '/static/css/app.css')
         assert css.status() == 200 && css.headers().firstValue('Content-Type').get().startsWith('text/css')

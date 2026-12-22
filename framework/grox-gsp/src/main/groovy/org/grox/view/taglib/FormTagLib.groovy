@@ -22,6 +22,8 @@ class FormTagLib implements TagLibApi {
     void form(Map attrs, Closure body) {
         String method = (attrs.remove('method') ?: 'POST').toString().toUpperCase()
         Map<String, Object> link = ApplicationTagLib.extractLinkAttrs(attrs)
+        // como no Grails: o id do g:form é o do link; o name vale também como id do <form>
+        if (attrs.get('name') != null && !attrs.containsKey('id')) attrs.put('id', attrs.get('name'))
         Object url = link.get('url')
         String action = url instanceof CharSequence ? url.toString() :
                 (link ? webRequest.links.link(link, controllerName) : request.path)

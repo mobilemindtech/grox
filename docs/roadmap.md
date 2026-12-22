@@ -91,6 +91,7 @@ O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatib
 - [x] `session.createSQLQuery(sql)` (removido no Hibernate 6) como sinônimo de `createNativeQuery`, por extensão do Groovy no `grox-gorm` (2026-12-22)
 - [x] Bloqueio de login configurável (2026-12-22): prazo do bloqueio contado da falha que atinge o limite (`lockSeconds`), login certo zera as falhas do usuário, Redis quando a sessão está lá (com prefixo por app e liberando o login se o Redis falhar), `LockedException` no formulário, mensagem com minutos e tentativas, e o bean `loginThrottle` com `locked()`/`unlock()` para a tela de administração
 - [x] `redirect entidade` vai para a action `show` dela, como no Grails (2026-12-22)
+- [x] `g:form` com `name` gera também o `id` do `<form>`, como no Grails (2026-12-22)
 - [ ] Console web: numeração de linhas, destaque da linha do erro e autocomplete dos bindings e services
 
 ## Pendente: benchmark Grails x Grox compat x Grox puro (2026-10-10)

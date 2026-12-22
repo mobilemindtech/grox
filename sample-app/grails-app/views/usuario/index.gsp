@@ -6,7 +6,7 @@
 <body>
 <content tag="submenu"><p class="submenu"><g:message code="usuario.total" args="${[total]}"/></p></content>
 <h1><g:message code="usuario.lista.titulo"/></h1>
-<g:form action="index" method="GET" class="busca">
+<g:form action="index" method="GET" name="busca" class="busca">
     <g:textField name="q" value="${params.q}" placeholder="${message(code: 'usuario.busca')}"/>
     <g:submitButton name="buscar" value="${message(code: 'acao.buscar')}"/>
 </g:form>
