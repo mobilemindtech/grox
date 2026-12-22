@@ -8,7 +8,7 @@ class LoginPage {
 
     static String render(Map model, MessageSource messages, Locale locale) {
         Closure<String> m = { String code -> Html.escape(messages.getMessage(code, null, null, locale)) }
-        String error = model.errorCode ? "<p class=\"login-error\">${m(model.errorCode)}</p>" : ''
+        String error = model.errorCode ? "<p class=\"login-error\">${Html.escape(messages.getMessage(model.errorCode.toString(), (List) model.errorArgs, null, locale))}</p>" : ''
         String csrf = model.csrfToken ? "<input type=\"hidden\" name=\"${model.csrfParameter}\" value=\"${Html.escape(model.csrfToken)}\"/>" : ''
         """<!DOCTYPE html>
 <html><head><meta charset="utf-8"/><title>${m('springSecurity.login.title')}</title>

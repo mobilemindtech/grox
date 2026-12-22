@@ -89,23 +89,66 @@ O login falha se `enabled` for `false` ou se `accountLocked`, `accountExpired` o
 | `springSecurity.errors.login.locked` | Sua conta está bloqueada. |
 | `springSecurity.errors.login.expired` | Sua conta expirou. |
 | `springSecurity.errors.login.passwordExpired` | Sua senha expirou. |
-| `springSecurity.errors.login.throttled` | Muitas tentativas de login... |
+| `springSecurity.errors.login.throttled` | Login bloqueado por {0} minutos depois de {1} tentativas com senha errada... |
 
 O tempo de resposta é o mesmo para usuário inexistente (há uma verificação de senha falsa com o mesmo custo), para não revelar quais usuários existem.
 
-## Limite de tentativas *(extensão Grox)*
+## Bloqueio de login *(extensão Grox)*
+
+Senhas erradas seguidas bloqueiam o login. Bloqueado, o usuário não entra **nem com a senha certa** até o prazo acabar. O limite e o prazo são configuráveis:
 
 ```yaml
 grox:
   security:
     loginThrottle:
       enabled: true            # padrão
-      maxAttempts: 5           # falhas por IP + usuário na janela
-      maxAttemptsPerUser: 20   # falhas por usuário, de qualquer IP
-      windowSeconds: 300
+      maxAttempts: 5           # falhas do mesmo IP para o usuário (0 desliga)
+      maxAttemptsPerUser: 20   # falhas do usuário, de qualquer IP (0 desliga)
+      windowSeconds: 300       # janela em que as falhas se somam
+      lockSeconds: 300         # duração do bloqueio (padrão: windowSeconds)
+      store: redis             # padrão: o mesmo da sessão (redis ou memory)
+      keyPrefix: "app:login:"  # padrão: o da sessão, com login: no lugar de session:
 ```
 
-Vale para formulário, REST e Basic. Acima do limite, o formulário mostra `springSecurity.errors.login.throttled`; REST e Basic respondem `429` com `Retry-After`. Não há limite só por IP: atrás de um proxy, todos teriam o mesmo.
+- A falha que atinge um dos limites bloqueia por `lockSeconds` **a partir dela**: o par (IP, usuário) pelo `maxAttempts`, ou o usuário em qualquer IP pelo `maxAttemptsPerUser`. Não há limite só por IP: atrás de um proxy, todos teriam o mesmo.
+- Login certo zera as falhas do usuário.
+- O usuário é o texto digitado, sem diferenciar maiúsculas, exista ou não: um usuário inexistente se comporta como um real.
+- Vale para formulário, REST e Basic. O formulário mostra `springSecurity.errors.login.throttled`, com `{0}` minutos de bloqueio e `{1}` tentativas, e o `LoginController` da app recebe uma `LockedException` (em `SPRING_SECURITY_LAST_EXCEPTION`, como uma conta bloqueada). REST e Basic respondem `429` com `Retry-After`. "Lembrar de mim" e token não passam pela senha e não são bloqueados.
+- No Redis, os bloqueios valem para todos os nós e sobrevivem a reinício; o prefixo separa as apps que usam o mesmo servidor. Se o Redis falhar, o login segue sem bloqueio (um erro da infraestrutura nunca impede o acesso). Em memória, cada nó tem os seus.
+
+Um sistema interno pode ser mais rígido que um aberto ao público:
+
+```yaml
+# 3 senhas erradas do usuário em 15 min, de qualquer IP, bloqueiam por 30 min
+grox.security.loginThrottle:
+  maxAttempts: 3
+  maxAttemptsPerUser: 3
+  windowSeconds: 900
+  lockSeconds: 1800
+```
+
+### Ver e liberar os bloqueios
+
+O bean `loginThrottle` lista os bloqueios ativos e libera antes do prazo, para uma tela de administração da app (ou pelo console):
+
+```groovy
+class UserController {
+    def loginThrottle
+
+    def bloqueios() {
+        // [[username: 'ana', ip: null, secondsLeft: 1712], [username: 'ana', ip: '10.0.0.7', secondsLeft: 1700]]
+        // ip null: o bloqueio do usuário, em qualquer IP
+        [bloqueados: loginThrottle.locked()]
+    }
+
+    def liberarLogin(String username) {
+        loginThrottle.unlock(username)   // tira os bloqueios e zera as falhas; true se havia bloqueio
+        redirect action: 'bloqueios'
+    }
+}
+```
+
+Proteja essas actions com uma regra só para administradores. No Grails o bean não existe: `loginThrottle` fica null.
 
 ## Fontes de usuários
 

@@ -440,6 +440,13 @@ class SampleAppTest {
     }
 
     @Test
+    void 'redirect com a entidade vai para o show dela, como no Grails'() {
+        def id = Grupo.withTransaction { new Grupo(nome: 'Redirect').save(failOnError: true).id }
+        def r = new TestClient(base).loggedIn('admin', 'admin').send('GET', "/grupo/redirecionar/${id}", null, [Accept: 'text/html'])
+        assert r.status() == 302 && r.headers().firstValue('Location').get().endsWith("/grupo/show/${id}")
+    }
+
+    @Test
     void 'domain com id so recebe o binding em POST, PUT e PATCH, como no Grails'() {
         def admin = new TestClient(base).loggedIn('admin', 'admin')
         def id = Grupo.withTransaction { new Grupo(nome: 'Binding').save(failOnError: true).id }

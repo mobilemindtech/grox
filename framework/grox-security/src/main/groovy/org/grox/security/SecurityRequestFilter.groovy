@@ -42,7 +42,7 @@ class SecurityRequestFilter implements RequestFilter {
         MessageSource messages = security.messages
         Locale locale = req.locale
         Map<String, Object> m = new LinkedHashMap(model)
-        m.errorMessage = model.errorCode && messages ? messages.getMessage(model.errorCode.toString(), null, null, locale) : null
+        m.errorMessage = model.errorCode && messages ? messages.getMessage(model.errorCode.toString(), (List) model.errorArgs, null, locale) : null
         def resp = new GroxResponse(contentType: 'text/html')
         resp.setHeader('Cache-Control', 'no-store')
         resp.writer.write(LoginPage.render(m, messages, locale))

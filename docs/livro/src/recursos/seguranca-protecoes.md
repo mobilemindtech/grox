@@ -147,7 +147,7 @@ A desserialização da sessão só aceita classes de uma allowlist (JDK comum, f
 ## Login
 
 - Tempo de resposta igual para usuário inexistente (verificação falsa com o mesmo custo, também com o `passwordEncoder` da app).
-- Limite de tentativas por IP e usuário (`grox.security.loginThrottle`, ver [autenticação](seguranca-autenticacao.md#limite-de-tentativas-extensão-grox)).
+- Bloqueio de login por senhas erradas, por IP e usuário, com limite e prazo configuráveis (`grox.security.loginThrottle`, ver [autenticação](seguranca-autenticacao.md#bloqueio-de-login-extensão-grox)).
 - Session fixation: o id da sessão muda no login.
 
 ## Console web
@@ -164,7 +164,7 @@ O filtro de tenant não vale para SQL nativo: inclua `tenant_id` nas consultas (
 |---|---|---|
 | CSRF | Desligado (sem suporte no spring-security-core) | Ligado |
 | Cabeçalhos de segurança | Não por padrão | Ligados |
-| Limite de tentativas de login | Não | Ligado |
+| Bloqueio de login por senhas erradas | Não | Ligado (5 por IP e usuário ou 20 por usuário em 5 min bloqueiam por 5 min) |
 | Allowlist na sessão do Redis | Não | Ligada |
 | Ambiente padrão | `production` | `production` |
 | `/admin.json` contra `/admin/**` | Brecha do `AntPathMatcher` | Fechada |

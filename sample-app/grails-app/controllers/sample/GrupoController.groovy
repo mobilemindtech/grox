@@ -10,6 +10,11 @@ class GrupoController {
         [grupo: new Grupo(nome: 'Campos')]
     }
 
+    /** {@code redirect grupo}: vai para a action show do grupo, como no Grails. */
+    def redirecionar(Long id) {
+        redirect Grupo.get(id)
+    }
+
     /** Domain como parâmetro: binding só em POST/PUT/PATCH; sem id num GET, null (não salva nada). */
     def binding(Grupo grupo) {
         render "nome=${grupo?.nome}|sujo=${grupo?.isDirty('nome')}"

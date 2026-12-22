@@ -38,7 +38,7 @@ Sintomas conhecidos, a causa e o que fazer, agrupados por área. No fim, as ferr
 | `400` com `.` ou `..` no caminho | Proteção contra contorno de regras | Não use segmentos `.`/`..` nas URLs |
 | `405` | Método fora do `allowedMethods`, ou rota da DSL com outro verbo | Ajuste o `allowedMethods` ou a rota |
 | `413` | Corpo maior que `grox.http.maxContentLength` | Aumente o limite |
-| `429` no login | Limite de tentativas | Espere a janela (`windowSeconds`) ou ajuste `grox.security.loginThrottle.*` |
+| `429` no login, ou "Login bloqueado por N minutos" | Bloqueio por senhas erradas | Espere o `lockSeconds`, libere pelo bean `loginThrottle` (`unlock(username)`, também pelo console) ou ajuste `grox.security.loginThrottle.*` |
 | `503` com erro na página, em desenvolvimento | A recarga completa falhou (erro no BootStrap, mapeamento inválido) | Corrija e salve: a próxima recarga sobe a nova geração |
 | `503` numa action assíncrona | A promise passou de `grox.async.timeout` | Aumente o timeout ou divida o trabalho |
 | A página de erro não mostra a mensagem | Ambiente fora de development | Veja o log, ou rode em development |

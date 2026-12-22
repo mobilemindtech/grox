@@ -41,11 +41,7 @@ class SecurityModule extends GroxModule {
         if (!cfg.active) return
         security = new SecurityFilter(cfg)
         Passwords.configure(cfg.passwordAlgorithm, cfg.passwordIterations, cfg.passwordBase64, cfg.bcryptLogrounds)
-        if (config.getProperty('grox.security.loginThrottle.enabled', Boolean, true)) {
-            security.throttle = new LoginThrottle(config.getProperty('grox.security.loginThrottle.maxAttempts', Integer, 5),
-                    config.getProperty('grox.security.loginThrottle.maxAttemptsPerUser', Integer, 20),
-                    config.getProperty('grox.security.loginThrottle.windowSeconds', Integer, 300))
-        }
+        if (config.getProperty('grox.security.loginThrottle.enabled', Boolean, true)) security.throttle = loginThrottle()
         // revogação de JWT compartilhada quando as sessões estão no Redis
         String revocations = config.getProperty('grox.security.tokenRevocation.store', String, org.grox.session.SessionConfig.store(config))
         if (security.jwt != null && revocations == 'redis') {
@@ -54,6 +50,34 @@ class SecurityModule extends GroxModule {
         String rest = !cfg.restActive ? 'não' : (cfg.gormTokenStorage ? "gorm (${cfg.tokenDomainClassName})" : 'jwt') +
                 (cfg.useBearerToken ? ', Authorization: Bearer' : ", cabeçalho ${cfg.tokenHeaderName}")
         log.info("Segurança ativa: ${cfg.rules.size()} regras, basic=${cfg.basicAuth}, rest=${rest}, csrf=${cfg.csrfEnabled}")
+    }
+
+    /**
+     * Bloqueio de login ({@code grox.security.loginThrottle.*}): no Redis quando as sessões estão lá (os nós e os
+     * reinícios veem os mesmos bloqueios), senão em memória.
+     */
+    private LoginThrottle loginThrottle() {
+        String p = 'grox.security.loginThrottle.'
+        int window = config.getProperty(p + 'windowSeconds', Integer, 300)
+        String store = config.getProperty(p + 'store', String, org.grox.session.SessionConfig.store(config))
+        LoginThrottle.Store backend = null
+        if (store == 'redis') {
+            String sessionPrefix = config.getProperty('grox.session.redis.keyPrefix', String, 'grox:session:')
+            String prefix = config.getProperty(p + 'keyPrefix', String,
+                    sessionPrefix.endsWith('session:') ? sessionPrefix[0..<-8] + 'login:' : sessionPrefix + 'login:')
+            backend = new LoginThrottle.RedisStore(org.grox.session.SessionConfig.redisUrl(config), prefix)
+        }
+        def t = new LoginThrottle(config.getProperty(p + 'maxAttempts', Integer, 5), config.getProperty(p + 'maxAttemptsPerUser', Integer, 20),
+                window, config.getProperty(p + 'lockSeconds', Integer, window), backend)
+        log.info("Bloqueio de login: ${t.maxPerIpAndUser} falhas por IP+usuário ou ${t.maxPerUser} por usuário em ${t.windowSeconds}s " +
+                "bloqueiam por ${t.lockSeconds}s (${backend == null ? 'memória' : "Redis, ${((LoginThrottle.RedisStore) backend).keyPrefix}*"})")
+        t
+    }
+
+    /** {@code loginThrottle}: a lista de bloqueados e a liberação manual, para a tela de administração da app. */
+    @Override
+    void contributeBeans(Map<String, Object> beans) {
+        if (security?.throttle != null) beans.loginThrottle = security.throttle
     }
 
     /** No pipeline do core: endpoints, sessões, mensagens e os destinos do roteador. */
@@ -120,6 +144,7 @@ class SecurityModule extends GroxModule {
     void release(Shutdown shutdown) {
         if (shutdown.reload && shutdown.keepData) return
         security?.jwt?.revocations?.close()
+        security?.throttle?.close()
         if (shutdown.reload) return
         Passwords.custom = null
         Passwords.passwordService = null

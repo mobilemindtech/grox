@@ -21,7 +21,7 @@ class DslLoginView implements LoginView {
         def ctx = new RouteContext(req, route, [:], env)
         ctx.advanceFlash()   // como nas rotas (aqui já fora do event loop: o filtro de segurança roda numa virtual thread)
         Map<String, Object> m = new LinkedHashMap(model)
-        m.errorMessage = model.errorCode ? env.messages.getMessage(model.errorCode.toString(), null, null, ctx.locale) : null
+        m.errorMessage = model.errorCode ? env.messages.getMessage(model.errorCode.toString(), (List) model.errorArgs, null, ctx.locale) : null
         ctx.response.setHeader('Cache-Control', 'no-store')
         // sessão de dados aberta como nas rotas: layout e TagLibs da página podem consultar o banco
         CurrentRequest.with(ctx) { Persistence.withSessionIfAvailable { ctx.render(view: '/login/auth', model: m) } }

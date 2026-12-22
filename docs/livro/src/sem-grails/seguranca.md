@@ -103,7 +103,7 @@ grails:
 
 - **`stateless`:** caminhos (padrões Ant) sem sessão nem CSRF, que só aceitam Basic ou Bearer.
 - **Login:** troca o id da sessão (contra session fixation) e gera um novo token CSRF.
-- **Limite de tentativas:** `grox.security.loginThrottle.*` (padrão 5 falhas por IP e usuário em 300 s). *(extensão Grox)*
+- **Bloqueio de login:** `grox.security.loginThrottle.*` (padrão: 5 falhas por IP e usuário, ou 20 por usuário, em 300 s bloqueiam por 300 s; no Redis quando a sessão está lá). O bean `loginThrottle` lista os bloqueios (`locked()`) e libera (`unlock(username)`). *(extensão Grox)*
 
 Os detalhes de JWT, refresh, revogação e tokens em GORM estão em [Segurança: REST, JWT e tokens](../recursos/seguranca-rest.md).
 

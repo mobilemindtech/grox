@@ -87,6 +87,21 @@ trait ControllerApi {
 
     void redirect(Map args) { ControllerSupport.redirect(RequestContext.current(), args) }
 
+    /**
+     * {@code redirect livro}: como no Grails ({@code redirect(resource: livro)}), vai para a action {@code show}
+     * do controller da classe ({@code /livro/show/1}).
+     */
+    void redirect(Object instance) {
+        if (instance instanceof Map) {
+            redirect((Map) instance)
+            return
+        }
+        if (instance == null) throw new IllegalArgumentException('redirect precisa de um Map ou de uma entidade')
+        Class<?> type = org.grox.core.ClassUtils.userClass(instance.getClass())
+        ControllerSupport.redirect(RequestContext.current(), [controller: org.grox.core.ClassUtils.propertyName(type), action: 'show',
+                                                             id: instance.hasProperty('id') ? instance['id'] : null])
+    }
+
     void respond(Object value) { ControllerSupport.respond(RequestContext.current(), value, [:]) }
 
     /**

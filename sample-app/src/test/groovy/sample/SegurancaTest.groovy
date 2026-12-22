@@ -92,9 +92,14 @@ class SegurancaTest {
         // formulário: mensagem no flash
         def c = client()
         assert c.login('forca-bruta', 'w').headers().firstValue('Location').get().contains('login_error')
-        assert c.page('/login/auth?login_error=1').body().contains('Muitas tentativas de login')
+        assert c.page('/login/auth?login_error=1').body().contains('Login bloqueado por 5 minutos depois de 5 tentativas com senha errada')
         // outros usuários não são afetados
         assert client().send('POST', '/api/login', [username: 'maria', password: 'maria']).status() == 200
+        // bean loginThrottle: a lista e a liberação manual (para a tela de administração da app)
+        def throttle = app.autowirer.beans.loginThrottle
+        assert throttle.locked().find { it.username == 'forca-bruta' }.secondsLeft > 0
+        assert throttle.unlock('forca-bruta')
+        assert client().send('POST', '/api/login', [username: 'forca-bruta', password: 'y']).status() == 401
     }
 
     @Test

@@ -54,7 +54,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/livros
 
 - JWT HS256, com as claims `sub` (usuário), `roles`, `tenant`, `uid` (id) e `exp`.
 - Token inválido, adulterado ou expirado dá `401`.
-- Contas desativadas e o limite de tentativas valem no `/api/login` (ver [autenticação](seguranca-autenticacao.md#limite-de-tentativas-extensão-grox)).
+- Contas desativadas e o limite de tentativas valem no `/api/login` (ver [autenticação](seguranca-autenticacao.md#bloqueio-de-login-extensão-grox)).
 - Com o `UserTenantResolver`, o tenant vem da claim `tenant`.
 
 ## Refresh

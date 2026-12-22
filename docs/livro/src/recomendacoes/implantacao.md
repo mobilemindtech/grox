@@ -123,7 +123,7 @@ Uma aplicação com mais de uma instância atrás de um balanceador precisa de e
 | Segredo do JWT | `rest.token.storage.jwt.secret` igual em todos os nós (com ao menos 32 bytes). Sem ele, cada nó gera um aleatório e os tokens só valem no nó que os emitiu |
 | Cache de tokens GORM | Por nó: um logout invalida na hora só no nó que o recebeu; nos outros, depois de `cacheSeconds` |
 | Jobs | Rodam em todos os nós. Ligue em um só (`grox.jobs.enabled: false` nos outros) ou numa app separada só de jobs |
-| Limite de tentativas de login | Por nó |
+| Bloqueio de login por senhas erradas | Compartilhado no Redis quando a sessão está lá; senão, por nó |
 
 Com sessão no Redis, todo atributo precisa ser `Serializable`, e só as classes dos pacotes da app (e de `grox.session.serialization.allow`) são aceitas na leitura.
 

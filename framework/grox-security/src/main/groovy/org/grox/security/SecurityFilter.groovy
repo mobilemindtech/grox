@@ -530,7 +530,7 @@ class SecurityFilter {
         FlashScope flash = (FlashScope) s.getAttribute(FlashScope.KEY) ?: new FlashScope()
         String lang = req.getHeader('Accept-Language')?.tokenize(',;')?.find()?.trim()
         Locale locale = lang && lang != '*' ? Locale.forLanguageTag(lang) : null   // null: locale padrão da app
-        flash.put('message', messages?.getMessage(code, null, code, locale) ?: code)
+        flash.put('message', messages?.getMessage(code, loginErrorArgs(code), code, locale) ?: code)
         s.setAttribute(FlashScope.KEY, flash)
     }
 
@@ -539,7 +539,12 @@ class SecurityFilter {
         String error = req.getParameter('login_error') ? ((String) s?.getAttribute(LAST_ERROR) ?: 'springSecurity.errors.login.fail') : null
         s?.removeAttribute(LAST_ERROR)
         [postUrl: cfg.loginProcessingUrl, usernameParameter: cfg.usernameParameter, passwordParameter: cfg.passwordParameter,
-         csrfParameter: CSRF_PARAM, csrfToken: cfg.csrfEnabled ? csrfToken(req) : null, errorCode: error]
+         csrfParameter: CSRF_PARAM, csrfToken: cfg.csrfEnabled ? csrfToken(req) : null, errorCode: error, errorArgs: loginErrorArgs(error)]
+    }
+
+    /** Argumentos da mensagem do login bloqueado: {0} minutos de bloqueio, {1} tentativas (null nas outras). */
+    List loginErrorArgs(String code) {
+        code == THROTTLED && throttle != null ? [throttle.lockMinutes, throttle.maxAttempts] : null
     }
 
     private static String controllerOf(String url) {

@@ -122,7 +122,7 @@ class LivroController {
 | `controllerName`, `actionName`, `grailsApplication`, `log` | Como no Grails |
 | `render` | `render 'texto'`, `render text: 'x', contentType: 'text/plain', status: 201`, `render view: 'edit', model: [...]`, `render template: 'linha', model:/bean:/collection:, var:`, `render status: 204`, `render file: bytes, fileName: 'a.pdf'`, `render obj as JSON` (fecha o writer, como no Grails: renders seguintes são descartados) |
 | `respond obj`, `respond obj, status: 201, model: [...], view: 'x'` | Formato `json` responde com o objeto serializado. `html` renderiza a view da action com o modelo `livro`, ou `livroList` + `livroCount` para coleções, mesclado com `model:`. `respond livro.errors, view: 'edit'` põe no modelo o objeto validado (`[livro: livro]`, com o `domainSuffix`), como o Grails |
-| `redirect` | `redirect action: 'show', id: 1, params: [...]`, `controller:`, `uri:`, `url:`, `permanent: true` |
+| `redirect` | `redirect action: 'show', id: 1, params: [...]`, `controller:`, `uri:`, `url:`, `permanent: true`; `redirect livro` vai para `/livro/show/1`, como no Grails |
 | `withFormat { html { } json { } '*' { } }` | Executa o bloco do formato negociado |
 | `bindData(obj, params, [include:/exclude:])` | Binding com conversão de tipos |
 | `createLink(...)`, `g.<tag>(...)`, `message(code:, args:)` | Links, tags e i18n |
@@ -1566,8 +1566,10 @@ Na aplicação: `grailsApplication.config.getProperty('api.base')`, `config.getP
 | `grox.http.securityHeaders` | `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin` | Acrescentados às respostas que não os definem. Um mapa troca ou acrescenta (ex.: `Strict-Transport-Security`); valor vazio remove um; `false` desliga |
 | `grox.session.cookie.secure` | `auto` | `Secure` no cookie de sessão: `auto` (em HTTPS), `true` ou `false` |
 | `grox.session.serialization.allow` | | Pacotes extras aceitos na leitura da sessão do Redis |
-| `grox.security.loginThrottle.enabled` | `true` | Limite de tentativas de login (form, REST e Basic). Acima dele: formulário com a mensagem `springSecurity.errors.login.throttled`; REST e Basic com `429` e `Retry-After` |
-| `grox.security.loginThrottle.maxAttempts`, `...maxAttemptsPerUser`, `...windowSeconds` | `5`, `20`, `300` | Falhas por IP+usuário e por usuário (de qualquer IP) na janela. Não há limite só por IP: atrás de proxy, todos teriam o mesmo |
+| `grox.security.loginThrottle.enabled` | `true` | Bloqueio de login por senha errada (form, REST e Basic). Bloqueado, o login é recusado mesmo com a senha certa: formulário com `springSecurity.errors.login.throttled` ({0} minutos, {1} tentativas) e, no `LoginController` da app, `LockedException`; REST e Basic com `429` e `Retry-After`. "Lembrar de mim" e token não são bloqueados |
+| `grox.security.loginThrottle.maxAttempts`, `...maxAttemptsPerUser`, `...windowSeconds` | `5`, `20`, `300` | Falhas por IP+usuário e por usuário (de qualquer IP) na janela; `0` desliga um dos dois. Não há limite só por IP: atrás de proxy, todos teriam o mesmo. O usuário é o texto digitado, exista ou não |
+| `grox.security.loginThrottle.lockSeconds` | `windowSeconds` | Duração do bloqueio, contada da falha que atinge o limite. Login certo zera as falhas do usuário |
+| `grox.security.loginThrottle.store`, `...keyPrefix` | o store da sessão; o prefixo da sessão com `login:` no lugar de `session:` | `redis` (os nós e os reinícios veem os mesmos bloqueios; Redis fora do ar libera o login) ou `memory` (por nó). O bean `loginThrottle` tem `locked()` (`[username, ip, secondsLeft]`, `ip` null no bloqueio do usuário) e `unlock(username)`, para a tela de administração da app |
 | `grox.i18n.defaultLocale` | locale da JVM | Por exemplo `pt-BR` |
 | `grox.gsp.reload` | `true` em development | Views e estáticos lidos dos diretórios de fontes |
 | `grox.pug.reload` / `grox.markdown.reload` | o de `grox.gsp.reload` | Relê as views `.pug` / `.md` quando mudam (sem ele, cache) |

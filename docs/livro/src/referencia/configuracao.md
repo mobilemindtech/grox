@@ -141,10 +141,13 @@ Estas chaves complementam as do spring-security (mais abaixo).
 
 | Chave | Padrão | Descrição |
 |---|---|---|
-| `grox.security.loginThrottle.enabled` | `true` | Limite de tentativas de login (formulário, REST e Basic). Acima dele, o formulário mostra `springSecurity.errors.login.throttled`, e REST e Basic respondem `429` com `Retry-After` |
-| `grox.security.loginThrottle.maxAttempts` | `5` | Falhas por IP + usuário na janela |
-| `grox.security.loginThrottle.maxAttemptsPerUser` | `20` | Falhas por usuário, de qualquer IP, na janela. Não há limite só por IP: atrás de proxy, todos teriam o mesmo |
-| `grox.security.loginThrottle.windowSeconds` | `300` | Duração da janela |
+| `grox.security.loginThrottle.enabled` | `true` | Bloqueio de login por senha errada (formulário, REST e Basic). Bloqueado, o login é recusado mesmo com a senha certa: o formulário mostra `springSecurity.errors.login.throttled` ({0} minutos, {1} tentativas) e o `LoginController` da app recebe uma `LockedException`; REST e Basic respondem `429` com `Retry-After`. "Lembrar de mim" e token não são bloqueados |
+| `grox.security.loginThrottle.maxAttempts` | `5` | Falhas por IP + usuário na janela (`0` desliga) |
+| `grox.security.loginThrottle.maxAttemptsPerUser` | `20` | Falhas por usuário, de qualquer IP, na janela (`0` desliga). Não há limite só por IP: atrás de proxy, todos teriam o mesmo |
+| `grox.security.loginThrottle.windowSeconds` | `300` | Janela em que as falhas se somam |
+| `grox.security.loginThrottle.lockSeconds` | `windowSeconds` | Duração do bloqueio, contada da falha que atinge o limite. Login certo zera as falhas do usuário |
+| `grox.security.loginThrottle.store` | o da sessão | `redis` (compartilhado entre nós e reinícios; Redis fora do ar libera o login) ou `memory` (por nó) |
+| `grox.security.loginThrottle.keyPrefix` | o da sessão, com `login:` no lugar de `session:` | Prefixo das chaves no Redis, para separar as apps no mesmo servidor |
 | `grox.security.tokenRevocation.store` | igual a `grox.session.store` | Onde ficam os JWT revogados no logout: `memory` ou `redis` |
 | `grox.security.users`, `grox.security.rules` | | Preenchidas pelo bloco `security { }` da DSL de projeto (`user` e `rule`). Prefira a DSL a escrevê-las à mão |
 

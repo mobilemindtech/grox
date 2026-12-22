@@ -43,7 +43,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `render` (text, view, template, status, contentType, file, `as JSON`; `text: null` envia `null`, como no Grails) | ✅ | |
 | Views em Pug (`.pug`, expressões em Groovy, TagLibs como elementos) e Markdown (`.md` como GSP + commonmark, `<md:render>`) | ✅ | Extensão Grox (`grox-pug`, `grox-markdown`); o Grails não tem |
 | `render { }` com closure: HTML pelo `MarkupBuilder` (ajustado para HTML5, com layout e tags em `g.*`), XML com `contentType` XML e JSON com `contentType` JSON | ✅ | Sem `contentType`, é HTML, como no Grails (antes o Grox tratava como JSON) |
-| `redirect`, `respond`, `withFormat`, `bindData`, `createLink`, `g.*`, `message` | ✅ | `chain`, `forward` ❌ |
+| `redirect`, `respond`, `withFormat`, `bindData`, `createLink`, `g.*`, `message` | ✅ | `redirect entidade` vai para o `show` dela. `chain`, `forward` ❌ |
 | Constraint `bindable: false` (domain e command objects; `include` explícito vence) | ✅ | Transients e propriedades `def` ainda são vinculados (o Grails não vincula por padrão) |
 | `allowedMethods`, `responseFormats`, `defaultAction`, `static layout` | ✅ | |
 | Actions assíncronas (`grails.async`: `task`, `tasks`, `Promise`, `then`, `waitAll`...) e retorno de `CompletableFuture`/`Awaitable` | ✅ | `startAsync()` da Servlet API, streaming e SSE ❌ |
@@ -147,7 +147,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | spring-security-rest: tokens em GORM (`useGorm`, `tokenDomainClassName`) e cabeçalho próprio (`useBearerToken: false`, `headerName`, como `X-Auth-Token`) | ✅ | Refresh só com JWT, como no plugin. Tokens gravados sem hash, como no plugin, para os já emitidos pelo Grails no mesmo banco continuarem valendo. Parâmetro `access_token` no corpo do formulário ❌ |
 | `filterChain.chainMap` com `filters: 'none'` (sem segurança nem sessão) | ✅ | Assets sempre sem segurança, como no Grails |
 | `filterChain.chainMap` com listas de filtros (`JOINED_FILTERS,-x`), primeira entrada que casa | ✅ | Interpretados: sessão, token REST, Basic, anônimo, autorização e tradução de exceção (ver o guia). `rememberMe`, `logoutFilter` e `authenticationProcessingFilter` não mudam nada |
-| Limite de tentativas de login, cabeçalhos de segurança, `Secure` no cookie, allowlist na sessão do Redis | ✅ | Extensões Grox (o Grails não faz por padrão); ver `docs/guia.md` |
+| Bloqueio de login por senhas erradas (limite e prazo configuráveis, Redis, bean `loginThrottle` para listar e liberar), cabeçalhos de segurança, `Secure` no cookie, allowlist na sessão do Redis | ✅ | Extensões Grox (o Grails não faz por padrão); ver `docs/guia.md` |
 | CSRF (token de sessão, `<g:form>` automático) | ✅ | Extensão Grox: o plugin do Grails não liga CSRF por padrão. Sem sessão, o token vai no cookie `GROX-CSRF` (*double submit*): páginas públicas com formulário não criam sessão, como no Grails |
 | Remember-me, switch user, OAuth2/OIDC, LDAP | ❌ | LDAP é possível via `UserDetailsService` próprio |
 

@@ -8,7 +8,7 @@ Uma lista para revisar antes de colocar uma aplicação no ar. O Grox já liga v
 - [ ] Nada de `{noop}` fora de desenvolvimento. Usuários do bloco `users` do yml (ou do `security { }` da DSL) são para dev e testes.
 - [ ] `rest.token.storage.jwt.secret` com ao menos 32 bytes aleatórios, vindo de variável de ambiente. Sem ele, o segredo é aleatório por execução.
 - [ ] Validade curta do access token (`jwt.expiration`, padrão 1 h) e refresh token com a validade que o negócio aceita (`refreshExpiration`, padrão 30 dias).
-- [ ] Limite de tentativas de login ligado (`grox.security.loginThrottle.enabled`, padrão `true`).
+- [ ] Bloqueio de login ligado (`grox.security.loginThrottle.enabled`, padrão `true`), com limite e prazo adequados ao sistema (`maxAttempts`, `maxAttemptsPerUser`, `lockSeconds`) e uma tela para liberar (bean `loginThrottle`).
 - [ ] Contas com `enabled`, `accountLocked`, `accountExpired` e `passwordExpired` mapeadas, se o seu modelo de usuário tiver esses estados.
 
 ## Autorização

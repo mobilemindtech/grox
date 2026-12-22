@@ -45,6 +45,8 @@ class SpringSecurityEvents implements SecurityListener {
         switch (error) {
             case 'springSecurity.errors.login.disabled': return new org.springframework.security.authentication.DisabledException(error)
             case 'springSecurity.errors.login.locked': return new org.springframework.security.authentication.LockedException(error)
+            // bloqueio por senhas erradas: o LoginController da app trata como conta bloqueada, como no Grails
+            case 'springSecurity.errors.login.throttled': return new org.springframework.security.authentication.LockedException(error)
             case 'springSecurity.errors.login.expired': return new org.springframework.security.authentication.AccountExpiredException(error)
             case 'springSecurity.errors.login.passwordExpired': return new org.springframework.security.authentication.CredentialsExpiredException(error)
             default: return new org.springframework.security.authentication.BadCredentialsException(error ?: 'springSecurity.errors.login.fail')

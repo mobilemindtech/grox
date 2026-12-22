@@ -59,7 +59,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Views em Pug e Markdown (`grox-pug`, `grox-markdown`) | ✅ | Extensão Grox, ver [Views em Pug e Markdown](../recursos/pug-markdown.md) |
 | `render { }` com closure: HTML pelo `MarkupBuilder` (HTML5, com layout e tags em `g.*`), XML com `contentType` XML e JSON com `contentType` JSON | ✅ | Sem `contentType`, é HTML, como no Grails |
 | `render(status:, contentType: 'application/json') { campo = valor; bloco { ... } }` | ✅ | Estilo JSONBuilder do Grails |
-| `redirect`, `respond`, `withFormat`, `bindData`, `createLink`, `g.*`, `message` | ✅ | `chain`, `forward` ❌ |
+| `redirect`, `respond`, `withFormat`, `bindData`, `createLink`, `g.*`, `message` | ✅ | `redirect entidade` vai para o `show` dela. `chain`, `forward` ❌ |
 | `respond x` com `grails.scaffolding.templates.domainSuffix` | ✅ | `usuarioInstance`, `usuarioInstanceList`; `respond x.errors, view:` põe o objeto validado (`usuarioInstance`) no modelo |
 | Tags `g:` chamadas como métodos nas actions (`formatDate(...)`) | ✅ | |
 | Namespace de TagLib como propriedade (`auth.isAdmin()`) em controllers e TagLibs | ✅ | |
