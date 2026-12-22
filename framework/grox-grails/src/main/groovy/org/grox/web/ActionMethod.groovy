@@ -59,16 +59,26 @@ class ActionMethod {
 
     private static Object commandObject(Class<?> type, WebRequest wr, Autowirer autowirer) {
         Object cmd
-        if (Gorm.isDomain(type) && wr.params.get('id')) {
-            // como no Grails: domain com id na requisição é carregada e então recebe o binding
-            cmd = Gorm.api(type).get(wr.params.get('id') instanceof List ? ((List) wr.params.get('id'))[0] : wr.params.get('id'))
+        boolean domain = Gorm.isDomain(type)
+        Object id = domain ? wr.params.get('id') : null
+        if (id instanceof List) id = ((List) id) ? ((List) id)[0] : null
+        if (id instanceof String && (((String) id).trim() in ['', 'null'])) id = null
+        String method = wr.request.method?.toUpperCase()
+        // como o initializeCommandObject do Grails: domain com id é carregada e só recebe o binding em
+        // POST/PUT/PATCH (o edit e o show, em GET, mostram o que está no banco, mesmo que um interceptor
+        // tenha posto valores no params); domain sem id só é criada em POST (num GET a action recebe null)
+        boolean bind = true
+        if (id != null) {
+            cmd = Gorm.api(type).get(id)
             if (cmd == null) return null
+            bind = method in ['POST', 'PUT', 'PATCH']
+        } else if (domain && method != 'POST') {
+            return null
         } else {
             cmd = type.getDeclaredConstructor().newInstance()
         }
         autowirer?.autowire(cmd)
-        Object source = wr.request.jsonRequest ? wr.request.JSON : wr.params
-        DataBinder.bind(cmd, source)
+        if (bind) DataBinder.bind(cmd, wr.request.jsonRequest ? wr.request.JSON : wr.params)
         if (cmd.respondsTo('validate')) cmd.invokeMethod('validate', null)
         cmd
     }

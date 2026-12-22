@@ -48,7 +48,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `allowedMethods`, `responseFormats`, `defaultAction`, `static layout` | ✅ | |
 | Actions assíncronas (`grails.async`: `task`, `tasks`, `Promise`, `then`, `waitAll`...) e retorno de `CompletableFuture`/`Awaitable` | ✅ | `startAsync()` da Servlet API, streaming e SSE ❌ |
 | Interceptors (`*Interceptor`: `match`/`matchAll`/`excludes`, `before`/`after`/`afterView`, `order`, `model`/`view`) | ✅ | `beforeInterceptor`/`afterInterceptor` (Grails 2) ❌ |
-| Command objects com constraints (`Validateable`) e domain classes como argumento (carregadas por id) | ✅ | |
+| Command objects com constraints (`Validateable`) e domain classes como argumento (carregadas por id) | ✅ | Domain com id só recebe o binding em POST/PUT/PATCH; sem id, `null` em GET (como o `initializeCommandObject` do Grails) |
 | Erros de conversão no binding (`typeMismatch`) | ✅ | Parâmetros simples de action (`show(Long id)`) com valor inválido viram `null` sem erro |
 | Namespaces de controller | ❌ | |
 | `@grails.gorm.annotation.Entity` (domain class fora de `grails-app/domain`) | ✅ | Para apps sem o layout Grails (`grox-dsl`) |

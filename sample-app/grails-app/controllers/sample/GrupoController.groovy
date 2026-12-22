@@ -10,6 +10,12 @@ class GrupoController {
         [grupo: new Grupo(nome: 'Campos')]
     }
 
+    /** Domain como parâmetro: binding só em POST/PUT/PATCH; sem id num GET, null (não salva nada). */
+    def binding(Grupo grupo) {
+        render "nome=${grupo?.nome}|sujo=${grupo?.isDirty('nome')}"
+        grupo?.discard()
+    }
+
     /** {@code respond x.errors, view:}: como no Grails, a view recebe o objeto validado (views/grupo/invalido.gsp). */
     def invalido() {
         def grupo = new Grupo(nome: '', sede: new Sede(cidade: 'Natal', uf: 'RN'))

@@ -153,7 +153,7 @@ Os parâmetros são preenchidos **por nome**:
 | `MultipartFile` | Arquivo enviado no campo de mesmo nome |
 | `Map` | O JSON do corpo ou `params` |
 | `GrailsParameterMap` | `params` |
-| Domain class | Com `id` na requisição, a entidade é **carregada** e recebe o binding (`null` se não existir); sem `id`, uma nova. `validate()` já foi chamado |
+| Domain class | Com `id` na requisição, a entidade é **carregada** (`null` se não existir) e só recebe o binding em POST, PUT ou PATCH (também pelo `_method`); em GET chega como está no banco. Sem `id`, uma nova em POST e `null` em GET, como no Grails. `validate()` já foi chamado |
 | Outra classe | **Command object**: instanciado, injetado e preenchido com o JSON do corpo (`Content-Type: application/json`) ou com `params`; depois `validate()`, se existir |
 
 ```groovy

@@ -146,6 +146,7 @@ Os parâmetros da action são preenchidos por nome:
 - **tipos simples** (números, `String`, `Boolean`, datas, enums, `UUID`) vêm convertidos de `params`, com `null` se inválidos ou `0` para primitivos;
 - **`MultipartFile`** (`org.springframework.web.multipart.MultipartFile`) recebe o arquivo enviado no campo de mesmo nome;
 - **`Map`** recebe o JSON do corpo ou `params`;
+- **domain classes**, como no Grails: com `id` na requisição, a entidade é carregada (`null` se não existir) e só recebe o binding em POST, PUT ou PATCH (inclusive pelo `_method` do formulário); em GET (`edit`, `show`) chega como está no banco, mesmo que um interceptor tenha posto valores em `params`. Sem `id`, uma nova só em POST; num GET a action recebe `null`;
 - **outras classes** são **command objects**: instanciados, injetados e preenchidos com o JSON do corpo (se `Content-Type: application/json`) ou com `params`. Depois, `validate()` é chamado se existir.
 
 Uma action que escreve o corpo diretamente (`response.outputStream << bytes`, `pdfRenderingService.render(args, response)`) não cai na view padrão, como no Grails.

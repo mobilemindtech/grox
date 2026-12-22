@@ -87,6 +87,7 @@ O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatib
 - [x] Console web com realce de sintaxe Groovy e recuo básico (2026-12-22): realce próprio leve (textarea transparente sobre um `<pre>`, sem biblioteca, dentro da CSP), Enter mantém e avança o recuo, `}` recua, Tab/Shift+Tab no bloco selecionado, Backspace no recuo, Ctrl+Z preservado
 - [x] Recarga sob demanda (build paralelo) registra os arquivos alterados, o início e o tempo da compilação (2026-12-22)
 - [x] `respond x.errors, view:` põe o objeto validado no modelo (com o `domainSuffix`), como o `DefaultHtmlRenderer` do Grails; antes a view recebia o modelo sem ele (2026-12-22)
+- [x] Domain como argumento da action segue o Grails: binding só em POST/PUT/PATCH quando há id, `null` em GET sem id; antes o GET do edit gravava no objeto os valores que um interceptor punha em `params` (2026-12-22)
 - [ ] Console web: numeração de linhas, destaque da linha do erro e autocomplete dos bindings e services
 
 ## Pendente: benchmark Grails x Grox compat x Grox puro (2026-10-10)

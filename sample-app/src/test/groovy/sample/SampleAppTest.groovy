@@ -440,6 +440,20 @@ class SampleAppTest {
     }
 
     @Test
+    void 'domain com id so recebe o binding em POST, PUT e PATCH, como no Grails'() {
+        def admin = new TestClient(base).loggedIn('admin', 'admin')
+        def id = Grupo.withTransaction { new Grupo(nome: 'Binding').save(failOnError: true).id }
+        // GET (edit/show): o que está no banco, mesmo com o parâmetro na URL (ou posto por um interceptor)
+        assert admin.page("/grupo/binding?id=${id}&nome=Alterado").body().startsWith('nome=Binding|sujo=false')
+        // sem id num GET: a action recebe null, como no Grails
+        assert admin.page('/grupo/binding?nome=Novo').body().startsWith('nome=null')
+        // POST e PUT (pelo _method do formulário) recebem o binding
+        assert admin.form('/grupo/binding', [id: id, nome: 'Alterado']).body().startsWith('nome=Alterado|sujo=true')
+        assert admin.form('/grupo/binding', [id: id, nome: 'Outro', _method: 'PUT']).body().startsWith('nome=Outro')
+        assert admin.form('/grupo/binding', [nome: 'Novo']).body().startsWith('nome=Novo')
+    }
+
+    @Test
     void 'respond dos erros poe o objeto validado no modelo, como no Grails'() {
         def resp = new TestClient(base).loggedIn('admin', 'admin').page('/grupo/invalido')
         assert resp.status() == 200
