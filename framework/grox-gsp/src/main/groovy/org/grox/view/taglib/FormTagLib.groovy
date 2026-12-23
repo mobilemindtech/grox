@@ -91,6 +91,20 @@ class FormTagLib implements TagLibApi {
     }
 
     /**
+     * {@code <g:formActionSubmit action="update" value="Salvar"/>}: submit com {@code formaction} (HTML5), a URL da action
+     * ({@code controller}, {@code id}, {@code params} e {@code url} como no {@code g:createLink}), como no Grails.
+     */
+    def formActionSubmit = { Map attrs ->
+        String value = required(attrs, 'value', 'formActionSubmit')
+        attrs.remove('value')
+        Map<String, Object> link = ApplicationTagLib.extractLinkAttrs(attrs)
+        Object url = link.get('url')
+        String action = url instanceof CharSequence ? url.toString() : (link ? webRequest.links.link(link, controllerName) : request.path)
+        out << '<input type="submit" formaction="' << Html.escape(action) << '" value="' << Html.escape(value) << '"' <<
+                Html.attributes(attrs) << ' />'
+    }
+
+    /**
      * {@code <g:datePicker name="data" value="${d}" precision="day|hour|minute" years="${2020..2030}" noSelection="['':'-']"/>}:
      * selects {@code nome_day}, {@code nome_month}, {@code nome_year} (e hora/minuto) + {@code nome=date.struct},
      * que o data binding converte em Date.

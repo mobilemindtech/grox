@@ -45,6 +45,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 | `g:select` | `name`, `from`, `optionKey`, `optionValue`, `value`, `noSelection`, `id` |
 | `g:submitButton` | `name`, `value` |
 | `g:actionSubmit` | `action`, `value`: o botão escolhe a action (`_action_x`) |
+| `g:formActionSubmit` | `value`, `action`, `controller`, `id`, `params`, `url`: `<input type="submit" formaction="...">` (HTML5) |
 | `g:datePicker` | `name`, `value`, `precision` (`year`...`minute`), `years`, `noSelection`, `id`. Binding por `nome_day`, `nome_month`, `nome_year`... |
 
 ## Erros de validação
@@ -78,7 +79,7 @@ Caminhos de template: `template="form"` é `views/<controller>/_form.gsp`; `temp
 | Tag | Atributos |
 |---|---|
 | `g:message` | `code`, `args`, `default`, `error`, `encodeAs` |
-| `g:formatDate` | `date` (`Date` ou `java.time`), `format`, `locale`, `timeZone` |
+| `g:formatDate` | `date` (`Date` ou `java.time`), `format`, `locale`, `timeZone`. `Instant` sem `timeZone` usa o fuso do sistema |
 | `g:formatNumber` | `number`, `type` (`currency`, `percent`, `number`), `format`, `currencyCode`, `minFractionDigits`, `maxFractionDigits`, `locale` |
 | `g:formatBoolean` | `boolean`, `true`, `false` (textos; padrão: mensagens `boolean.true`/`boolean.false`) |
 | `g:join` | `in`, `delimiter` |

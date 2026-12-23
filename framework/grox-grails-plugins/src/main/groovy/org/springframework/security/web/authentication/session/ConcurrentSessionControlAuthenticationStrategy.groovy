@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory
  * (resources.groovy). {@code maximumSessions = -1} (sem limite) é o comportamento do Grox; limite de sessões
  * por usuário ainda não é aplicado.
  */
-class ConcurrentSessionControlAuthenticationStrategy {
+class ConcurrentSessionControlAuthenticationStrategy implements SessionAuthenticationStrategy {
     final Object sessionRegistry
     int maximumSessions = 1
     boolean exceptionIfMaximumExceeded

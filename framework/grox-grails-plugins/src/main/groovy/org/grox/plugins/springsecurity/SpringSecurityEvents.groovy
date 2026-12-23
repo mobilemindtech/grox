@@ -33,6 +33,19 @@ class SpringSecurityEvents implements SecurityListener {
         session.removeAttribute(WebAttributes.AUTHENTICATION_EXCEPTION)
     }
 
+    /**
+     * {@code InteractiveAuthenticationSuccessEvent} aos {@code ApplicationListener}, como o filtro de login do Spring
+     * Security; a requisição do login fica em {@code SecurityRequestHolder.request}.
+     */
+    @Override
+    void authenticated(GroxSession session, org.grox.security.Authentication auth, org.grox.http.GroxRequest request) {
+        def main = application?.mainContext
+        if (main == null) return
+        org.grox.core.Scoped.where(grails.plugin.springsecurity.web.SecurityRequestHolder.LOGIN_REQUEST, request, { ->
+            main.publishEvent(new org.springframework.security.authentication.event.InteractiveAuthenticationSuccessEvent(auth, SpringSecurityEvents))
+        })
+    }
+
     @Override
     void tokenIssued(GroxUser user, String accessToken, String refreshToken, Integer expiration) {
         def main = application?.mainContext

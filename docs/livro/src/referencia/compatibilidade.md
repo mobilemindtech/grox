@@ -31,8 +31,12 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Descritores `*GrailsPlugin` (`doWithSpring`, `doWithApplicationContext`, `onShutdown`) e `Application.doWithSpring()` | ✅ | Metadados do plugin ignorados; `doWithWebDescriptor` ❌ |
 | Bean `pluginManager` (`GrailsPluginManager.allPlugins`, `hasGrailsPlugin`), `PluginManagerAware` | ✅ | Os descritores `*GrailsPlugin` das bibliotecas |
 | `@PostConstruct` em services e beans | ✅ | |
+| `@Value('${chave:padrão}')` em campos de services e beans | ✅ | Da configuração, convertido ao tipo do campo; SpEL (`#{...}`) ❌ |
+| Bean interno no DSL de beans (`prop = bean(Tipo) { ... }`) | ✅ | |
+| Filtros de servlet: `FilterRegistrationBean` (`filter`, `urlPatterns`, `order`, `enabled`), `OncePerRequestFilter` | ✅ | Em volta das actions e views; estáticos e continuações assíncronas não passam por eles |
 | Beans `messageSource`, `groovyPageRenderer`, `assetResourceLocator`, `sessionFactory` (`currentSession`), `dataSource` | ✅ | |
 | `ApplicationListener<E>` em beans e `applicationContext.publishEvent(evento)` | ✅ | Síncrono, filtrado pelo tipo genérico; falha num listener vai para o log |
+| `InteractiveAuthenticationSuccessEvent` no login por formulário, `AnonymousAuthenticationToken`, estratégias de sessão do Spring (`ChangeSessionId...`, `RegisterSession...`, `Composite...`) | 🟡 | O evento é publicado; as estratégias são aceitas como configuração e não são usadas |
 | `@GrailsCompileStatic`, `@GrailsTypeChecked` | 🟡 | Aceitos, mas a classe compila de forma dinâmica |
 | Context classloader da thread = classloader da aplicação nas actions e views | ✅ | Bibliotecas que varrem pacotes (swagger) enxergam as classes recarregáveis |
 | Recarga de controllers, services e domain classes no `run` | ✅ | Classloaders por geração, sem spring-loaded nem devtools. Recarga leve para artefatos e completa para domain e `src/` |
@@ -93,7 +97,9 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Spring: `HttpStatus`, `@Autowired`, `@Lazy`, `MessageSource`, `LocaleContextHolder`, `RequestContextHolder`, `ServletWebRequest`, `RequestContextUtils`, `DataIntegrityViolationException`, `AccessDeniedException`, `UserDetails`, `PasswordEncoder` | ✅ | Classes de compatibilidade, sem o Spring |
 | `org.springframework.validation.Errors`, `FieldError`, `ObjectError` | ✅ | Os erros de validação do Grox os implementam ou estendem |
 | Mensagem inexistente em `messageSource.getMessage(code, args, null, locale)` | ✅ | `null`, como no Spring (o `g:message` devolve o código) |
-| API de transação do Spring: `@Transactional(propagation)`, `PlatformTransactionManager`, `TransactionAspectSupport.currentTransactionStatus()` | ✅ | Uso programático só REQUIRED/SUPPORTS/MANDATORY; `isolation`/`timeout` sem efeito |
+| API de transação do Spring: `@Transactional(propagation)`, `PlatformTransactionManager`, `TransactionAspectSupport.currentTransactionStatus()`, `TransactionSynchronizationManager.registerSynchronization` (`afterCommit` etc.) | ✅ | Uso programático só REQUIRED/SUPPORTS/MANDATORY; `isolation`/`timeout` sem efeito |
+| `@NotTransactional`, `TransactionSynchronizationManager.getResource(sessionFactory)` (`SessionHolder`), `ConnectionSource.DEFAULT`, `TransactionAwareDataSourceProxy`, `ConnectionHolder` | ✅ | |
+| `CurrentTenantHolder.withoutTenant`/`withTenant`/`get` (API interna do GORM) | ✅ | Equivalem a `Tenants.withoutId`/`withId`/`currentId` |
 | `@Transactional(rollbackFor/noRollbackFor/timeout/...)` | 🟡 | Atributos aceitos, ainda sem efeito |
 
 ## UrlMappings
@@ -129,6 +135,8 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `g:paginate`, `g:sortableColumn`, `g:uploadForm` | ✅ | |
 | `g:actionSubmit`, `g:datePicker` (com binding `nome_day/_month/_year`), `g:formatBoolean`, `g:renderException`, `asset:script`, `asset:deferredScripts` | ✅ | |
 | `g:formatDate` com `timeZone` e `locale` | ✅ | |
+| `g:formatDate` com `Instant`, `g:formActionSubmit`, `throwTagError` nas TagLibs (`GrailsTagException`) | ✅ | `Instant` sem `timeZone` usa o fuso do sistema |
+| Bundles de i18n de plugins com qualquer nome (`META-INF/grails/i18n.properties`) | ✅ | Os plugins Gradle `org.grox.lib`/`org.grox.app` geram o índice |
 | `g:hasErrors`, `g:eachError`, `g:renderErrors`, `g:fieldValue`, `g:message error=` | ✅ | |
 | `g:remoteLink`, `g:javascript`, `g:img` | ❌ | |
 | `<g:if env="development">`, `${assetPath(...)}` e outras tags sem prefixo de namespace único | ✅ | |
@@ -170,7 +178,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Nomes de tabela e coluna do GORM (snake_case), inclusive palavras reservadas (`User` → `` `user` ``, `userCriado` → `user_criado_id`); dígito e sigla não separam (`valor10Meses` → `valor10meses_id`, `codigoERP` → `codigoerp`) | ✅ | |
 | `dbCreate: update` | 🟡 | Por padrão só adiciona (`grox.schema.update: safe`), como o GORM sobre Hibernate 5, também com `hibernate.dialect` explícito |
 | `dataSource.properties` com chaves de outro pool (`jmxEnabled`, `maxActive`, `maxIdle`...) | ✅ | Ignoradas como no `RelaxedDataBinder` do Grails (aviso no log); as do HikariCP valem com nome relaxado e conversão de tipo |
-| `withTransaction`, `withNewTransaction`, `withSession`, `withNewSession` | ✅ | |
+| `withTransaction`, `withTransaction(Map)` (`propagationBehavior`, `readOnly`), `withNewTransaction`, `withSession`, `withNewSession` | ✅ | |
 | `session.createSQLQuery(sql)` (Hibernate 5) | ✅ | Sinônimo de `createNativeQuery`: `setParameter`, `list()`, `uniqueResult()`, `executeUpdate()`; `addScalar`/`setResultTransformer` ❌ |
 | Eventos `beforeInsert`/`beforeUpdate`/`beforeDelete`/`beforeValidate`, `afterInsert`/`afterUpdate`/`afterDelete`/`afterLoad`, `dateCreated`/`lastUpdated` | ✅ | `before*` e `Pre*` também no flush de alterações sem `save()`. `onLoad` ❌ |
 | Listeners `@Listener(Dominio)` com `PreInsertEvent`, `PreUpdateEvent`, `PreDeleteEvent` e `Post*`; subclasses de `AbstractPersistenceEventListener` (bean `hibernateDatastore`) | ✅ | Disparados pelo `save()`/`delete()` do Grox; alterações só por flush automático não disparam `PreUpdate` |

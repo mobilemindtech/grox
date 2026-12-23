@@ -5,8 +5,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Mensagens de {@code messages[_idioma[_PAIS]].properties} (UTF-8) no classpath,
- * como em {@code grails-app/i18n}. Ordem: locale pedido, locale padrão, base; as mensagens
- * padrão do framework ({@code org/grox/i18n/messages*}) vêm por último.
+ * como em {@code grails-app/i18n}, e dos bundles com outros nomes listados em
+ * {@code META-INF/grails/i18n.properties} (bibliotecas e plugins). Ordem: o bundle da aplicação,
+ * os das bibliotecas, e em cada um locale pedido, locale padrão, base; as mensagens padrão do
+ * framework ({@code org/grox/i18n/messages*}) vêm por último.
  */
 @groovy.transform.CompileStatic
 class MessageSource {
@@ -28,11 +30,37 @@ class MessageSource {
 
     MessageSource(ClassLoader loader, String basename, Locale defaultLocale) {
         this.loader = loader
-        this.basenames = [basename, FRAMEWORK_BASENAME]
+        List<String> names = [basename]
+        indexedBasenames(loader).each { String b -> if (!names.contains(b)) names << b }
+        names << FRAMEWORK_BASENAME
+        this.basenames = names
         this.defaultLocale = defaultLocale
     }
 
     static final String FRAMEWORK_BASENAME = 'org/grox/i18n/messages'
+
+    /** Índice dos bundles de i18n de cada jar/diretório (gerado pelos plugins Gradle do Grails 8 e do Grox). */
+    static final String I18N_INDEX = 'META-INF/grails/i18n.properties'
+
+    /**
+     * Os bundles listados nos índices {@code META-INF/grails/i18n.properties} do classpath ({@code basenames=a,b}),
+     * na ordem do classpath (a aplicação primeiro): os {@code grails-app/i18n} das bibliotecas {@code org.grox.lib} e
+     * dos plugins do Grails com qualquer nome de arquivo, como o {@code PluginAwareResourceBundleMessageSource}.
+     */
+    static List<String> indexedBasenames(ClassLoader loader) {
+        List<String> result = []
+        for (URL url : Collections.list(loader.getResources(I18N_INDEX))) {
+            Properties p = new Properties()
+            url.withReader('UTF-8') { Reader r -> p.load(r) }
+            String names = p.getProperty('basenames')
+            if (!names) continue
+            for (String n : names.split(',')) {
+                String b = n.trim()
+                if (b && !result.contains(b)) result << b
+            }
+        }
+        result
+    }
 
     /** Mensagem de um erro de validação (ou outra {@link MessageResolvable}): tenta cada código, depois a mensagem padrão. */
     String getMessage(MessageResolvable error, Locale locale) {

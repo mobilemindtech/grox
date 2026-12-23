@@ -23,7 +23,7 @@ class GrailsLoginView implements LoginView {
         m.errorMessage = model.errorCode ? ctx.messages.getMessage(model.errorCode.toString(), (List) model.errorArgs, null, wr.locale) : null
         if (ctx.views?.exists('/login/auth')) {
             // sessão de dados aberta como nas actions: layout e TagLibs da página de login podem consultar o banco
-            RequestContext.with(wr) { ControllerRouter.inView(req) { ctx.viewRenderer.render('/login/auth', m, wr) } }
+            RequestContext.with(wr) { ControllerRouter.inView(req, ctx.servletFilters, wr.response) { ctx.viewRenderer.render('/login/auth', m, wr) } }
             return wr.response
         }
         wr.response.contentType = 'text/html'

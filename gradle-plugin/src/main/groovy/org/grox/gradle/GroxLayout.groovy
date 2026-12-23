@@ -53,6 +53,7 @@ class GroxLayout {
         def index = project.tasks.register('groxPackageIndex', PackageIndexTask) { PackageIndexTask t ->
             t.description = 'Lista os pacotes dos fontes do layout (grails-app/) em META-INF/grox/packages'
             t.sources.from(SOURCE_DIRS.collect { String d -> tree(project, ext, d, '**/*.groovy', '**/*.java') })
+            t.i18n.from(tree(project, ext, 'i18n', '*.properties'))
             t.outputDir.set(indexOutput)
         }
         main.output.dir([builtBy: index], indexOutput)

@@ -125,7 +125,7 @@ class GroxRuntime implements AutoCloseable {
         modules.each { it.contributeBeans(beans) }
         beans.putAll(services.beans)
         modules.each { it.contributeApplicationBeans(beans) }
-        autowirer = new Autowirer(beans)
+        autowirer = new Autowirer(beans, config)
         services.targets.values().each { autowirer.autowire(it) }
         managedBeans.each { autowirer.autowire(it) }
         modules.each { it.beansReady(beans) }

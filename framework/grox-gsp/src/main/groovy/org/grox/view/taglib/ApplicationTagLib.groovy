@@ -124,7 +124,10 @@ class ApplicationTagLib implements TagLibApi {
         TimeZone tz = zone instanceof TimeZone ? (TimeZone) zone : (zone ? timeZone(zone.toString()) : null)
         if (date instanceof TemporalAccessor) {
             DateTimeFormatter f = DateTimeFormatter.ofPattern(format, locale)
-            out.write(Html.escape((tz ? f.withZone(tz.toZoneId()) : f).format((TemporalAccessor) date)))
+            // Instant não tem fuso: sem timeZone, o do sistema, como uma Date (ex.: lastModified() do S3)
+            if (tz) f = f.withZone(tz.toZoneId())
+            else if (date instanceof java.time.Instant) f = f.withZone(java.time.ZoneId.systemDefault())
+            out.write(Html.escape(f.format((TemporalAccessor) date)))
         } else {
             def f = new SimpleDateFormat(format, locale)
             if (tz) f.timeZone = tz

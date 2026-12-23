@@ -34,6 +34,23 @@ Fluxo:
 4. Na falha, redireciona para `defaultFailureUrl`, com a mensagem traduzida em `flash.message`.
 5. O logout é `POST /logoff` com `_csrf`.
 
+### Evento de login
+
+Depois do login pelo formulário, o Grox publica `InteractiveAuthenticationSuccessEvent` para os beans `ApplicationListener` desse tipo, como o Spring Security:
+
+```groovy
+class LoginListener implements ApplicationListener<InteractiveAuthenticationSuccessEvent> {
+    void onApplicationEvent(InteractiveAuthenticationSuccessEvent e) {
+        // e.authentication; o usuário já está no SecurityContextHolder
+        // SecurityRequestHolder.request é a requisição do login
+    }
+}
+```
+
+Uma falha no listener vai para o log e não impede o login. Sem o módulo Grails, o mesmo momento chega aos `SecurityListener` do core por `authenticated(session, auth, request)`.
+
+As estratégias de sessão do Spring (`ChangeSessionIdAuthenticationStrategy`, `RegisterSessionAuthenticationStrategy`, `CompositeSessionAuthenticationStrategy`) podem ser declaradas no `resources.groovy`, mas o Grox não as usa: o id da sessão é sempre trocado no login, e o limite de sessões vem de `maximumSessions`.
+
 ### A página de login
 
 Se existir `views/login/auth.gsp`, ela é usada; senão, uma página padrão do framework. O modelo tem:
@@ -322,7 +339,7 @@ Para apps que reescreveram o controller do spring-security-core, o Grox oferece:
 
 | Recurso | Grox |
 |---|---|
-| `authentication` sem login | `null` (no Spring, um `AnonymousAuthenticationToken`) |
+| `authentication` sem login | `null` (no Spring, um `AnonymousAuthenticationToken`; a classe existe para comparações com `instanceof`) |
 | Usuários no yml, `tenantPropertyName`, limite de tentativas | *(extensão Grox)* |
 | Remember-me, switch user, OAuth2/OIDC, LDAP pronto, Digest | ❌ (LDAP via `userDetailsService` próprio) |
 | Hierarquia de roles, grupos, ACL | ❌ |

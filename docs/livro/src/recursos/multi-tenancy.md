@@ -105,6 +105,8 @@ Tenants.withId(hibernateDatastore, t.id) { ... }  // forma do GORM com o datasto
 
 Dentro de `withoutId`, os inserts não recebem tenant: atribua a propriedade explicitamente. `eachTenant` não existe.
 
+A API interna do GORM que algumas apps usam também existe: `CurrentTenantHolder.withoutTenant([datastore,] { })`, `withTenant(id) { }` e `get()` (o tenant corrente ou `null`) equivalem a `Tenants.withoutId`, `Tenants.withId` e `Tenants.currentIdOrNull`.
+
 Numa action, a sessão aberta por `withId` para outro tenant fica aberta até o fim da requisição, como a sessão do open session in view do Grails: a view pode ler as associações lazy das entidades carregadas no bloco. Fora de uma requisição (BootStrap, jobs), ela fecha no fim do bloco.
 
 ## Anotações em services

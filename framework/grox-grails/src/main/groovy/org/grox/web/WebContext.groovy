@@ -36,6 +36,8 @@ class WebContext {
     List<Endpoint> endpoints = []
     AccessLog accessLog
     Map<String, ControllerArtefact> controllers = [:]
+    /** Filtros de servlet do resources.groovy ({@code FilterRegistrationBean}), em volta das actions. */
+    ServletFilters servletFilters = new ServletFilters([])
 
     /** O endpoint especial do caminho, ou null. */
     Endpoint endpointFor(String path) {

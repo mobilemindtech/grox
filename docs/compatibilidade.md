@@ -101,7 +101,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `constraints` (todas as nativas do Grails, `validator`, `unique` com escopo), `errors` | ✅ | `creditCard`, `scale`, `notEqual`, `shared`/`importFrom` ❌ |
 | `hasMany`, `belongsTo`, `mappedBy`, `transients`, `addTo`/`removeFrom`, cascata | ✅ | many-to-many ✅: dono é o lado de quem o outro faz `belongsTo`, tabela `dono_propriedade`, colunas `dono_id`/`alvo_id`. `hasOne` ✅ (ver a seção do app C); `embedded` e herança ✅ (abaixo); coleções de tipos básicos ❌ |
 | `static mapping` (table, version, sort, id generator, column/length/sqlType, autoTimestamp) | ✅ | Índices, cache, lazy/eager por propriedade ❌ |
-| `withTransaction`, `withNewTransaction`, `withSession`, `withNewSession` | ✅ | |
+| `withTransaction`, `withTransaction(Map)` (`propagationBehavior`, `readOnly`), `withNewTransaction`, `withSession`, `withNewSession` | ✅ | |
 | `session.createSQLQuery(sql)` (Hibernate 5) | ✅ | Sinônimo de `createNativeQuery`: `setParameter`, `list()`, `uniqueResult()`, `executeUpdate()`; `addScalar`/`setResultTransformer` ❌ |
 | Eventos `beforeInsert`/`beforeUpdate`/`beforeDelete`/`beforeValidate`, `afterInsert`/`afterUpdate`/`afterDelete`/`afterLoad`, `dateCreated`/`lastUpdated` | ✅ | `before*` e `Pre*` também no flush de alterações sem `save()`. `onLoad` ❌ |
 | Listeners `@Listener(Dominio)` com `PreInsertEvent`, `PreUpdateEvent`, `PreDeleteEvent` e `Post*` (em beans do `resources.groovy` e services); subclasses de `AbstractPersistenceEventListener` (bean `hibernateDatastore`) | ✅ | Disparados pelo `save()`/`delete()` do Grox; alterações só por flush automático não disparam `PreUpdate` |
@@ -223,7 +223,12 @@ Na web e nas views, estes itens entraram:
 | Descritores `*GrailsPlugin` (`doWithSpring`, `doWithApplicationContext`, `onShutdown`) e `Application.doWithSpring()` | ✅ | Metadados do plugin ignorados; `doWithWebDescriptor` ❌ |
 | DSL de beans: `{ bean -> bean.autowire = true }`, `ref()` a bean declarado depois | ✅ | Em propriedades; no construtor o bean precisa vir antes |
 | `@PostConstruct` em services e beans | ✅ | |
-| API de transação do Spring: `@Transactional(propagation)`, `PlatformTransactionManager`, `TransactionAspectSupport.currentTransactionStatus()` | ✅ | Uso programático só REQUIRED/SUPPORTS/MANDATORY; `isolation`/`timeout` sem efeito |
+| `@Value('${chave:padrão}')` em campos de services e beans | ✅ | Da configuração, convertido ao tipo do campo; SpEL (`#{...}`) ❌ |
+| Bean interno no DSL de beans (`prop = bean(Tipo) { ... }`) | ✅ | |
+| Filtros de servlet: `FilterRegistrationBean` (`filter`, `urlPatterns`, `order`, `enabled`), `OncePerRequestFilter` | ✅ | Em volta das actions e views; estáticos e continuações assíncronas não passam por eles |
+| API de transação do Spring: `@Transactional(propagation)`, `PlatformTransactionManager`, `TransactionAspectSupport.currentTransactionStatus()`, `TransactionSynchronizationManager.registerSynchronization` (`afterCommit` etc.) | ✅ | Uso programático só REQUIRED/SUPPORTS/MANDATORY; `isolation`/`timeout` sem efeito |
+| `@NotTransactional`, `TransactionSynchronizationManager.getResource(sessionFactory)` (`SessionHolder`), `ConnectionSource.DEFAULT`, `TransactionAwareDataSourceProxy`, `ConnectionHolder` | ✅ | |
+| `CurrentTenantHolder.withoutTenant`/`withTenant`/`get` (API interna do GORM) | ✅ | Equivalem a `Tenants.withoutId`/`withId`/`currentId` |
 | `PasswordEncoder` do Spring Security (`DelegatingPasswordEncoder`, `BCryptPasswordEncoder`, `MessageDigestPasswordEncoder`), `UserDetailsPasswordService` (upgrade do hash no login), `DaoAuthenticationProvider`/`ProviderManager` como configuração | ✅ | pbkdf2, scrypt, argon2 ❌ |
 | Modelo de mapeamento do GORM (`PersistentEntity`, `PersistentProperty`, `OneToMany`, `ManyToOne`, `ManyToMany`), `HibernateDatastore.mappingContext`, `GrailsHibernateUtil.unwrapIfProxy` | 🟡 | Somente leitura; one-to-one aparece como `ManyToOne` |
 | `PropertyEditorRegistrar`, `CustomDateEditor`, `StructuredDateEditor` | ✅ | Editor por tipo (o caminho da propriedade é ignorado) |
@@ -267,9 +272,12 @@ Na web e nas views, estes itens entraram:
 | Interceptor: `modelAndView` e `throwable` | ✅ | |
 | Tags `g:` chamadas como métodos nas actions (`formatDate(...)`) | ✅ | |
 | `g:formatDate` com `timeZone` e `locale` | ✅ | |
+| `g:formatDate` com `Instant`, `g:formActionSubmit`, `throwTagError` nas TagLibs (`GrailsTagException`) | ✅ | `Instant` sem `timeZone` usa o fuso do sistema |
+| Bundles de i18n de plugins com qualquer nome (`META-INF/grails/i18n.properties`) | ✅ | Os plugins Gradle `org.grox.lib`/`org.grox.app` geram o índice |
 | excel-export: `fillHeader`, `fillRow`, `add(lista, propriedades)` | ✅ | |
 | rendering: `rendering:inlinePng`, `inlineJpeg`, `inlineGif` | ✅ | Data URI no `<img>` |
 | `ApplicationListener<E>` em beans e `applicationContext.publishEvent(evento)` | ✅ | Síncrono, filtrado pelo tipo genérico; falha num listener vai para o log |
+| `InteractiveAuthenticationSuccessEvent` no login por formulário, `AnonymousAuthenticationToken`, estratégias de sessão do Spring (`ChangeSessionId...`, `RegisterSession...`, `Composite...`) | 🟡 | O evento é publicado; as estratégias são aceitas como configuração e não são usadas |
 | `RestTokenCreationEvent` (spring-security-rest) com `accessToken` (`accessToken`, `refreshToken`, `expiration`, `principal`) | ✅ | Publicado no `POST /api/login` (JWT e GORM), já com o usuário no contexto de segurança |
 | Métodos sem `@Transactional` em service com outros métodos transacionais | ✅ | Correção: rodavam no proxy, sem as dependências injetadas |
 | Bean `pluginManager` (`GrailsPluginManager.allPlugins`, `hasGrailsPlugin`), `PluginManagerAware` | ✅ | Os descritores `*GrailsPlugin` das bibliotecas |

@@ -65,7 +65,7 @@ def nome = { attrs -> out << '<b>' << attrs.valor.encodeAsHTML() << '</b>' }
 
 ## API disponível
 
-Dentro da TagLib: `out`, `params`, `request`, `session`, `flash`, `pageScope`, `controllerName`, `actionName`, `grailsApplication`, `grailsAttributes`, `log`, `g.<tag>(...)` e `<tag>(...)` direto para tags `g:`. Services são injetados por nome. TagLibs são singletons: não guarde estado em campos.
+Dentro da TagLib: `out`, `params`, `request`, `session`, `flash`, `pageScope`, `controllerName`, `actionName`, `grailsApplication`, `grailsAttributes`, `log`, `g.<tag>(...)` e `<tag>(...)` direto para tags `g:`. Services são injetados por nome. TagLibs são singletons: não guarde estado em campos. `throwTagError('mensagem')` interrompe a tag com `org.grails.taglib.GrailsTagException`, como no Grails.
 
 ## Namespaces como propriedades
 

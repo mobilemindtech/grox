@@ -54,6 +54,9 @@ trait TagLibApi {
 
     Logger getLog() { Logs.of(this.getClass()) }
 
+    /** Interrompe a tag com um erro, como o {@code throwTagError} das TagLibs do Grails. */
+    void throwTagError(String message) { throw new org.grails.taglib.GrailsTagException(message) }
+
     /** Namespace de outra TagLib como propriedade ({@code auth.isAdmin()}), como no Grails. */
     Object propertyMissing(String name) {
         TagLibRegistry tags = GspRenderContext.CURRENT.bound ? GspRenderContext.current().tags : null

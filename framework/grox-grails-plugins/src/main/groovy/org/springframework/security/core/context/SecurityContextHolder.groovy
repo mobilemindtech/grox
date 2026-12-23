@@ -22,7 +22,7 @@ class SecurityContextHolder {
 
     static class GroxSecurityContext implements SecurityContext {
         @Override
-        Object getAuthentication() { org.grox.security.SecurityContextHolder.authentication }
+        org.springframework.security.core.Authentication getAuthentication() { org.grox.security.SecurityContextHolder.authentication }
 
         @Override
         void setAuthentication(Object authentication) {

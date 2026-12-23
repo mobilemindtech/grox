@@ -32,4 +32,24 @@ class MessageSourceTest {
         assert ((Map) ms.@bundles).size() <= 10
         assert ((Map) ms.@available).size() <= MessageSource.MAX_MISSING_SUFFIXES + 10
     }
+
+    @Test
+    void 'bundles com outro nome listados em META-INF grails i18n properties, depois do da aplicacao'() {
+        File dir = File.createTempDir('grox-i18n')
+        try {
+            new File(dir, 'META-INF/grails').mkdirs()
+            new File(dir, 'META-INF/grails/i18n.properties').setText('format.version=1\nbasenames=minha-lib\n', 'UTF-8')
+            new File(dir, 'minha-lib.properties').setText('lib.so=base\nlib.base=base\ndefault.blank.message=da lib\n', 'UTF-8')
+            new File(dir, 'minha-lib_pt_BR.properties').setText('lib.so=pt_BR\n', 'UTF-8')
+            def loader = new URLClassLoader([dir.toURI().toURL()] as URL[], MessageSourceTest.classLoader)
+            def ms = new MessageSource(loader, 'messages', Locale.forLanguageTag('pt-BR'))
+            assert ms.basenames == ['messages', 'minha-lib', MessageSource.FRAMEWORK_BASENAME]
+            assert ms.getMessage('lib.so', [], null, Locale.forLanguageTag('pt-BR')) == 'pt_BR'
+            assert ms.getMessage('lib.base', [], null, Locale.ENGLISH) == 'base'
+            // a biblioteca vem antes das mensagens padrão do framework
+            assert ms.getMessage('default.blank.message', [], null, Locale.ENGLISH) == 'da lib'
+        } finally {
+            dir.deleteDir()
+        }
+    }
 }

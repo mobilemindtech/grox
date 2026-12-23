@@ -98,7 +98,7 @@ class ControllerRouter implements Router, AutoCloseable {
             def wr = new WebRequest(req, ctx, null, null, params)
             wr.response.status = status
             RequestContext.with(wr) {
-                inView(req) { ctx.viewRenderer.render(view, [:], wr) }
+                inView(req, ctx.servletFilters, wr.response) { ctx.viewRenderer.render(view, [:], wr) }
             }
             wr.finish()
             wr.response
@@ -107,8 +107,16 @@ class ControllerRouter implements Router, AutoCloseable {
 
     /** Autenticação da requisição e sessão de dados (open session in view) para renderizar fora de uma action. */
     static Object inView(GroxRequest req, Closure body) {
+        inView(req, null, null, body)
+    }
+
+    /** Também dentro dos filtros de servlet da app, como a action. */
+    static Object inView(GroxRequest req, ServletFilters filters, org.grox.http.GroxResponse response, Closure body) {
         Authentication auth = (Authentication) req.getAttribute(SecurityContextHolder.REQUEST_ATTR)
-        SecurityContextHolder.with(auth) { Persistence.withRequestSession(body) }
+        SecurityContextHolder.with(auth) {
+            filters == null || filters.empty ? Persistence.withRequestSession(body)
+                    : filters.around(req, response, { Persistence.withRequestSession(body) })
+        }
     }
 
     @Override

@@ -44,6 +44,10 @@ grox {
         file('grox/src/main/groovy/demo/Util.groovy', "package demo\nclass Util { static String origem() { 'projeto' } }")
         file('grox/grails-app/conf/application-grox.yml', 'app.grox: true')
         file('grox/grails-app/views/livro/index.gsp', 'projeto')
+        // bundles de i18n com outro nome (como os de um plugin do Grails): entram no índice META-INF/grails/i18n.properties
+        file('app/grails-app/i18n/minha-lib.properties', 'x=1')
+        file('app/grails-app/i18n/minha-lib_pt_BR.properties', 'x=um')
+        file('grox/grails-app/i18n/messages.properties', 'y=2')
         file('grox/patches/BService.patch', '''--- a/grails-app/services/demo/BService.groovy
 +++ b/grails-app/services/demo/BService.groovy
 @@ -1,4 +1,4 @@
@@ -69,6 +73,7 @@ grox {
         assert new File(resources, 'views/livro/index.gsp').text == 'projeto'
         assert new File(resources, 'views/livro/show.gsp').text == 'show'
         assert new File(dir, 'grox/build/grox-index/META-INF/grox/packages').text.contains('demo')
+        assert new File(dir, 'grox/build/grox-index/META-INF/grails/i18n.properties').text.contains('basenames=messages,minha-lib\n')
         assert new File(dir, 'app/grails-app/services/demo/BService.groovy').text.contains("'original'")
     }
 

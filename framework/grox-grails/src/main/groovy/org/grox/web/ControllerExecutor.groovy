@@ -40,7 +40,9 @@ class ControllerExecutor {
         Authentication auth = (Authentication) inv.request().getAttribute(SecurityContextHolder.REQUEST_ATTR)
         Object pending = withAppClassLoader {
             RequestContext.with(wr) {
-                SecurityContextHolder.with(auth) { Persistence.withRequestSession { runAction(controller, wr) } }
+                SecurityContextHolder.with(auth) {
+                    ctx.servletFilters.around(wr.request, wr.response) { Persistence.withRequestSession { runAction(controller, wr) } }
+                }
             }
         }
         if (pending instanceof List) {

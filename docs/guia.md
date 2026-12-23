@@ -221,7 +221,7 @@ class Usuario {
 | `findBy*`, `findAllBy*`, `countBy*`, `listOrderBy*` | `validate()`, `hasErrors()`, `errors`, `clearErrors()` |
 | `findWhere([..])`, `findAllWhere([..], [max:..])` | `addTo<Colecao>(obj ou Map)`, `removeFrom<Colecao>(obj)` |
 | `find(hql, params)`, `findAll(hql, params, [max:..])`, `executeQuery`, `executeUpdate` (opções no mapa: `max`, `offset`, `lock`, `readOnly`, `cache`, `fetchSize`, `timeout`, `flushMode`) | `refresh()`, `discard()`, `attached`, `ident()` |
-| `withTransaction { status -> }`, `withNewTransaction`, `withSession { session -> }`, `withNewSession` | `properties = params` |
+| `withTransaction { status -> }`, `withTransaction(propagationBehavior: ..., readOnly: true) { }` (mesmas regras do `@Transactional`), `withNewTransaction`, `withSession { session -> }`, `withNewSession` | `properties = params` |
 
 Operadores dos dynamic finders: `Equal` (padrão), `NotEqual`, `LessThan`, `LessThanEquals`, `GreaterThan`, `GreaterThanEquals`, `Like`, `Ilike`, `NotLike`, `InList`, `NotInList`, `Between` (2 argumentos), `InRange` (Range), `IsNull`, `IsNotNull`, `IsEmpty`, `IsNotEmpty`.
 - Combine os termos com `And` **ou** `Or` (não os dois).
@@ -621,6 +621,12 @@ class UserRole { User user; Role role }
 
 A junção (`authorityJoinClassName`) é descoberta pelas propriedades do tipo `User` e `Role`. Sem junção, é usada a propriedade `authorities` do usuário.
 
+### Evento de login (`InteractiveAuthenticationSuccessEvent`)
+
+Depois de um login pelo formulário, o Grox publica `InteractiveAuthenticationSuccessEvent` (`event.authentication`) para os beans `ApplicationListener` desse tipo, com o usuário já no `SecurityContextHolder`; `SecurityRequestHolder.request` é a requisição do login. Uma falha no listener vai para o log e não impede o login. Os listeners do core recebem o mesmo momento por `SecurityListener.authenticated(session, auth, request)`.
+
+`AnonymousAuthenticationToken` existe para comparações (`auth instanceof AnonymousAuthenticationToken`); as estratégias de sessão do Spring (`ChangeSessionIdAuthenticationStrategy`, `RegisterSessionAuthenticationStrategy`, `CompositeSessionAuthenticationStrategy`) podem ser declaradas no `resources.groovy`, mas o Grox não as usa: a sessão é trocada no login e a concorrência vem de `grails.plugin.springsecurity.maximumSessions`.
+
 ### Evento de criação de token (spring-security-rest)
 
 ```groovy
@@ -694,6 +700,7 @@ API:
 | `Tenants.withId('acme') { ... }`, `Tarefa.withTenant('acme') { }` | Executa com outro tenant (abre uma nova sessão se necessário). Numa requisição, essa sessão fica aberta até o fim dela, como no open session in view do Grails: a view lê as associações lazy das entidades carregadas no bloco |
 | `Tenants.withCurrent { }` | Executa com o tenant resolvido |
 | `Tenants.withoutId { }` | Sem filtro: vê todos os tenants. Para gravar, atribua o `tenantId` explicitamente |
+| `CurrentTenantHolder.withoutTenant([datastore,] { })`, `withTenant(id) { }`, `get()` | API interna do GORM usada por algumas apps: equivale a `Tenants.withoutId`, `Tenants.withId` e ao tenant corrente (ou `null`) |
 | `Tenants.withId(hibernateDatastore, id) { }` (e `currentId`, `withCurrent`, `withoutId`) | As formas do GORM com o datastore (instância ou classe) no primeiro argumento: o Grox tem um datastore só e o ignora |
 | `@WithoutTenant`, `@Tenant({ 'acme' })`, `@CurrentTenant` | Em services (classe ou método), combináveis com `@Transactional`. **Opcionais**: veja abaixo |
 
@@ -894,6 +901,27 @@ beans = {
 - `ref('outro')` numa propriedade pode apontar para um bean declarado depois; a referência é resolvida no fim do bloco. No construtor, o bean referenciado precisa vir antes.
 - Os beans também podem vir do `doWithSpring()` da classe `Application` (que estende `GrailsAutoConfiguration`) e dos descritores de plugin (`class XGrailsPlugin extends grails.plugins.Plugin`) das bibliotecas `org.grox.lib`. A ordem é: plugins, `Application.doWithSpring()` e por fim o `resources.groovy`. O Grox também chama `doWithDynamicMethods()`, `doWithApplicationContext()` (com o contexto pronto) e `onShutdown(event)` dos plugins.
 - Métodos `@PostConstruct` (`jakarta.annotation`) de services e beans rodam depois que todos estão injetados.
+- Dentro do bloco de um bean, `bean(Tipo) { prop = valor }` cria um bean interno (sem nome) para uma propriedade, como no DSL do Spring.
+
+### Filtros de servlet (`FilterRegistrationBean`)
+
+Beans `org.springframework.boot.web.servlet.FilterRegistrationBean` registram filtros de servlet em volta das actions, como no Spring Boot:
+
+```groovy
+beans = {
+    meuFiltro(FilterRegistrationBean) {
+        filter = bean(MeuFiltro)       // jakarta.servlet.Filter ou OncePerRequestFilter
+        urlPatterns = ['/api/*']       // vazio: todas as URLs
+        order = Ordered.HIGHEST_PRECEDENCE + 10
+    }
+}
+```
+
+- Os filtros rodam na ordem de `order` (padrão `LOWEST_PRECEDENCE`), dentro do contexto da requisição e da segurança, e em volta da sessão de dados da action. Os registros com `enabled = false` são ignorados.
+- `urlPatterns` aceita `/*`, `/prefixo/*`, `*.ext` e o caminho exato. O filtro recebe injeção por nome, como os outros beans.
+- Um filtro que não chama `chain.doFilter` interrompe a requisição; a resposta é a que ele escreveu.
+- `OncePerRequestFilter` (`doFilterInternal`, `shouldNotFilter`) roda uma vez por requisição.
+- Valem para actions de controllers e views; estáticos, assets e a continuação de actions assíncronas não passam por eles.
 
 Os beans recebem injeção por nome, como os services, e ficam disponíveis para injeção e em `Holders.applicationContext.getBean(...)`. O framework também oferece estes beans:
 
@@ -1043,6 +1071,7 @@ Cada código vale uma vez (por usuário), o relógio do celular pode estar até 
   - Domain classes **não** recebem, como no Grails 3.3+.
 - **Proxies:** um service com `static actor = true`, `@Transactional` ou anotações de tenant é injetado como **proxy-subclasse**. A injeção tipada funciona, e chamadas internas (`this.x()`) não passam pelo proxy.
 - **Circularidade:** dependências circulares funcionam, porque todos os services são criados antes da injeção.
+- **`@Value`:** campos com `@org.springframework.beans.factory.annotation.Value('${chave:padrão}')` recebem o valor da configuração (propriedade de sistema primeiro), convertido para o tipo do campo. O placeholder pode estar no meio do texto (`'http://${app.host}/api'`). Uma chave ausente e sem padrão falha a subida com o nome da classe e do campo; expressões SpEL (`#{...}`) não são aceitas.
 - **Limites:** não há injeção por construtor, qualifiers nem escopos (tudo é singleton, exceto controllers no modo `request`). Para inicialização, use `@PostConstruct` (ver [Beans](#beans-resourcesgroovy)) ou o `BootStrap`.
 
 ## Services
@@ -1060,6 +1089,9 @@ class ContadorService {
 - Com `@grails.gorm.transactions.Transactional` (ou `@ReadOnly`) na classe ou em métodos, cada chamada externa roda em transação. Chamadas internas (`this.x()`) não passam pelo proxy.
 - O `@org.springframework.transaction.annotation.Transactional` também vale. Nos dois, `propagation = Propagation.REQUIRES_NEW` roda em sessão e transação novas (`withNewTransaction`). SUPPORTS, NOT_SUPPORTED e NEVER não abrem transação, e MANDATORY exige uma em andamento. `isolation` e `timeout` são aceitos, sem efeito.
 - `TransactionAspectSupport.currentTransactionStatus()` devolve o status da transação corrente (`NoTransactionException` sem transação).
+- `@grails.gorm.transactions.NotTransactional` num método de um service `@Transactional` o deixa fora da transação, como no GORM.
+- `TransactionSynchronizationManager.getResource(sessionFactory)` (ou `hibernateDatastore`) devolve um `SessionHolder` com a sessão corrente (`holder.session`); `TransactionAwareDataSourceProxy`, `ConnectionHolder` e `ConnectionSource.DEFAULT` existem para o código que só os referencia.
+- `TransactionSynchronizationManager.isSynchronizationActive()`/`isActualTransactionActive()` dizem se há transação na sessão corrente, e `registerSynchronization(new TransactionSynchronization() { void afterCommit() { } })` registra callbacks do fim dela (`beforeCommit`, `beforeCompletion`, `afterCommit`, `afterCompletion(status)`), sobre a sincronização da transação do Hibernate; sem transação, `IllegalStateException`, como no Spring. No `afterCommit` a transação original já terminou: para gravar, abra uma nova (`withTransaction(propagationBehavior: PROPAGATION_REQUIRES_NEW)` ou `withNewTransaction`).
 - **Evite ciclos** entre services-ator: A → B → A trava.
 
 ## UrlMappings
@@ -1147,11 +1179,11 @@ Variáveis implícitas: `params`, `request`, `response`, `session`, `flash`, `co
 |---|---|
 | Controle | `if` / `elseif` / `else` (test), `unless`, `while`, `each` (in, var, status), `set` (var, value ou corpo; grava no pageScope) |
 | Links | `link`, `createLink` (controller, action, id, params, uri, url, absolute, fragment; os demais atributos vão para o `<a>`), `resource` (dir, file → `/static/...`) |
-| Formulários | `form` (action/controller/url, method; PUT/PATCH/DELETE usam `_method`), `uploadForm` (multipart), `textField`, `passwordField`, `hiddenField`, `emailField`, `numberField`, `dateField`, `field` (type), `textArea`, `checkBox` (gera `_nome` para o desmarcado virar `false` no binding), `radio`, `select` (from, optionKey, optionValue, value, noSelection), `submitButton` |
+| Formulários | `form` (action/controller/url, method; PUT/PATCH/DELETE usam `_method`), `uploadForm` (multipart), `textField`, `passwordField`, `hiddenField`, `emailField`, `numberField`, `dateField`, `field` (type), `textArea`, `checkBox` (gera `_nome` para o desmarcado virar `false` no binding), `radio`, `select` (from, optionKey, optionValue, value, noSelection), `submitButton`, `actionSubmit` (action, value), `formActionSubmit` (action/controller/id/params/url: `<input type="submit" formaction="...">`) |
 | Templates | `render` (template, model, bean, collection, var) |
 | Listas | `paginate` (total, max, offset, maxsteps, params, prev/next, omitPrev/Next/First/Last; classes `prevLink`, `step`, `currentStep`, `nextLink`), `sortableColumn` (property, title/titleKey, defaultOrder, params; `<th class="sortable sorted asc">`) |
 | Layouts | `layoutTitle` (default), `layoutHead`, `layoutBody`, `pageProperty` (name: `page.x`, `meta.x`, `body.onload`), `ifPageProperty`, `applyLayout` (name, template) |
-| i18n e formatação | `message` (code, args, default), `formatDate` (date, format; Date ou java.time), `formatNumber` (number, type: currency/percent/number, format, currencyCode, min/maxFractionDigits), `join` (in, delimiter) |
+| i18n e formatação | `message` (code, args, default), `formatDate` (date, format, timeZone; Date ou java.time, com `Instant` no fuso do sistema se não houver `timeZone`), `formatNumber` (number, type: currency/percent/number, format, currencyCode, min/maxFractionDigits), `join` (in, delimiter) |
 
 Codecs disponíveis em qualquer objeto: `encodeAsHTML()`, `encodeAsURL()`, `encodeAsJSON()`, `encodeAsJavaScript()`, `encodeAsRaw()`, e os de digest e codificação: `encodeAsMD5()`, `encodeAsSHA1()`, `encodeAsSHA256()` (hex; `...Bytes()` devolve `byte[]`), `encodeAsBase64()`, `encodeAsHex()`. Texto é lido em UTF-8.
 
@@ -1215,7 +1247,7 @@ def total(Map attrs) { attrs.itens.sum() }
 - Não viram tag os métodos estáticos e privados, os de outra assinatura (auxiliares), os getters e setters gerados e os do trait da TagLib.
 - Uma subclasse pode sobrescrever o método de tag da superclasse.
 
-Dentro da TagLib estão disponíveis `out`, `params`, `request`, `session`, `flash`, `pageScope`, `controllerName`, `g.<tag>(...)` e `<tag>(...)` direto para tags `g:`.
+Dentro da TagLib estão disponíveis `out`, `params`, `request`, `session`, `flash`, `pageScope`, `controllerName`, `g.<tag>(...)` e `<tag>(...)` direto para tags `g:`. `throwTagError('mensagem')` interrompe a tag com `org.grails.taglib.GrailsTagException`, como no Grails.
 
 Qualquer namespace também é uma propriedade, nas TagLibs e nos controllers, como no Grails: `fmt.idade(valor: 30)` devolve o HTML da tag (ou o objeto, com `returnObjectForTags`).
 
@@ -1237,6 +1269,8 @@ O locale vem, nesta ordem:
 A busca de uma mensagem tenta `messages_<idioma>_<PAIS>`, depois `messages_<idioma>`, depois o locale padrão e por fim `messages`. Se nada for encontrado, vale `default` ou o próprio código.
 
 Arquivos com o mesmo nome em vários jars (a app e bibliotecas `org.grox.lib`) são mesclados; o primeiro do classpath, a aplicação, prevalece.
+
+Bundles com outro nome (`grails-app/i18n/minha-lib.properties` numa biblioteca) também são carregados, como no Grails, que lê todos os bundles dos plugins. Cada jar lista os seus em `META-INF/grails/i18n.properties` (`basenames=minha-lib`): os plugins Gradle `org.grox.lib` e `org.grox.app` geram esse índice a partir de `i18n/` (e das raízes de `grox { source }`), e os jars de plugins do Grails 8 já o trazem. A ordem da busca é o bundle `messages` da aplicação, os das bibliotecas (na ordem do classpath) e por último as mensagens padrão do Grox.
 
 ## Recarga de classes em desenvolvimento
 

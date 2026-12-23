@@ -137,6 +137,9 @@ class GroxSources {
         ['conf', 'i18n'].each { String d ->
             main.resources.source(sds(project, "${name}-${d}", new File(root, "${appDir}/${d}"), filter("${appDir}/${d}/")))
         }
+        index.configure { PackageIndexTask t ->
+            t.i18n.from(tree(project, new File(root, "${appDir}/i18n"), filter("${appDir}/i18n/")).matching { it.include('*.properties') })
+        }
         if (withSrcMain) {
             main.groovy.source(sds(project, "${name}-groovy", new File(root, 'src/main/groovy'), filter('src/main/groovy/')))
             main.java.source(sds(project, "${name}-java", new File(root, 'src/main/java'), filter('src/main/java/')))

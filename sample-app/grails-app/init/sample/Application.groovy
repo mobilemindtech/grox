@@ -2,6 +2,8 @@ package sample
 
 import grails.boot.config.GrailsAutoConfiguration
 import org.grox.GroxApp
+import org.springframework.boot.web.servlet.FilterRegistrationBean
+import org.springframework.core.Ordered
 
 class Application extends GrailsAutoConfiguration {
     static void main(String[] args) {
@@ -21,5 +23,16 @@ class Application extends GrailsAutoConfiguration {
         }
         terceira(Etiqueta, segunda.texto + 'c')   // nome de bean já definido, sem ref(), como no DSL do Spring
         ultimoToken(UltimoTokenListener)          // ApplicationListener<RestTokenCreationEvent>
+        ultimoLogin(UltimoLoginListener)          // ApplicationListener<InteractiveAuthenticationSuccessEvent>
+        // filtros de servlet em /tarefa/*: rodam na ordem de order, com o filtro como bean interno
+        filtroB(FilterRegistrationBean) {
+            filter = bean(CabecalhoFilter) { nome = 'b' }
+            urlPatterns = ['/tarefa/*']
+        }
+        filtroA(FilterRegistrationBean) {
+            filter = bean(CabecalhoFilter) { nome = 'a' }
+            urlPatterns = ['/tarefa/*']
+            order = Ordered.HIGHEST_PRECEDENCE
+        }
     } }
 }

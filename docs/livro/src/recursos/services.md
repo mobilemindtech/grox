@@ -24,6 +24,7 @@ class LivroService {
 - **Quem recebe:** qualquer propriedade Groovy (com setter) de nome igual a um bean e tipo compatível (`def` ou o tipo do bean). Recebem controllers (cada instância), services, TagLibs, interceptors, BootStrap, jobs, command objects, beans do `resources.groovy` e o `tenantResolverClass`.
 - **Domain classes não recebem**, como no Grails 3.3+.
 - **Circularidade:** dependências circulares funcionam, porque todos os services são criados antes da injeção.
+- **`@Value`:** um campo com `@Value('${chave:padrão}')` (`org.springframework.beans.factory.annotation`) recebe o valor da configuração, convertido para o tipo do campo; a propriedade de sistema de mesmo nome tem prioridade. O placeholder pode estar no meio do texto. Uma chave ausente e sem padrão falha a subida; SpEL (`#{...}`) não é aceito.
 - `@Autowired` e `@Lazy` do Spring compilam; a injeção continua sendo por nome.
 - Também por nome: `Holders.applicationContext.getBean('livroService')`, `applicationContext.getBean(LivroService)`.
 
@@ -68,7 +69,8 @@ class PedidoService {
 - `@org.springframework.transaction.annotation.Transactional` também vale.
 - `propagation = Propagation.REQUIRES_NEW` roda em sessão e transação novas (`withNewTransaction`). `SUPPORTS`, `NOT_SUPPORTED` e `NEVER` não abrem transação; `MANDATORY` exige uma em andamento.
 - `isolation`, `timeout`, `rollbackFor`, `noRollbackFor` são aceitos, mas ainda **sem efeito**.
-- `@ReadOnly` não muda o comportamento da sessão.
+- `@ReadOnly` (ou `readOnly = true`) abre a transação com a sessão em `FlushMode.MANUAL` e as entidades somente leitura, como o `HibernateTransactionManager`: alterações nelas não vão ao banco. Participando de uma transação já aberta, vale o modo dela.
+- `@NotTransactional` num método de um service `@Transactional` o deixa fora da transação.
 - `TransactionAspectSupport.currentTransactionStatus()` devolve o status da transação corrente (`NoTransactionException` sem transação), por exemplo para `setRollbackOnly()`.
 - `static transactional = true` (Grails 2) não é lido.
 

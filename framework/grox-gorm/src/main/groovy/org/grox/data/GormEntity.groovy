@@ -73,6 +73,13 @@ trait GormEntity<D> implements ValidationSupport {
 
     static Object withTransaction(Closure body) { Persistence.withTransaction(body) }
 
+    /** {@code withTransaction(propagationBehavior: ..., readOnly: ...) { }} do GORM: ver {@link Persistence#withTransaction(Map, Closure)}. */
+    static Object withTransaction(Map definition, Closure body) { Persistence.withTransaction(definition, body) }
+
+    static Object withTransaction(org.springframework.transaction.TransactionDefinition definition, Closure body) {
+        Persistence.withTransaction([propagationBehavior: definition.propagationBehavior], body)
+    }
+
     static Object withNewTransaction(Closure body) { Persistence.withNewTransaction(body) }
 
     static Object withSession(Closure body) { Persistence.withSession(body) }

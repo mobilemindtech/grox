@@ -14,6 +14,12 @@ interface SecurityListener {
     /** Login por formulário aceito, antes de gravar a autenticação na sessão. */
     default void loginSucceeded(GroxSession session) {}
 
+    /**
+     * Login por formulário gravado na sessão; roda com o usuário autenticado ({@link SecurityContextHolder}).
+     * Uma exceção aqui vai para o log e não desfaz o login.
+     */
+    default void authenticated(GroxSession session, Authentication auth, org.grox.http.GroxRequest request) {}
+
     /** Token REST emitido; roda com o usuário já autenticado ({@link SecurityContextHolder}). */
     default void tokenIssued(GroxUser user, String accessToken, String refreshToken, Integer expiration) {}
 }

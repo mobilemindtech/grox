@@ -109,6 +109,38 @@ try {
 
 Opera sobre a sessão corrente. No uso programático, só `REQUIRED`, `SUPPORTS` e `MANDATORY`. O bean `sessionFactory` também existe: `sessionFactory.currentSession` é a sessão corrente.
 
+`withTransaction` também aceita as propriedades da transação do GORM, com as mesmas regras do `@Transactional`:
+
+```groovy
+Livro.withTransaction(propagationBehavior: TransactionDefinition.PROPAGATION_REQUIRES_NEW) { ... }
+Livro.withTransaction(readOnly: true) { ... }
+```
+
+## Depois do commit: `TransactionSynchronizationManager`
+
+Para rodar algo só depois que a transação corrente fizer commit, como no Spring:
+
+```groovy
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
+
+if (TransactionSynchronizationManager.isSynchronizationActive()) {
+    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        void afterCommit() {
+            Livro.withTransaction(propagationBehavior: TransactionDefinition.PROPAGATION_REQUIRES_NEW) {
+                Tenants.withId(tenantId) { Livro.get(id)?.delete(flush: true) }
+            }
+        }
+    })
+}
+```
+
+- Os callbacks são `beforeCommit`, `beforeCompletion`, `afterCommit` e `afterCompletion(status)`, com `STATUS_COMMITTED` ou `STATUS_ROLLED_BACK`. No rollback, só o `afterCompletion` é chamado.
+- No `afterCommit` a transação original já terminou: para gravar, abra uma nova.
+- Sem transação em andamento, `registerSynchronization` lança `IllegalStateException`, como no Spring; confira antes com `isSynchronizationActive()`.
+- Um uso comum: excluir outra entidade a partir de um evento `beforeDelete`/`afterDelete`. Dentro do evento, o `delete()` entraria na fila de exclusões que o flush está percorrendo.
+
 ## Eventos da domain class
 
 ```groovy

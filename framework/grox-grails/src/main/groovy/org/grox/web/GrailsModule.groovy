@@ -156,6 +156,9 @@ class GrailsModule extends GroxModule implements org.grox.view.GspContributor {
             if (!(i instanceof InterceptorApi)) throw new IllegalStateException("${c.name} deve estar em grails-app/controllers para virar interceptor")
             (InterceptorApi) i
         })
+        webContext.servletFilters = new ServletFilters(runtime.autowirer.beans.values())
+        // os filtros (beans internos do resources.groovy) recebem as dependências por nome, como os demais beans
+        webContext.servletFilters.registrations.each { runtime.autowirer.autowire(it.filter) }
         runtime.phase('controllers') { createControllers() }
         router = new ControllerRouter(webContext)
         pipeline.addRouter(router)

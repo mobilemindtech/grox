@@ -91,6 +91,27 @@ class CandidateCompatTest {
         }
     }
 
+    /** Service @Transactional do GORM com um método @NotTransactional e campos @Value do Spring. */
+    @grails.gorm.transactions.Transactional
+    static class PeriodoService {
+        @org.springframework.beans.factory.annotation.Value('${app.cache.prefix:app8:}')
+        String prefixo = 'antes'
+
+        @org.springframework.beans.factory.annotation.Value('${app.tentativas}')
+        int tentativas
+
+        @org.springframework.beans.factory.annotation.Value('${app.ativo:false}')
+        boolean ativo
+
+        @org.springframework.beans.factory.annotation.Value('url=${app.host:localhost}:${app.porta:80}')
+        String url
+
+        boolean emTransacao() { org.springframework.transaction.support.TransactionSynchronizationManager.actualTransactionActive }
+
+        @grails.gorm.transactions.NotTransactional
+        boolean semTransacao() { org.springframework.transaction.support.TransactionSynchronizationManager.actualTransactionActive }
+    }
+
     static Datastore datastore
     static NomeListener listener
 
@@ -259,5 +280,31 @@ class CandidateCompatTest {
     @Test
     void 'SessionTenantResolver sem requisicao'() {
         assertThrows(TenantNotFoundException) { new SessionTenantResolver().resolveTenantIdentifier() }
+    }
+
+    @Test
+    void 'NotTransactional, Value, getResource(sessionFactory) e ConnectionSource como no GORM 8'() {
+        def target = new PeriodoService()
+        new org.grox.core.Autowirer([:], new Config([app: [tentativas: '3', host: 'h']])).autowire(target)
+        assert target.prefixo == 'app8:' && target.tentativas == 3 && !target.ativo && target.url == 'url=h:80'
+        def semChave = assertThrows(IllegalStateException) { new org.grox.core.Autowirer([:], new Config([:])).autowire(new PeriodoService()) }
+        assert semChave.message.contains("'app.tentativas'")
+
+        Set<String> transacionais = org.grox.data.GormServiceInterceptor.transactionalMethods(PeriodoService, ServiceProxies.proxiedMethods(PeriodoService)).keySet()
+        assert 'emTransacao' in transacionais && !('semTransacao' in transacionais)
+        def proxy = (PeriodoService) ServiceProxies.create(PeriodoService, target, false, org.grox.service.ServiceRegistry.interceptors(PeriodoService, target), [])
+        assert proxy.emTransacao() && !proxy.semTransacao()
+
+        def sessionFactory = new org.grox.data.SessionFactoryBean(datastore)
+        assert org.springframework.transaction.support.TransactionSynchronizationManager.getResource(sessionFactory) == null
+        Turma.withTransaction {
+            def holder = org.springframework.transaction.support.TransactionSynchronizationManager.getResource(sessionFactory)
+            assert holder instanceof org.grails.orm.hibernate.support.hibernate7.SessionHolder
+            assert holder.session.is(org.grox.data.Persistence.currentSession())
+            assert org.springframework.transaction.support.TransactionSynchronizationManager.getResource('outra chave') == null
+            // nada fica preso na thread: o mapa de recursos do Spring é sempre vazio
+            assert org.springframework.transaction.support.TransactionSynchronizationManager.resourceMap.isEmpty()
+        }
+        assert org.grails.datastore.mapping.core.connections.ConnectionSource.DEFAULT == 'DEFAULT'
     }
 }

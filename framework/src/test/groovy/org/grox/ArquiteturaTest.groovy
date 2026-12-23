@@ -58,6 +58,7 @@ class ArquiteturaTest {
             // contratos do Spring sem lógica (ApplicationEvent, ApplicationListener, MessageSource) que o core
             // implementa e entrega; os subpacotes continuam com o Grails
             'org.springframework.context'      : 'core',
+            'org.springframework.beans.factory': 'core',
             'org.springframework.context.annotation': 'grails',
             'org.springframework.context.i18n' : 'grails',
             // API de tarefas assíncronas do Grails (Promise, Promises), implementada pelo core
@@ -71,11 +72,13 @@ class ArquiteturaTest {
             'org.grails.datastore.mapping.multitenancy.web': 'grails',
             'org.grails.orm'                   : 'gorm',
             'org.springframework.transaction'  : 'gorm',
+            'org.springframework.jdbc'         : 'gorm',
             'org.springframework.dao'          : 'gorm',
             'org.springframework.validation'   : 'gorm',
             // anotação @Listener dos eventos do GORM
             'grails.events.annotation.gorm'    : 'gorm',
             'org.grox.view'                     : 'gsp',
+            'org.grails.taglib'                : 'gsp',
             'org.grox.assets'                   : 'assets',
             'org.grox.security'                 : 'security',
             // contratos mínimos do spring-security que a autenticação do Grox implementa (Authentication,

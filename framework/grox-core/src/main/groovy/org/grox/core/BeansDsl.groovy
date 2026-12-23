@@ -149,6 +149,18 @@ class BeansDsl {
 
         Object ref(String name) { dsl.ref(name) }
 
+        /** Bean interno ({@code filter = bean(MeuFiltro) { dep = ref('x') }}): criado e configurado, sem nome. */
+        Object bean(Class type, Closure config = null) {
+            Object inner = type.getDeclaredConstructor().newInstance()
+            if (config) {
+                Closure c = (Closure) config.clone()
+                c.resolveStrategy = Closure.DELEGATE_FIRST
+                c.delegate = new BeanConfigurer(inner, dsl)
+                c.call()
+            }
+            inner
+        }
+
         void propertyMissing(String name, Object value) {
             if (hasLazy(value)) dsl.pending << [bean, name, value] else bean[name] = value
         }

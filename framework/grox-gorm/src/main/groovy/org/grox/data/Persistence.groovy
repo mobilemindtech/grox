@@ -212,6 +212,58 @@ class Persistence {
         }
     }
 
+    /**
+     * {@code withTransaction(propagationBehavior: ..., readOnly: ...) { }} do GORM, com as constantes de
+     * {@code TransactionDefinition}: mesmo comportamento do {@code @Transactional(propagation, readOnly)} (ver
+     * {@link #withPropagation}). {@code isolationLevel} e {@code timeout} são aceitos e ignorados.
+     */
+    static <T> T withTransaction(Map definition, Closure<T> body) {
+        def p = definition?.propagationBehavior
+        int value = p == null ? org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRED : (p as int)
+        def propagation = org.springframework.transaction.annotation.Propagation.values().find { it.value == value }
+        if (propagation == null) throw new IllegalArgumentException("withTransaction: propagationBehavior ${p} inválido")
+        (T) withPropagation(propagation, definition?.readOnly as boolean, 'withTransaction', body)
+    }
+
+    /**
+     * Transação com a propagação do Spring, para o {@code @Transactional} e o {@code withTransaction(Map)}:
+     * REQUIRED abre ou participa; REQUIRES_NEW roda em sessão e transação novas; SUPPORTS, NOT_SUPPORTED e
+     * NEVER não abrem transação; MANDATORY exige uma em andamento; NESTED age como REQUIRED. {@code readOnly} vale
+     * para a transação aberta aqui: sessão em {@code FlushMode.MANUAL} e entidades carregadas como somente
+     * leitura, como no {@code HibernateTransactionManager}; participando de uma já aberta, vale o modo dela.
+     */
+    static Object withPropagation(org.springframework.transaction.annotation.Propagation propagation, boolean readOnly, String where, Closure body) {
+        if (!available) return body.call()
+        switch (propagation) {
+            case org.springframework.transaction.annotation.Propagation.REQUIRES_NEW: return withNewTransaction(body)
+            case org.springframework.transaction.annotation.Propagation.SUPPORTS:
+            case org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED:
+            case org.springframework.transaction.annotation.Propagation.NEVER: return body.call()
+            case org.springframework.transaction.annotation.Propagation.MANDATORY:
+                if (currentHolder()?.status == null) {
+                    throw new org.springframework.transaction.TransactionException("${where}: propagação MANDATORY sem transação em andamento")
+                }
+                return body.call()
+            default: return readOnly ? readOnlyTransaction(body) : withTransaction(body)
+        }
+    }
+
+    private static Object readOnlyTransaction(Closure body) {
+        withSession { Session s ->
+            if (s.transaction.active) return withTransaction(body)
+            org.hibernate.FlushMode mode = s.hibernateFlushMode
+            boolean defaultReadOnly = s.defaultReadOnly
+            s.hibernateFlushMode = org.hibernate.FlushMode.MANUAL
+            s.defaultReadOnly = true
+            try {
+                return withTransaction(body)
+            } finally {
+                s.hibernateFlushMode = mode
+                s.defaultReadOnly = defaultReadOnly
+            }
+        }
+    }
+
     static <T> T withNewTransaction(Closure<T> body) {
         withNewSession { withTransaction(body) }
     }

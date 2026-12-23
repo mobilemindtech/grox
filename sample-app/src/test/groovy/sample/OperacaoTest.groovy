@@ -106,4 +106,24 @@ class OperacaoTest {
         assert page.type.name == 'gsp_home_index' && page.source.file == null
         assert new TestClient(base).page('/').body().contains('Bem-vindo ao Grox')
     }
+
+    @Test
+    void 'InteractiveAuthenticationSuccessEvent no login por formulario'() {
+        new TestClient(base).loggedIn('joao', 'joao')
+        def listener = app.grailsApplication.mainContext.getBean('ultimoLogin')
+        assert listener.username == 'joao' && listener.autenticado == 'joao' && listener.caminho == '/login/authenticate'
+    }
+
+    @Test
+    void 'filtros de servlet do FilterRegistrationBean na ordem e so nas URLs deles'() {
+        def c = new TestClient(base).loggedIn('admin', 'admin')
+        def r = c.page('/tarefa/index')
+        assert r.status() == 200
+        assert r.headers().firstValue('X-Filtros').orElse(null) == 'a,b'
+        // o filtro que não chama chain.doFilter encerra a requisição com a resposta dele
+        def barrado = c.page('/tarefa/index?barrar=a')
+        assert barrado.status() == 403 && barrado.body() == 'barrado por a'
+        assert barrado.headers().firstValue('X-Filtros').orElse(null) == 'a'
+        assert !c.page('/').headers().firstValue('X-Filtros').present
+    }
 }

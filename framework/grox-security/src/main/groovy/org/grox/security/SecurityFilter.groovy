@@ -385,6 +385,15 @@ class SecurityFilter {
         listeners.values().each { it.loginSucceeded(s) }
         establish(s, auth)
         req.setAttribute(SecurityContextHolder.REQUEST_ATTR, auth)
+        SecurityContextHolder.with(auth) {
+            listeners.values().each { SecurityListener l ->
+                try {
+                    l.authenticated(s, auth, req)
+                } catch (Exception e) {
+                    log.error("Erro no listener de login de '${auth.principal?.username}'", e)
+                }
+            }
+        }
         SecurityOutcome.redirect(!cfg.alwaysUseDefault && saved ? saved : cfg.defaultTargetUrl)
     }
 

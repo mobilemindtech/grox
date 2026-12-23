@@ -63,6 +63,10 @@ class GspTest {
         def soma = { attrs ->
             (attrs.a as int) + (attrs.b as int)
         }
+        def exige = { attrs ->
+            if (!attrs.valor) throwTagError('Tag [exige] precisa do atributo [valor]')
+            out << attrs.valor
+        }
     }
 
     /** Tags como métodos (Grails 3+), misturadas com closure na mesma TagLib. */
@@ -427,5 +431,41 @@ class GspTest {
         // o __text e o __expr do corpo do g:link ficam na closure: também diretos
         assert diretas.__text >= 3 && diretas.__expr == 2 && diretas.__tag == 1 && diretas.__set == 2 && diretas.__capture == 1
         assert indyGerado == 0
+    }
+
+    @Test
+    void 'formatDate com Instant usa o fuso do sistema, ou o timeZone'() {
+        def tags = new TagLibRegistry()
+        tags.register(new org.grox.view.taglib.ApplicationTagLib())
+        def eng = new GspTemplateEngine(new ViewLocator(dir, GspTest.classLoader), true, tags, GspTest.classLoader)
+        def v = new GspViews(eng, tags, null)
+        def instante = java.time.LocalDateTime.of(2026, 12, 23, 10, 0).atZone(java.time.ZoneId.systemDefault()).toInstant()
+        def utc = java.time.Instant.parse('2026-12-23T01:30:00Z')
+        write('/instante/show', '<g:formatDate date="${d}" format="dd/MM/yyyy HH:mm"/>|<g:formatDate date="${u}" format="dd/MM HH:mm" timeZone="America/Sao_Paulo"/>')
+        def req = new RequisicaoSimples(views: v, links: new org.grox.routing.LinkGenerator(org.grox.routing.UrlMappingsHolder.build([]), [:], null))
+        v.render('/instante/show', [d: instante, u: utc], req)
+        assert req.response.text == '23/12/2026 10:00|22/12 22:30'
+    }
+
+    @Test
+    void 'formActionSubmit gera o submit com formaction da action'() {
+        def tags = new TagLibRegistry()
+        tags.register(new org.grox.view.taglib.ApplicationTagLib())
+        tags.register(new org.grox.view.taglib.FormTagLib())
+        def eng = new GspTemplateEngine(new ViewLocator(dir, GspTest.classLoader), true, tags, GspTest.classLoader)
+        def v = new GspViews(eng, tags, null)
+        write('/fas/show', '<g:formActionSubmit action="update" id="3" value="Salvar" class="btn"/>')
+        def req = new RequisicaoSimples(views: v, links: new org.grox.routing.LinkGenerator(org.grox.routing.UrlMappingsHolder.build([]), [:], null))
+        v.render('/fas/show', [:], req)
+        assert req.response.text == '<input type="submit" formaction="/livro/update/3" value="Salvar" class="btn" />'
+    }
+
+    @Test
+    void 'throwTagError interrompe a tag com GrailsTagException'() {
+        assert render('/erroTag1', '<t:exige valor="ok"/>') == 'ok'
+        def e = org.junit.jupiter.api.Assertions.assertThrows(Exception) { render('/erroTag2', '<t:exige/>') }
+        Throwable c = e
+        while (c != null && !(c instanceof org.grails.taglib.GrailsTagException)) c = c.cause
+        assert c?.message == 'Tag [exige] precisa do atributo [valor]'
     }
 }

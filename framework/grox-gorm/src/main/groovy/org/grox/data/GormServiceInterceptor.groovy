@@ -56,42 +56,8 @@ class GormServiceInterceptor implements ServiceInterceptor {
         advice
     }
 
-    @groovy.transform.CompileStatic
     private static Object transaction(Class<?> type, String name, Propagation propagation, boolean readOnly, Closure body) {
-        if (!Persistence.available) return body.call()
-        switch (propagation) {
-            case Propagation.REQUIRES_NEW: return Persistence.withNewTransaction(body)
-            case Propagation.SUPPORTS:
-            case Propagation.NOT_SUPPORTED:
-            case Propagation.NEVER: return body.call()
-            case Propagation.MANDATORY:
-                if (Persistence.currentHolder()?.status == null) {
-                    throw new org.springframework.transaction.TransactionException("${type.simpleName}.${name}: propagação MANDATORY sem transação em andamento")
-                }
-                return body.call()
-            default: return readOnly ? readOnlyTransaction(body) : Persistence.withTransaction(body)
-        }
-    }
-
-    /**
-     * {@code @ReadOnly} / {@code readOnly = true}, como o {@code HibernateTransactionManager}: a transação nova roda com
-     * a sessão em {@code FlushMode.MANUAL} e as entidades carregadas como somente leitura, restaurados depois do
-     * commit (alterações feitas nelas não vão ao banco). Participando de uma transação já aberta, vale o modo dela.
-     */
-    private static Object readOnlyTransaction(Closure body) {
-        Persistence.withSession { org.hibernate.Session s ->
-            if (s.transaction.active) return Persistence.withTransaction(body)
-            org.hibernate.FlushMode mode = s.hibernateFlushMode
-            boolean defaultReadOnly = s.defaultReadOnly
-            s.hibernateFlushMode = org.hibernate.FlushMode.MANUAL
-            s.defaultReadOnly = true
-            try {
-                return Persistence.withTransaction(body)
-            } finally {
-                s.hibernateFlushMode = mode
-                s.defaultReadOnly = defaultReadOnly
-            }
-        }
+        Persistence.withPropagation(propagation, readOnly, "${type.simpleName}.${name}".toString(), body)
     }
 
     private static Object withTenant(Object mode, Object target, Closure body) {
@@ -103,13 +69,16 @@ class GormServiceInterceptor implements ServiceInterceptor {
 
     /**
      * Métodos transacionais e a propagação de cada um: todos os públicos se a classe tem a anotação,
-     * senão os anotados; a anotação do método prevalece sobre a da classe.
+     * senão os anotados; a anotação do método prevalece sobre a da classe, e {@code @NotTransactional} tira o
+     * método da transação.
      */
     static Map<String, Propagation> transactionalMethods(Class<?> type, Set<String> methods) {
         Propagation classLevel = propagationOf(type)
         Set<String> declared = type.declaredMethods.findAll { Method m -> Modifier.isPublic(m.modifiers) }*.name as Set
         Map<String, Propagation> result = [:]
         methods.each { String n ->
+            // @NotTransactional: fora da transação da classe
+            if (type.methods.any { it.name == n && it.isAnnotationPresent(grails.gorm.transactions.NotTransactional) }) return
             Method annotated = type.methods.find { it.name == n && propagationOf(it) != null }
             Propagation p = annotated ? propagationOf(annotated) : (n in declared ? classLevel : null)
             if (p != null) result[n] = p

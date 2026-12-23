@@ -27,6 +27,7 @@ beans = {
 | `ref('outro')` | Outro bean. Numa propriedade, pode apontar para um bean declarado depois (resolvido no fim do bloco); no construtor, o bean referenciado precisa vir antes |
 | `{ bean -> bean.autowire = true; bean.scope = 'singleton' }` | Aceito e ignorado: o Grox sempre injeta por nome, e tudo é singleton |
 | `nome = instancia` *(extensão Grox)* | Registra o objeto pronto. O BeanBuilder do Spring não tem |
+| `prop = bean(Classe) { prop = valor }` | Bean interno (sem nome) para uma propriedade |
 
 Outros recursos do DSL do Spring (namespaces XML, `bean.initMethod`, fábricas, aliases, perfis) não são suportados.
 
@@ -88,6 +89,29 @@ class CacheService {
 ```
 
 Métodos `@PostConstruct` de services e beans rodam depois que todos estão injetados, antes do BootStrap.
+
+## Filtros de servlet (`FilterRegistrationBean`)
+
+Como no Spring Boot, um `FilterRegistrationBean` registra um filtro de servlet em volta das actions:
+
+```groovy
+import org.springframework.boot.web.servlet.FilterRegistrationBean
+import org.springframework.core.Ordered
+
+beans = {
+    meuFiltro(FilterRegistrationBean) {
+        filter = bean(MeuFiltro)       // jakarta.servlet.Filter ou OncePerRequestFilter
+        urlPatterns = ['/api/*']       // vazio: todas as URLs
+        order = Ordered.HIGHEST_PRECEDENCE + 10
+    }
+}
+```
+
+- Os filtros rodam na ordem de `order` (padrão `LOWEST_PRECEDENCE`), já com a requisição e o usuário no contexto, e em volta da sessão de dados da action. Registros com `enabled = false` são ignorados.
+- `urlPatterns` aceita `/*`, `/prefixo/*`, `*.ext` e o caminho exato. O filtro recebe injeção por nome.
+- Se o filtro não chamar `chain.doFilter`, a requisição para ali e a resposta é a que ele escreveu.
+- `OncePerRequestFilter` (`doFilterInternal`, `shouldNotFilter`) roda uma vez por requisição.
+- Valem para actions e views. Estáticos, assets e a continuação de actions assíncronas não passam pelos filtros.
 
 ## Eventos da aplicação
 

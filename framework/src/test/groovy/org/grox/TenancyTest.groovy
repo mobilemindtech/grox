@@ -16,6 +16,9 @@ import org.grails.datastore.mapping.multitenancy.resolvers.SystemPropertyTenantR
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import static org.junit.jupiter.api.Assertions.assertThrows
 
@@ -194,5 +197,96 @@ class TenancyTest {
             Ficha.withTransaction { Ficha.findByNome('f-lazy')?.delete(flush: true) }
             System.clearProperty(SystemPropertyTenantResolver.PROPERTY)
         }
+    }
+
+    @Test
+    void 'afterCommit do TransactionSynchronizationManager exclui em transacao nova no tenant'() {
+        def (Long a, Long b, Long c) = Tenants.withId('sync') {
+            [new Nota(texto: 'sa').save(failOnError: true).id, new Nota(texto: 'sb').save(failOnError: true).id,
+             new Nota(texto: 'sc').save(failOnError: true).id]
+        }
+        assert !TransactionSynchronizationManager.synchronizationActive
+        assertThrows(IllegalStateException) { TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {}) }
+
+        // como o ExclusaoAposCommit da app: exclui outra entidade depois do commit, numa transação nova, no tenant
+        List<String> eventos = []
+        Tenants.withId('sync') {
+            Nota.withTransaction {
+                assert TransactionSynchronizationManager.synchronizationActive
+                Nota.get(a).delete(flush: true)
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    void afterCommit() {
+                        eventos << 'afterCommit'
+                        Nota.withTransaction([propagationBehavior: TransactionDefinition.PROPAGATION_REQUIRES_NEW]) {
+                            Tenants.withId('sync') { Nota.get(b)?.delete(flush: true) }
+                        }
+                    }
+
+                    @Override
+                    void afterCompletion(int status) { eventos << "afterCompletion:${status}".toString() }
+                })
+                assert Nota.get(b) != null
+            }
+        }
+        assert eventos == ['afterCommit', 'afterCompletion:0']
+        assert Tenants.withId('sync') { Nota.list()*.texto } == ['sc']
+
+        // rollback: sem afterCommit
+        eventos.clear()
+        assertThrows(IllegalStateException) {
+            Tenants.withId('sync') {
+                Nota.withTransaction {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override
+                        void afterCommit() { eventos << 'afterCommit' }
+
+                        @Override
+                        void afterCompletion(int status) { eventos << "afterCompletion:${status}".toString() }
+                    })
+                    Nota.get(c).delete(flush: true)
+                    throw new IllegalStateException('falha')
+                }
+            }
+        }
+        assert eventos == ['afterCompletion:1']
+        assert Tenants.withId('sync') { Nota.get(c) } != null
+
+        // REQUIRES_NEW grava mesmo com rollback da transação externa; REQUIRED participa dela
+        assertThrows(IllegalStateException) {
+            Tenants.withId('sync') {
+                Nota.withTransaction {
+                    Nota.withTransaction(propagationBehavior: TransactionDefinition.PROPAGATION_REQUIRES_NEW) {
+                        Tenants.withId('sync') { new Nota(texto: 'nova').save(failOnError: true, flush: true) }
+                    }
+                    Nota.withTransaction(propagationBehavior: TransactionDefinition.PROPAGATION_REQUIRED) {
+                        new Nota(texto: 'participa').save(failOnError: true, flush: true)
+                    }
+                    throw new IllegalStateException('falha')
+                }
+            }
+        }
+        assert Tenants.withId('sync') { Nota.list()*.texto.sort() } == ['nova', 'sc']
+
+        // readOnly: alterações não vão ao banco; MANDATORY sem transação falha
+        Tenants.withId('sync') {
+            Nota.withTransaction(readOnly: true) { Nota.findByTexto('sc').texto = 'alterada' }
+        }
+        assert Tenants.withId('sync') { Nota.list()*.texto.sort() } == ['nova', 'sc']
+        assertThrows(org.springframework.transaction.TransactionException) {
+            Tenants.withId('sync') { Nota.withTransaction(propagationBehavior: TransactionDefinition.PROPAGATION_MANDATORY) { } }
+        }
+    }
+
+    @Test
+    void 'CurrentTenantHolder do GORM sobre Tenants'() {
+        Tenants.withId('cth-a') { new Nota(texto: 'cth').save(failOnError: true) }
+        Tenants.withId('cth-b') { new Nota(texto: 'cth').save(failOnError: true) }
+        assert grails.gorm.multitenancy.CurrentTenantHolder.withTenant('cth-a') {
+            [grails.gorm.multitenancy.CurrentTenantHolder.get(), Nota.countByTexto('cth')]
+        } == ['cth-a', 1]
+        // withoutTenant com ou sem o datastore: vê todos os tenants
+        assert grails.gorm.multitenancy.CurrentTenantHolder.withoutTenant { Nota.countByTexto('cth') } == 2
+        assert grails.gorm.multitenancy.CurrentTenantHolder.withoutTenant(new Object()) { Nota.countByTexto('cth') } == 2
     }
 }

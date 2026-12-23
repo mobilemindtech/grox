@@ -100,6 +100,7 @@ Restrições do `createCriteria`: `eq`, `ne`, `gt`, `ge`/`gte`, `lt`, `le`/`lte`
 | Método | Observação |
 |---|---|
 | `withTransaction { status -> }` | Participa da transação aberta ou abre uma |
+| `withTransaction(propagationBehavior: ..., readOnly: true) { }` | Propagação e somente leitura com as regras do `@Transactional` |
 | `withNewTransaction { status -> }` | Sessão e transação novas |
 | `withSession { session -> }` | Sessão Hibernate corrente |
 | `withNewSession { session -> }` | Sessão nova |
