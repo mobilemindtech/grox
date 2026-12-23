@@ -4,7 +4,7 @@ import groovy.transform.CompileStatic
 
 /** Visão mínima dos beans do Grox no estilo Spring ({@code getBean(nome)}, {@code getBean(Tipo)}). */
 @CompileStatic
-class ApplicationContext {
+class ApplicationContext implements org.springframework.context.ApplicationEventPublisher {
     private final Map<String, Object> beans
 
     ApplicationContext(Map<String, Object> beans) {
@@ -32,6 +32,7 @@ class ApplicationContext {
     boolean containsBean(String name) { beans.containsKey(name) }
 
     /** Entrega o evento aos beans {@code ApplicationListener} do tipo dele (síncrono, como no Spring). */
+    @Override
     void publishEvent(org.springframework.context.ApplicationEvent event) {
         org.grox.core.ApplicationEvents.publish(beans.values(), event)
     }

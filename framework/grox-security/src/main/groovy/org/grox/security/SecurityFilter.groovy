@@ -121,7 +121,7 @@ class SecurityFilter {
             auth = tokenAuthentication(token)
             if (auth == null) return unauthorized('Token inválido ou expirado')
         } else if (header != null && header.regionMatches(true, 0, 'Basic ', 0, 6) && cfg.basicAuth && chain.basic) {
-            List basicResult = basic(header.substring(6).trim(), req.clientAddr)
+            List basicResult = basic(header.substring(6).trim(), req)
             Authentication basicAuth = (Authentication) basicResult[0]
             String basicError = (String) basicResult[1], basicUser = (String) basicResult[2]
             if (basicError == THROTTLED) return tooManyAttempts(req, basicUser)
@@ -307,13 +307,43 @@ class SecurityFilter {
 
     static final String THROTTLED = 'springSecurity.errors.login.throttled'
 
-    /** @return [Authentication, código de erro] */
-    /** @param ip endereço do cliente, sem porta ({@code GroxRequest.clientAddr}) */
-    List authenticate(String username, String password, String method, String ip = null) {
+    /** A requisição do login, durante a autenticação (fonte de usuários e listeners), que roda antes das rotas. */
+    static final ScopedValue<GroxRequest> LOGIN_REQUEST = ScopedValue.newInstance()
+
+    /**
+     * Login com senha (formulário, REST e Basic): confere e avisa os {@link SecurityListener}.
+     *
+     * @param request a requisição do login, em {@link #LOGIN_REQUEST} para a fonte de usuários e os listeners
+     * @return [Authentication, código de erro]
+     */
+    List authenticate(String username, String password, String method, GroxRequest request = null) {
+        if (request == null) return attempt(username, password, method, null)
+        org.grox.core.Scoped.where(LOGIN_REQUEST, request) { attempt(username, password, method, request.clientAddr) }
+    }
+
+    private List attempt(String username, String password, String method, String ip) {
+        List result = verify(username, password, method, ip)
+        listeners.values().each { SecurityListener l ->
+            try {
+                l.attempted(username, (Authentication) result[0], (String) result[1])
+            } catch (Exception e) {
+                log.error("Erro no listener da tentativa de login de '${username}'", e)
+            }
+        }
+        result
+    }
+
+    /** @param host endereço do cliente, sem porta ({@code GroxRequest.clientAddr}) */
+    private List verify(String username, String password, String method, String host) {
         if (!username || password == null) return [null, 'springSecurity.errors.login.fail']
-        String host = ip
         if (throttle != null && throttle.retryAfter(host, username) > 0) return [null, THROTTLED]
         GroxUser user = users.loadUserByUsername(username)
+        if (user != null) {
+            for (SecurityListener l : listeners.values()) {
+                String refused = l.preAuthenticate(user)
+                if (refused) return [null, refused]
+            }
+        }
         if (!Passwords.matches(password, user?.password)) {
             throttle?.failed(host, username)
             return [null, 'springSecurity.errors.login.fail']
@@ -343,7 +373,7 @@ class SecurityFilter {
     }
 
     /** @return [Authentication, código de erro, username] */
-    private List basic(String encoded, String ip) {
+    private List basic(String encoded, GroxRequest req) {
         String decoded
         try {
             decoded = new String(Base64.decoder.decode(encoded), StandardCharsets.UTF_8)
@@ -353,7 +383,7 @@ class SecurityFilter {
         int i = decoded.indexOf(':')
         if (i < 0) return [null, 'springSecurity.errors.login.fail', null]
         String username = decoded.substring(0, i)
-        List r = authenticate(username, decoded.substring(i + 1), 'basic', ip)
+        List r = authenticate(username, decoded.substring(i + 1), 'basic', req)
         [r[0], r[1], username]
     }
 
@@ -368,7 +398,7 @@ class SecurityFilter {
     private SecurityOutcome formLogin(GroxRequest req) {
         if (cfg.csrfEnabled && !validCsrf(req)) return SecurityOutcome.error(403, 'Token CSRF ausente ou inválido')
         def (Authentication auth, String error) = authenticate(req.getParameter(cfg.usernameParameter)?.trim(),
-                req.getParameter(cfg.passwordParameter), 'form', req.clientAddr)
+                req.getParameter(cfg.passwordParameter), 'form', req)
         GroxSession s = session(req, true)
         if (auth == null) {
             log.debug("Login recusado para '${req.getParameter(cfg.usernameParameter)}': ${error}")
@@ -406,7 +436,7 @@ class SecurityFilter {
         }
         String username = body instanceof Map ? ((Map) body).username?.toString() : req.getParameter('username')
         String password = body instanceof Map ? ((Map) body).password?.toString() : req.getParameter('password')
-        def (Authentication auth, String error) = authenticate(username, password, 'bearer', req.clientAddr)
+        def (Authentication auth, String error) = authenticate(username, password, 'bearer', req)
         if (error == THROTTLED) return tooManyAttempts(req, username)
         if (auth == null) return SecurityOutcome.json(401, JsonOutput.toJson([status: 401, error: 'Unauthorized', message: error]))
         GroxUser user = auth.principal

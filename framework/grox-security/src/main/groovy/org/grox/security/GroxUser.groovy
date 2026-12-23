@@ -19,6 +19,8 @@ class GroxUser implements Serializable {
     Serializable id
     /** Tenant do usuário (multi-tenancy). */
     Serializable tenantId
+    /** O objeto da fonte de usuários (ex.: o {@code UserDetails} da app), só durante o login: não vai para a sessão. */
+    transient Object details
 
     void setRoles(Collection<String> roles) {
         authorities = roles.collect { new GrantedAuthority(it.toString()) } as LinkedHashSet

@@ -35,7 +35,8 @@ class SpringUserDetailsAdapter implements UserDetailsService {
         def u = new GroxUser(username: d.username, password: d.password, enabled: d.enabled,
                 accountExpired: !d.accountNonExpired, accountLocked: !d.accountNonLocked, passwordExpired: !d.credentialsNonExpired,
                 id: d.hasProperty('id') ? (Serializable) d['id'] : null,
-                tenantId: d.hasProperty('tenantId') ? (Serializable) d['tenantId'] : null)
+                tenantId: d.hasProperty('tenantId') ? (Serializable) d['tenantId'] : null,
+                details: d)
         u.roles = (d.authorities ?: []).collect { Object a ->
             a instanceof org.springframework.security.core.GrantedAuthority ? ((org.springframework.security.core.GrantedAuthority) a).authority : a.toString()
         }

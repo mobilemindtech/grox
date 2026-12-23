@@ -277,6 +277,7 @@ Na web e nas views, estes itens entraram:
 | excel-export: `fillHeader`, `fillRow`, `add(lista, propriedades)` | ✅ | |
 | rendering: `rendering:inlinePng`, `inlineJpeg`, `inlineGif` | ✅ | Data URI no `<img>` |
 | `ApplicationListener<E>` em beans e `applicationContext.publishEvent(evento)` | ✅ | Síncrono, filtrado pelo tipo genérico; falha num listener vai para o log |
+| `DaoAuthenticationProvider.preAuthenticationChecks` (`UserDetailsChecker`, `DefaultPreAuthenticationChecks`), `ProviderManager.authenticationEventPublisher` (`DefaultAuthenticationEventPublisher`) e os eventos `AuthenticationSuccessEvent`/`AuthenticationFailure...Event` no login com senha | ✅ | `postAuthenticationChecks` ❌ |
 | `InteractiveAuthenticationSuccessEvent` no login por formulário, `AnonymousAuthenticationToken`, estratégias de sessão do Spring (`ChangeSessionId...`, `RegisterSession...`, `Composite...`) | 🟡 | O evento é publicado; as estratégias são aceitas como configuração e não são usadas |
 | `RestTokenCreationEvent` (spring-security-rest) com `accessToken` (`accessToken`, `refreshToken`, `expiration`, `principal`) | ✅ | Publicado no `POST /api/login` (JWT e GORM), já com o usuário no contexto de segurança |
 | Métodos sem `@Transactional` em service com outros métodos transacionais | ✅ | Correção: rodavam no proxy, sem as dependências injetadas |

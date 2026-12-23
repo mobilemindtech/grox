@@ -593,7 +593,7 @@ filterChain:
 | **JWT** (spring-security-rest) | `POST /api/login` com `{"username", "password"}` devolve `{"username", "roles", "token_type": "Bearer", "access_token", "expires_in"}`. Depois, `Authorization: Bearer <token>`. HS256, com as claims `sub`, `roles`, `tenant`, `uid` e `exp`. Token inválido ou expirado dá `401` |
 
 - **Contas:** falham no login se `enabled` for false ou se `accountLocked`, `accountExpired` ou `passwordExpired` forem true, cada caso com sua mensagem i18n (`springSecurity.errors.login.*`).
-- **`passwordEncoder` da aplicação:** um bean `passwordEncoder` que implemente o `PasswordEncoder` do Spring Security (`DelegatingPasswordEncoder`, `BCryptPasswordEncoder`, `MessageDigestPasswordEncoder`, ou um próprio) substitui o `password.algorithm` no login e no `encodePassword`. Se ele pedir `upgradeEncoding(hash)` (hash antigo), o login bem-sucedido chama o bean `userDetailsPasswordService` (`UserDetailsPasswordService.updatePassword(user, novoHash)`), como o `DaoAuthenticationProvider`. Os dois também são lidos de um `DaoAuthenticationProvider` declarado em `doWithSpring`/`resources.groovy`.
+- **`passwordEncoder` da aplicação:** um bean `passwordEncoder` que implemente o `PasswordEncoder` do Spring Security (`DelegatingPasswordEncoder`, `BCryptPasswordEncoder`, `MessageDigestPasswordEncoder`, ou um próprio) substitui o `password.algorithm` no login e no `encodePassword`. Se ele pedir `upgradeEncoding(hash)` (hash antigo), o login bem-sucedido chama o bean `userDetailsPasswordService` (`UserDetailsPasswordService.updatePassword(user, novoHash)`), como o `DaoAuthenticationProvider`. Os dois (e o `preAuthenticationChecks`, abaixo) também são lidos de um `DaoAuthenticationProvider` declarado em `doWithSpring`/`resources.groovy`.
 - **Senhas:** no formato do `DelegatingPasswordEncoder` do spring-security-core, para o Grails e o Grox lerem o mesmo banco. `password.algorithm: bcrypt` (padrão) grava `{bcrypt}$2a$...` e lê também `$2a$...` sem prefixo. `SHA-256`, `SHA-1`, `SHA-512` ou `MD5` gravam `{SHA-256}hash` sem sal, como o Grails 8, com `password.hash.iterations` repetições (em base64 com `password.encodeHashAsBase64`), e leem também `{SHA-256}{sal}hash`. `{noop}texto` só para desenvolvimento. Para codificar: `springSecurityService.encodePassword(raw)` ou `org.grox.security.Passwords.encode(raw)`.
 
 ### Usuários
@@ -626,6 +626,29 @@ A junção (`authorityJoinClassName`) é descoberta pelas propriedades do tipo `
 Depois de um login pelo formulário, o Grox publica `InteractiveAuthenticationSuccessEvent` (`event.authentication`) para os beans `ApplicationListener` desse tipo, com o usuário já no `SecurityContextHolder`; `SecurityRequestHolder.request` é a requisição do login. Uma falha no listener vai para o log e não impede o login. Os listeners do core recebem o mesmo momento por `SecurityListener.authenticated(session, auth, request)`.
 
 `AnonymousAuthenticationToken` existe para comparações (`auth instanceof AnonymousAuthenticationToken`); as estratégias de sessão do Spring (`ChangeSessionIdAuthenticationStrategy`, `RegisterSessionAuthenticationStrategy`, `CompositeSessionAuthenticationStrategy`) podem ser declaradas no `resources.groovy`, mas o Grox não as usa: a sessão é trocada no login e a concorrência vem de `grails.plugin.springsecurity.maximumSessions`.
+
+### Checagem antes da senha e eventos de falha/sucesso (`DaoAuthenticationProvider`, `ProviderManager`)
+
+```groovy
+// Application.doWithSpring ou resources.groovy
+bloqueioChecks(BloqueioChecks)                       // extends DefaultPreAuthenticationChecks
+loginEventPublisher(DefaultAuthenticationEventPublisher)
+daoAuthenticationProvider(DaoAuthenticationProvider, ref('userDetailsService')) {
+    preAuthenticationChecks = ref('bloqueioChecks')
+}
+authenticationManager(ProviderManager, [ref('daoAuthenticationProvider')]) {
+    authenticationEventPublisher = ref('loginEventPublisher')
+}
+```
+
+Valem para todo login com senha (formulário, REST e Basic); "lembrar de mim" e token não passam por eles.
+
+- **`preAuthenticationChecks`** (`UserDetailsChecker`, ou uma subclasse de `DefaultPreAuthenticationChecks`) roda antes de conferir a senha e recusa o login com uma exceção: `LockedException`, `DisabledException`, `AccountExpiredException` ou `CredentialsExpiredException` (outra `AuthenticationException` vira "usuário ou senha inválidos"). Recebe o `UserDetails` do `userDetailsService` da app, ou um `GrailsUser` com o id. Só roda para usuários que existem.
+- **Eventos:** com um `authenticationEventPublisher` no `ProviderManager`, cada tentativa publica `AuthenticationSuccessEvent` ou uma subclasse de `AbstractAuthenticationFailureEvent` (`AuthenticationFailureBadCredentialsEvent`, `...LockedEvent`, `...DisabledEvent`, `...ExpiredEvent`, `...CredentialsExpiredEvent`), com `exception` e o username digitado em `authentication.principal`, sem a senha. Sem o publisher não há eventos, como no Spring Security.
+- **`SecurityRequestHolder.request`** é a requisição do login também no `userDetailsService` e nas checagens.
+- O `loginThrottle` do Grox continua ativo e vem antes: um login recusado por ele publica `AuthenticationFailureLockedEvent`. Quem tem o próprio bloqueio pode desligá-lo com `grox.security.loginThrottle.enabled: false`.
+
+No core, sem o plugin: `SecurityListener.preAuthenticate(user)` e `SecurityListener.attempted(username, auth, error)`, com a requisição em `SecurityFilter.LOGIN_REQUEST`.
 
 ### Evento de criação de token (spring-security-rest)
 

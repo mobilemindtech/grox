@@ -49,6 +49,31 @@ class LoginListener implements ApplicationListener<InteractiveAuthenticationSucc
 
 Uma falha no listener vai para o log e não impede o login. Sem o módulo Grails, o mesmo momento chega aos `SecurityListener` do core por `authenticated(session, auth, request)`.
 
+### Checagem antes da senha e eventos de falha
+
+Para um bloqueio de login próprio ou uma auditoria de tentativas, o `DaoAuthenticationProvider` e o `ProviderManager` são declarados como no Spring Security:
+
+```groovy
+// Application.doWithSpring ou resources.groovy
+bloqueioChecks(BloqueioChecks)                       // extends DefaultPreAuthenticationChecks
+loginEventPublisher(DefaultAuthenticationEventPublisher)
+daoAuthenticationProvider(DaoAuthenticationProvider, ref('userDetailsService')) {
+    preAuthenticationChecks = ref('bloqueioChecks')
+}
+authenticationManager(ProviderManager, [ref('daoAuthenticationProvider')]) {
+    authenticationEventPublisher = ref('loginEventPublisher')
+}
+```
+
+Valem para todo login com senha (formulário, REST e Basic); "lembrar de mim" e token não passam por eles.
+
+- **`preAuthenticationChecks`** (`UserDetailsChecker`, ou uma subclasse de `DefaultPreAuthenticationChecks`) roda antes de conferir a senha e recusa o login com uma exceção: `LockedException`, `DisabledException`, `AccountExpiredException` ou `CredentialsExpiredException` (outra `AuthenticationException` vira "usuário ou senha inválidos"). Recebe o `UserDetails` do `userDetailsService` da app, ou um `GrailsUser` com o id. Só roda para usuários que existem.
+- **Eventos:** com um `authenticationEventPublisher` no `ProviderManager`, cada tentativa publica `AuthenticationSuccessEvent` ou uma subclasse de `AbstractAuthenticationFailureEvent` (`AuthenticationFailureBadCredentialsEvent`, `...LockedEvent`, `...DisabledEvent`, `...ExpiredEvent`, `...CredentialsExpiredEvent`), com `exception` e o username digitado em `authentication.principal`, sem a senha. Sem o publisher não há eventos, como no Spring Security.
+- **`SecurityRequestHolder.request`** é a requisição do login também no `userDetailsService` e nas checagens.
+- O `loginThrottle` do Grox continua ativo e vem antes: um login recusado por ele publica `AuthenticationFailureLockedEvent`. Quem tem o próprio bloqueio pode desligá-lo com `grox.security.loginThrottle.enabled: false`.
+
+Sem o módulo Grails, os `SecurityListener` do core têm `preAuthenticate(user)` e `attempted(username, auth, error)`.
+
 As estratégias de sessão do Spring (`ChangeSessionIdAuthenticationStrategy`, `RegisterSessionAuthenticationStrategy`, `CompositeSessionAuthenticationStrategy`) podem ser declaradas no `resources.groovy`, mas o Grox não as usa: o id da sessão é sempre trocado no login, e o limite de sessões vem de `maximumSessions`.
 
 ### A página de login

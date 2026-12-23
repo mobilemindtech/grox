@@ -115,6 +115,40 @@ class OperacaoTest {
     }
 
     @Test
+    void 'preAuthenticationChecks e eventos de falha e sucesso em todo login com senha'() {
+        def ctx = app.grailsApplication.mainContext
+        def bloqueio = ctx.getBean('bloqueioLogin'), eventos = ctx.getBean('tentativasLogin').eventos
+        def basic = { String u, String p -> [Authorization: 'Basic ' + "$u:$p".toString().bytes.encodeBase64()] }
+        def c = new TestClient(base)
+        def id = sample.auth.User.withNewSession { sample.auth.User.findByUsername('joao').id }
+
+        eventos.clear()
+        assert c.send('POST', '/api/login', [username: 'joao', password: 'errada']).status() == 401
+        assert c.send('POST', '/api/login', [username: 'nao-existe', password: 'x']).status() == 401
+        assert c.send('GET', '/api/usuarios', null, basic('joao', 'errada')).status() == 401
+        assert eventos*.tipo == ['AuthenticationFailureBadCredentialsEvent'] * 3
+        assert eventos*.usuario == ['joao', 'nao-existe', 'joao'] && !eventos*.autenticado.any()
+        assert eventos*.caminho == ['/api/login', '/api/login', '/api/usuarios']
+
+        bloqueio.bloqueados << id
+        try {
+            eventos.clear()
+            // nem com a senha certa; o motivo é o da checagem, sem conferir a senha
+            def recusado = c.send('POST', '/api/login', [username: 'joao', password: 'joao'])
+            assert recusado.status() == 401 && TestClient.parse(recusado).message == 'springSecurity.errors.login.locked'
+            assert c.send('GET', '/api/usuarios', null, basic('joao', 'joao')).status() == 401
+            assert eventos*.tipo == ['AuthenticationFailureLockedEvent'] * 2 && eventos*.erro == ['LockedException'] * 2
+        } finally {
+            bloqueio.bloqueados.clear()
+        }
+
+        eventos.clear()
+        assert c.send('POST', '/api/login', [username: 'joao', password: 'joao']).status() == 200
+        new TestClient(base).loggedIn('joao', 'joao')
+        assert eventos.findAll { it.tipo == 'AuthenticationSuccessEvent' && it.autenticado }*.caminho == ['/api/login', '/login/authenticate']
+    }
+
+    @Test
     void 'filtros de servlet do FilterRegistrationBean na ordem e so nas URLs deles'() {
         def c = new TestClient(base).loggedIn('admin', 'admin')
         def r = c.page('/tarefa/index')

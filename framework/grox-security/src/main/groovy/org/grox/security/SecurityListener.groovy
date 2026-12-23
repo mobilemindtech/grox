@@ -8,6 +8,18 @@ import org.grox.http.GroxSession
  */
 interface SecurityListener {
 
+    /**
+     * Checagem da conta em todo login com senha (formulário, REST e Basic), antes de conferir a senha: um código de
+     * erro ({@code springSecurity.errors.login.*}) recusa o login; null segue. Só para usuários que existem.
+     */
+    default String preAuthenticate(GroxUser user) { null }
+
+    /**
+     * Resultado de todo login com senha (formulário, REST e Basic): {@code auth} se aceito, senão {@code error}. A
+     * requisição está em {@link SecurityFilter#LOGIN_REQUEST}. Uma exceção aqui vai para o log e não muda o resultado.
+     */
+    default void attempted(String username, Authentication auth, String error) {}
+
     /** Login por formulário recusado; {@code error} é o código da mensagem ({@code springSecurity.errors.login.*}). */
     default void loginFailed(GroxSession session, String error, String username) {}
 

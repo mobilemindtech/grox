@@ -36,6 +36,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Filtros de servlet: `FilterRegistrationBean` (`filter`, `urlPatterns`, `order`, `enabled`), `OncePerRequestFilter` | ✅ | Em volta das actions e views; estáticos e continuações assíncronas não passam por eles |
 | Beans `messageSource`, `groovyPageRenderer`, `assetResourceLocator`, `sessionFactory` (`currentSession`), `dataSource` | ✅ | |
 | `ApplicationListener<E>` em beans e `applicationContext.publishEvent(evento)` | ✅ | Síncrono, filtrado pelo tipo genérico; falha num listener vai para o log |
+| `DaoAuthenticationProvider.preAuthenticationChecks` (`UserDetailsChecker`, `DefaultPreAuthenticationChecks`), `ProviderManager.authenticationEventPublisher` (`DefaultAuthenticationEventPublisher`) e os eventos `AuthenticationSuccessEvent`/`AuthenticationFailure...Event` no login com senha | ✅ | `postAuthenticationChecks` ❌ |
 | `InteractiveAuthenticationSuccessEvent` no login por formulário, `AnonymousAuthenticationToken`, estratégias de sessão do Spring (`ChangeSessionId...`, `RegisterSession...`, `Composite...`) | 🟡 | O evento é publicado; as estratégias são aceitas como configuração e não são usadas |
 | `@GrailsCompileStatic`, `@GrailsTypeChecked` | 🟡 | Aceitos, mas a classe compila de forma dinâmica |
 | Context classloader da thread = classloader da aplicação nas actions e views | ✅ | Bibliotecas que varrem pacotes (swagger) enxergam as classes recarregáveis |

@@ -2,10 +2,15 @@ package org.grox.plugins.springsecurity
 
 import grails.plugin.springsecurity.SpringSecurityService
 import grails.plugin.springsecurity.rest.JwtService
+import grails.plugin.springsecurity.userdetails.DefaultPreAuthenticationChecks
 import org.grox.core.GroxModule
 import org.grox.security.Passwords
 import org.grox.security.SecurityModule
 import org.grox.web.GrailsModule
+import org.springframework.context.ApplicationEvent
+import org.springframework.context.ApplicationEventPublisher
+import org.springframework.security.authentication.DefaultAuthenticationEventPublisher
+import org.springframework.security.authentication.ProviderManager
 
 /**
  * API dos plugins spring-security-core e rest sobre a segurança do Grox: beans
@@ -17,6 +22,8 @@ class SpringSecurityModule extends GroxModule implements org.grox.view.GspContri
     SpringSecurityService springSecurityService
     /** O service da geração corrente com a segurança ativa ({@code authenticatedUser} dos controllers), ou null. */
     static volatile SpringSecurityService current
+
+    private SpringSecurityEvents events
 
     int getOrder() { 600 }
 
@@ -32,7 +39,8 @@ class SpringSecurityModule extends GroxModule implements org.grox.view.GspContri
                     new SpringUserDetailsAdapter((org.springframework.security.core.userdetails.UserDetailsService) bean) : null
         }
         // a cada geração (o filtro pode vir da anterior): exceção do login na sessão, RestTokenCreationEvent e @Secured
-        securityModule?.security?.listeners?.put('springSecurity', new SpringSecurityEvents(runtime.module(org.grox.web.GrailsModule)?.grailsApplication))
+        events = new SpringSecurityEvents(runtime.module(org.grox.web.GrailsModule)?.grailsApplication)
+        securityModule?.security?.listeners?.put('springSecurity', events)
         securityModule?.security?.ruleSources?.put('secured', new SecuredRules())
         if (runtime.handoff?.keepData) {
             springSecurityService = previous(SpringSecurityModule)?.springSecurityService
@@ -58,7 +66,8 @@ class SpringSecurityModule extends GroxModule implements org.grox.view.GspContri
 
     /**
      * {@code passwordEncoder} e {@code userDetailsPasswordService} da aplicação (Spring Security), direto
-     * ou como propriedades de um {@code DaoAuthenticationProvider}.
+     * ou como propriedades de um {@code DaoAuthenticationProvider}; dele também o {@code preAuthenticationChecks}, e
+     * do {@code ProviderManager} o {@code authenticationEventPublisher}.
      */
     @Override
     void beansReady(Map<String, Object> beans) {
@@ -69,6 +78,17 @@ class SpringSecurityModule extends GroxModule implements org.grox.view.GspContri
                 new SpringPasswords.Codec((org.springframework.security.crypto.password.PasswordEncoder) encoder) : null
         Passwords.passwordService = service instanceof org.springframework.security.core.userdetails.UserDetailsPasswordService ?
                 new SpringPasswords.Updater((org.springframework.security.core.userdetails.UserDetailsPasswordService) service) : null
+        def checks = dao?.preAuthenticationChecks
+        if (checks instanceof DefaultPreAuthenticationChecks) checks.messageSource = beans.messageSource
+        def publisher = beans.values().findResult {
+            it instanceof ProviderManager ? ((ProviderManager) it).authenticationEventPublisher : null
+        }
+        if (publisher instanceof DefaultAuthenticationEventPublisher && publisher.applicationEventPublisher == null) {
+            def application = runtime.module(GrailsModule)?.grailsApplication
+            publisher.applicationEventPublisher = { ApplicationEvent e -> application?.mainContext?.publishEvent(e) } as ApplicationEventPublisher
+        }
+        events?.preAuthenticationChecks = checks
+        events?.eventPublisher = publisher
     }
 
     @Override
