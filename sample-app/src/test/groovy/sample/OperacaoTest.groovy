@@ -43,6 +43,10 @@ class OperacaoTest {
         assert metrics.jvm.heapMaxMb > 0
         String prom = admin.send('GET', '/actuator/prometheus').body()
         assert prom.contains('grox_route_requests_total{route="usuario.index"}') && prom.contains('# TYPE grox_http_requests_active gauge')
+        // JVM, pool de conexões e jobs, lidos na coleta
+        ['grox_jvm_heap_max_bytes', 'grox_jvm_nonheap_used_bytes{pool="Metaspace"}', 'grox_jvm_gc_collections_total{gc=', 'grox_process_cpu_seconds_total',
+         'grox_db_connections_max', 'grox_db_connections_waiting', 'grox_job_runs_total{job="ResumoJob",trigger="resumoDiario"}'].each { assert prom.contains('\n' + it) }
+        assert metrics.extra.grox_db_connections_max > 0
     }
 
     @Test

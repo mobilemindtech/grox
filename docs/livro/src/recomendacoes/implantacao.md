@@ -151,7 +151,7 @@ O Grox fala HTTP. TLS normalmente termina num proxy reverso (nginx, HAProxy, o b
 |---|---|
 | `GET /actuator/health` | Readiness e liveness. `200` com `UP`; `503` se o banco ou o Redis estiverem fora; `OUT_OF_SERVICE` durante o desligamento |
 | `GET /actuator/info` | Versões e horário de início |
-| `GET /actuator/metrics`, `/actuator/prometheus` | Métricas (exigem `ROLE_ADMIN` com segurança, ou `grox.management.metricsAccess`) |
+| `GET /actuator/metrics`, `/actuator/prometheus` | Métricas (exigem `ROLE_ADMIN` com segurança, ou `grox.management.metricsAccess`; com `grox.management.port`, só na porta interna e sem autenticação) |
 
 Em Kubernetes, aponte o `readinessProbe` para `/actuator/health`. Com `rejectIfNoRule: true`, o `/health` e o `/info` continuam públicos.
 

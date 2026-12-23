@@ -76,6 +76,9 @@ abstract class GroxModule {
      */
     Map<String, java.util.concurrent.Callable<Boolean>> healthChecks() { [:] }
 
+    /** Métricas do módulo (pool, jobs), lidas a cada coleta do {@code /metrics} e do {@code /prometheus}. */
+    void metrics(org.grox.management.MetricWriter out) {}
+
     /** Exceções que viram um status próprio na resposta (ex.: tenant ausente → 403), sem stack no log. */
     Map<Class<? extends Throwable>, Integer> exceptionStatuses() { [:] }
 

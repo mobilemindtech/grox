@@ -96,6 +96,9 @@ O que o Grails 8.1.0 (2026-12-13) trouxe e o que veio para o Grox (ver [compatib
 - [x] Migração do app C para o Grails 8 (2026-12-23): bundles de i18n com outro nome pelo índice `META-INF/grails/i18n.properties` (gerado pelos plugins Gradle), `@Value`, `@NotTransactional`, `TransactionSynchronizationManager.getResource` (`SessionHolder`), `ConnectionSource`, filtros de servlet (`FilterRegistrationBean`, `OncePerRequestFilter`), bean interno no `resources.groovy`, `CurrentTenantHolder`, `InteractiveAuthenticationSuccessEvent`, `AnonymousAuthenticationToken`, estratégias de sessão (só configuração), `g:formActionSubmit`, `formatDate` com `Instant` e `throwTagError`
 - [x] Bloqueio de login da própria app, no estilo do Spring Security (2026-12-23, achado no app C): `preAuthenticationChecks`, `DefaultPreAuthenticationChecks`, `DefaultAuthenticationEventPublisher`, eventos de falha e sucesso do login com senha e `SecurityRequestHolder.request` durante a autenticação
 - [x] Erro do `POST /api/login` com a mensagem traduzida em `message` e o código em `code`; antes, `message` levava o código cru (2026-12-23)
+- [x] Situação do AOT cache no log de subida (`AotCache`): em uso, recusado pela JVM (aviso) ou não usado (2026-12-23)
+- [x] Métricas da JVM (heap depois do GC, metaspace, GC, CPU), do pool de conexões e dos jobs (execuções, falhas, job preso) no `/actuator/prometheus` e no `/metrics` (`GroxModule.metrics`, 2026-12-23)
+- [x] Porta própria de gestão (`grox.management.port`): métricas sem autenticação só na rede interna, 404 na porta da aplicação (2026-12-23)
 - [x] `Tenants.withId` com outro tenant numa action: a sessão fica aberta até o fim da requisição, e a view lê as associações lazy (antes: `LazyInitializationException - no session`) (2026-12-22)
 - [ ] Console web: numeração de linhas, destaque da linha do erro e autocomplete dos bindings e services
 

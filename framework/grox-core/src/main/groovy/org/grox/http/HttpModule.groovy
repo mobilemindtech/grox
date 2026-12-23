@@ -41,6 +41,7 @@ class HttpModule extends GroxModule {
             pipeline.management.sessions = pipeline.sessions
             pipeline.endpoints << pipeline.management
             runtime.modules.each { pipeline.management.healthChecks.putAll(it.healthChecks()) }
+            pipeline.management.metrics.contributors.addAll(runtime.modules.collect { m -> m.&metrics as java.util.function.Consumer })
         }
         if (config.getProperty('grox.accessLog.enabled', Boolean, false)) {
             pipeline.accessLog = new AccessLog(config.getProperty('grox.accessLog.format', String, 'text'))

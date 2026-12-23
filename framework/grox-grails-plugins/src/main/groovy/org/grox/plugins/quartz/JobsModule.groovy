@@ -54,6 +54,11 @@ class JobsModule extends GroxModule {
     }
 
     @Override
+    void metrics(org.grox.management.MetricWriter out) {
+        jobs?.metrics(out)
+    }
+
+    @Override
     void stop(Shutdown shutdown) {
         jobs?.close()
     }

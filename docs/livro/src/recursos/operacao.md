@@ -37,6 +37,61 @@ scrape_configs:
     static_configs: [{targets: ['app:8080']}]
 ```
 
+### Porta própria para as métricas
+
+Para o Prometheus ler sem usuário e sem expor as métricas na internet, ponha a gestão em outra porta:
+
+```yaml
+grox:
+  management:
+    port: 9404          # também pela variável GROX_MANAGEMENT_PORT
+    # address: 10.0.0.5 # interface, se não for a de server.address
+```
+
+- Os quatro endpoints respondem nessa porta **sem autenticação**. Deixe-a só na rede interna: não a publique no Docker nem a aponte no proxy.
+- Na porta da aplicação, `/metrics` e `/prometheus` passam a dar 404. O `/health` e o `/info` continuam nas duas.
+- As coletas não contam nas métricas de requisições nem aparecem no access log.
+- Se a porta estiver ocupada, a aplicação não sobe.
+
+No Docker Swarm, `tasks.<serviço>` devolve o IP de cada réplica, e o Prometheus lê todas:
+
+```yaml
+scrape_configs:
+  - job_name: app
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      - {names: ['tasks.app'], type: A, port: 9404}
+```
+
+### Séries
+
+Séries do `/actuator/prometheus` (as da JVM, do pool e dos jobs são lidas a cada coleta e aparecem também em `extra` no `/metrics`):
+
+| Série | Conteúdo |
+|---|---|
+| `grox_http_requests_active`, `grox_http_requests_total{status}` | Requisições em andamento e totais por classe de status (`2xx`, `5xx`) |
+| `grox_route_requests_total`, `grox_route_errors_total`, `grox_route_seconds_sum`, `grox_route_seconds_max` (`{route}`) | Por rota: quantidade, erros 5xx, tempo somado e máximo desde a subida |
+| `grox_jvm_heap_used_bytes`, `_committed_bytes`, `_max_bytes` | Heap |
+| `grox_jvm_heap_after_gc_bytes` | Heap que sobrou nas últimas coletas de cada região: subindo sem parar, há vazamento |
+| `grox_jvm_nonheap_used_bytes{pool}`, `grox_jvm_nonheap_max_bytes{pool}` | Metaspace e code cache |
+| `grox_jvm_gc_collections_total{gc}`, `grox_jvm_gc_seconds_total{gc}` | Coletas e tempo do coletor de lixo |
+| `grox_jvm_threads`, `grox_process_cpu_seconds_total`, `grox_process_uptime_seconds` | Threads de plataforma, CPU e tempo no ar |
+| `grox_db_connections_active`, `_idle`, `_waiting`, `_max` | Pool de conexões (`waiting`: threads esperando uma conexão) |
+| `grox_job_runs_total`, `grox_job_failures_total`, `grox_job_seconds_total` (`{job,trigger}`) | Execuções, falhas e tempo somado de cada job |
+| `grox_job_running`, `grox_job_running_seconds` (`{job,trigger}`) | Execuções em andamento e há quanto tempo a mais antiga roda (job preso) |
+| `grox_job_last_finished_timestamp_seconds` | Fim da última execução |
+
+Um módulo publica as suas em `GroxModule.metrics(MetricWriter)`.
+
+Alertas que valem a pena:
+
+```promql
+grox_jvm_heap_after_gc_bytes / grox_jvm_heap_max_bytes > 0.85                # perto do OutOfMemoryError
+grox_job_running_seconds > 1800                                              # job preso há mais de 30 min
+increase(grox_job_failures_total[1h]) > 0                                    # job falhando
+grox_db_connections_waiting > 0                                              # faltam conexões
+```
+
 ## Access log
 
 ```yaml
@@ -150,6 +205,7 @@ O `aotCache` faz uma execução de treino da aplicação instalada: ela sobe num
 - O script `bin/<app>` usa o cache quando o arquivo existe.
 - O treino usa a configuração do ambiente, inclusive o banco: rode com as mesmas variáveis de produção.
 - Qualquer `installDist` depois disso apaga o cache: rode `aotCache` por último.
+- O log de subida diz se ele entrou: `AOT cache: em uso`, `recusado pela JVM` (aviso; a app sobe sem ele, mais devagar) ou `não usado`. Fora do Linux, só diz que está configurado.
 - O cache vale para aquele JDK e aquele classpath. Com outro, a JVM avisa e sobe sem ele.
 - Só funciona com classpath de JARs, por isso fica na distribuição e não no `run`.
 

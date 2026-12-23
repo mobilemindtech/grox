@@ -829,7 +829,9 @@ Estilo Spring Boot Actuator, em `grox.management.basePath` (padrão `/actuator`)
 | `/health` | `{"status": "UP", "checks": {"db": {...}, "redis": {...}}}` (cada módulo contribui com as suas verificações em `GroxModule.healthChecks`). Devolve 503 se algo estiver DOWN; `OUT_OF_SERVICE` durante o desligamento | público |
 | `/info` | App, ambiente, versões do Groovy e do Java, horário de início | público |
 | `/metrics` | Requisições ativas e totais, contagem por classe de status, por rota (`controller.action`, `static`, `management`, `security`) com count, errors, avgMs e maxMs, e memória da JVM | `grox.management.metricsAccess` (padrão `[ROLE_ADMIN]` com segurança) |
-| `/prometheus` | As mesmas métricas no formato de exposição do Prometheus | idem |
+| `/prometheus` | As mesmas métricas no formato de exposição do Prometheus: requisições, rotas, JVM (heap, metaspace, GC, CPU), pool de conexões (`grox_db_connections_*`) e jobs (`grox_job_*`). Lista completa no livro, em "Operação" | idem |
+
+**Porta própria:** com `grox.management.port` (ex.: `9404`), os quatro endpoints respondem nessa porta **sem autenticação**, para o Prometheus na rede interna, e a porta da aplicação passa a dar 404 em `/metrics` e `/prometheus` (`/health` e `/info` continuam nas duas). Não publique essa porta. `grox.management.address` limita a interface (padrão: a de `server.address`). Implementação em `ManagementServer`.
 
 ### Access log
 
@@ -1381,6 +1383,7 @@ class BootStrap {
   - O script `bin/<app>` usa o cache quando o arquivo existe.
   - O treino usa a configuração do ambiente (inclusive o banco), então rode com as mesmas variáveis de produção.
   - Qualquer `installDist` depois disso apaga o cache: rode `aotCache` por último.
+  - O log de subida diz se ele entrou: `AOT cache: em uso`, `recusado pela JVM` (aviso; a app sobe sem ele, mais devagar) ou `não usado`. Fora do Linux, só diz que está configurado.
   - O cache vale para aquele JDK e aquele classpath. Com outro, a JVM avisa e sobe sem ele.
 - O log mostra o tempo de cada fase da subida (`Subida por fase`).
 
@@ -1653,6 +1656,7 @@ Na aplicação: `grailsApplication.config.getProperty('api.base')`, `config.getP
 | `dataSource.properties.*` | | Repassado ao HikariCP (`maximumPoolSize`, `connectionTimeout`, `idleTimeout`...), como no Grails: nomes com hífen ou sublinhado viram camelCase, o valor é convertido para o tipo do setter, e as chaves que o HikariCP não tem (as do pool do Tomcat de apps antigas, como `jmxEnabled`, `maxActive`, `maxIdle`) são ignoradas, com um aviso no log |
 | `hibernate.*` | | Repassado ao Hibernate |
 | `grox.management.enabled`, `basePath`, `metricsAccess` | `true`, `/actuator`, `[ROLE_ADMIN]` | Endpoints de gestão |
+| `grox.management.port`, `address` | a da aplicação | Porta própria dos endpoints de gestão, sem autenticação (não publicar) |
 | `grox.accessLog.enabled`, `format` | `false`, `text` | Log de acesso (`text` ou `json`) |
 | `grox.async.timeout` | `60` | Segundos para uma action assíncrona completar (senão, 503) |
 | `grox.schema.update` | `safe` | Com `dbCreate: update`, `safe` só cria tabelas, colunas, FKs e índices, e nunca altera colunas existentes, como o Hibernate 5/GORM clássico. `full` é o comportamento do Hibernate 7, que faz `modify column` quando o mapeamento difere. Vale também com `hibernate.dialect` explícito de MySQL, MariaDB, H2 ou PostgreSQL (trocado pela versão safe da mesma classe) |

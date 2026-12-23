@@ -192,6 +192,8 @@ A extensão `grox { reload = false }` do `build.gradle` desliga a recarga sem pa
 | `grox.management.enabled` | `true` | Liga os endpoints de gestão |
 | `grox.management.basePath` | `/actuator` | Prefixo de `/health`, `/info`, `/metrics` e `/prometheus` |
 | `grox.management.metricsAccess` | `[ROLE_ADMIN]` com segurança ativa | Regras de acesso de `/metrics` e `/prometheus`. `/health` e `/info` são públicos |
+| `grox.management.port` | a da aplicação | Porta própria dos endpoints de gestão, **sem autenticação**: só para a rede interna. Com ela, `/metrics` e `/prometheus` dão 404 na porta da aplicação |
+| `grox.management.address` | o de `server.address` | Interface da porta de gestão |
 | `grox.accessLog.enabled` | `false` | Uma linha por requisição no logger `grox.access` |
 | `grox.accessLog.format` | `text` | `text` (`127.0.0.1 admin "GET /x" 200 12ms usuario.index`) ou `json` |
 

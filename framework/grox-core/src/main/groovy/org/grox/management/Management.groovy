@@ -34,6 +34,8 @@ class Management implements org.grox.http.Endpoint {
     /** Verificações dos módulos ({@code GroxModule.healthChecks}), além da do Redis das sessões. */
     Map<String, java.util.concurrent.Callable<Boolean>> healthChecks = [:]
     volatile boolean shuttingDown
+    /** Há porta própria ({@code grox.management.port}): metrics e prometheus só respondem nela. */
+    boolean separatePort
 
     Management(Config config, GroxApplication application, boolean securityActive) {
         this(config, application, fixed(securityActive))
@@ -67,7 +69,16 @@ class Management implements org.grox.http.Endpoint {
         p in ['/health', '/info'] ? ['permitAll'] : metricsAccess
     }
 
+    /** Pela porta da aplicação. */
     GroxResponse handle(GroxRequest req) {
+        if (separatePort && !(req.path.substring(basePath.length()) in ['/health', '/info'])) {
+            return new GroxResponse(errorStatus: 404)
+        }
+        respond(req)
+    }
+
+    /** Todos os endpoints, sem conferir o acesso (a porta própria chama direto). */
+    GroxResponse respond(GroxRequest req) {
         String p = req.path.substring(basePath.length())
         def resp = new GroxResponse()
         resp.setHeader('Cache-Control', 'no-store')

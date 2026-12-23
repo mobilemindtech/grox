@@ -4,6 +4,8 @@ import groovy.util.logging.Slf4j
 import org.grox.core.reload.Handoff
 import org.grox.http.NettyServer
 import org.grox.http.RequestDispatcher
+import org.grox.management.Management
+import org.grox.management.ManagementServer
 import org.grox.management.StartupProgress
 import org.grox.management.StartupProgressDispatcher
 import org.grox.i18n.MessageSource
@@ -38,6 +40,8 @@ class GroxRuntime implements AutoCloseable {
     final Map<String, Object> defaults = [:]
     RequestDispatcher dispatcher
     NettyServer server
+    /** A porta de gestão ({@code grox.management.port}), ou null se ela for a da aplicação. */
+    ManagementServer managementServer
     private final AtomicBoolean closed = new AtomicBoolean()
     /** Fechada para a próxima geração assumir ({@link #closeForReload}). */
     private final AtomicBoolean retired = new AtomicBoolean()
@@ -91,6 +95,10 @@ class GroxRuntime implements AutoCloseable {
         try {
             doStart(t0, gate)
         } catch (Throwable e) {
+            if (!handoff?.previous) {
+                managementServer?.close()
+                managementServer = null
+            }
             if (gate != null) {
                 gate.progress.failed(e)
                 // a página de progresso mostra a falha a quem a acompanha antes de o servidor fechar
@@ -143,6 +151,7 @@ class GroxRuntime implements AutoCloseable {
         dispatcher = modules.findResult { it.createDispatcher() }
         if (dispatcher == null) throw new IllegalStateException('Nenhum módulo atende as requisições (createDispatcher)')
         RequestDispatcher app = handoff ? handoff.entry : dispatcher
+        openManagementPort()
         if (handoff?.previous) {
             server = handoff.previous.server // o DevReloader troca a entrada depois
         } else if (server == null) {
@@ -163,9 +172,34 @@ class GroxRuntime implements AutoCloseable {
         log.info("Grox iniciado em ${ms}ms: http://localhost:${port} (ambiente: ${application.environmentName}, ${summary.join(', ')})")
         log.info("Subida por fase (ms): ${startupPhases.collect { k, v -> "$k=$v" }.join(', ')}; " +
                 "JVM até aqui: ${java.lang.management.ManagementFactory.runtimeMXBean.uptime}ms")
+        if (!handoff) {
+            AotCache.Status aot = AotCache.current()
+            if (aot.refused) log.warn("AOT cache: ${aot.text}") else log.info("AOT cache: ${aot.text}")
+        }
         if (gate?.reportPath) {
             log.info("Relatório da subida: http://localhost:${port}${gate.reportPath}?${gate.progress.signInQuery()}")
         }
+    }
+
+    /**
+     * {@code grox.management.port}: health, info, metrics e prometheus numa porta só da rede interna. No treino do AOT
+     * cache a porta é livre, como a da aplicação, para não disputar com uma app no ar.
+     */
+    private void openManagementPort() {
+        Management management = module(org.grox.http.HttpModule)?.management
+        Integer port = config.getProperty('grox.management.port', Integer)
+        if (management == null || port == null || (port != 0 && port == config.getProperty('server.port', Integer, 8080))) return
+        management.separatePort = true
+        ManagementServer previous = handoff?.previous?.managementServer
+        if (previous != null) {
+            previous.management = management
+            managementServer = previous
+            return
+        }
+        managementServer = new ManagementServer(
+                config.getProperty('grox.management.address', String, config.getProperty('server.address', String, '0.0.0.0')),
+                Boolean.getBoolean('grox.aot.training') ? 0 : port, management).start()
+        log.info("Gestão (health, métricas) na porta ${managementServer.port}, sem autenticação: não a publique")
     }
 
     private NettyServer newServer(RequestDispatcher entry) {
@@ -309,6 +343,7 @@ class GroxRuntime implements AutoCloseable {
         def shutdown = new GroxModule.Shutdown(false, false, generation)
         if (generation) modules.reverseEach { it.stop(shutdown) }
         server?.close()
+        managementServer?.close()
         if (generation) services?.close()
         modules.reverseEach { it.release(shutdown) }
         log.info('Grox finalizado')

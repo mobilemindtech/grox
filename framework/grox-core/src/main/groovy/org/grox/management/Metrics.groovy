@@ -8,8 +8,15 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.LongAdder
 
-/** Contadores de requisições (total, por status, por rota) e requisições em andamento. */
+/**
+ * Contadores de requisições (total, por status, por rota) e requisições em andamento, mais as métricas lidas na
+ * hora da coleta: as da JVM ({@link JvmMetrics}) e as dos módulos ({@link #contributors}).
+ */
+@groovy.util.logging.Slf4j
 class Metrics {
+
+    /** Quem escreve as métricas dos módulos ({@code GroxModule.metrics}). */
+    final List<java.util.function.Consumer<MetricWriter>> contributors = []
 
     @groovy.transform.CompileStatic
     static class RouteStats {
@@ -73,7 +80,22 @@ class Metrics {
          jvm          : [heapUsedMb    : (rt.totalMemory() - rt.freeMemory()).intdiv(1024 * 1024),
                          heapMaxMb     : rt.maxMemory().intdiv(1024 * 1024),
                          processors    : rt.availableProcessors(),
-                         platformThreads: Thread.allStackTraces.size()]]
+                         platformThreads: Thread.allStackTraces.size()],
+         extra        : sampled().toMap()]
+    }
+
+    /** Uma falha num módulo não derruba a coleta das outras. */
+    private MetricWriter sampled() {
+        MetricWriter out = new MetricWriter()
+        JvmMetrics.write(out)
+        contributors.each { c ->
+            try {
+                c.accept(out)
+            } catch (Exception e) {
+                log.warn("métricas: ${e}")
+            }
+        }
+        out
     }
 
     /** Formato de exposição do Prometheus. */
@@ -90,8 +112,7 @@ class Metrics {
         byRoute.each { k, v -> sb << "grox_route_seconds_sum{route=\"${k}\"} ${v.totalNanos.sum() / 1e9}\n" }
         sb << '# TYPE grox_route_seconds_max gauge\n'
         byRoute.each { k, v -> sb << "grox_route_seconds_max{route=\"${k}\"} ${v.maxNanos.get() / 1e9}\n" }
-        Runtime rt = Runtime.runtime
-        sb << '# TYPE grox_jvm_heap_used_bytes gauge\n' << "grox_jvm_heap_used_bytes ${rt.totalMemory() - rt.freeMemory()}\n"
+        sampled().prometheus(sb)
         sb.toString()
     }
 

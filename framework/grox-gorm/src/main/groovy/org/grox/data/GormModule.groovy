@@ -59,6 +59,18 @@ class GormModule extends GroxModule {
         datastore ? [db: { datastore.dataSource.connection.withCloseable { it.isValid(2) } } as java.util.concurrent.Callable<Boolean>] : [:]
     }
 
+    /** Pool de conexões: perto do máximo ou com threads esperando, o banco virou gargalo. */
+    @Override
+    void metrics(org.grox.management.MetricWriter out) {
+        def ds = datastore?.dataSource
+        def pool = ds?.hikariPoolMXBean
+        if (pool == null) return
+        out.gauge('grox_db_connections_active', pool.activeConnections)
+        out.gauge('grox_db_connections_idle', pool.idleConnections)
+        out.gauge('grox_db_connections_waiting', pool.threadsAwaitingConnection)
+        out.gauge('grox_db_connections_max', ds.maximumPoolSize)
+    }
+
     @Override
     void contributeBeans(Map<String, Object> beans) {
         if (!datastore) return
