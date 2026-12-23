@@ -53,6 +53,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/livros
 ```
 
 - JWT HS256, com as claims `sub` (usuário), `roles`, `tenant`, `uid` (id) e `exp`.
+- Login recusado dá `401` (ou `429` com `Retry-After`, no limite de tentativas) com `{"status", "error", "message", "code"}`: `message` é o texto do `messages.properties` no idioma do `Accept-Language`, e `code`, o código dele (`springSecurity.errors.login.fail`).
 - Token inválido, adulterado ou expirado dá `401`.
 - Contas desativadas e o limite de tentativas valem no `/api/login` (ver [autenticação](seguranca-autenticacao.md#bloqueio-de-login-extensão-grox)).
 - Com o `UserTenantResolver`, o tenant vem da claim `tenant`.

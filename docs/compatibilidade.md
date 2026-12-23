@@ -143,7 +143,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `springSecurityService` (`currentUser`, `principal`, `loggedIn`, `encodePassword`, `reauthenticate`); `principal` sem login é `'anonymousUser'` | ✅ | `authentication` sem login é null (no Spring, um `AnonymousAuthenticationToken`) |
 | Tags `sec:` (`ifLoggedIn`, `ifAnyGranted`, `access`, `username`, `loggedInUserInfo`...) | ✅ | `sec:link` ❌ |
 | HTTP Basic | ✅ | Digest ❌ |
-| spring-security-rest: `/api/login`, JWT HS256, `Bearer`, `refresh_token` + `/oauth/access_token`, `/api/logout` com revogação (memória/Redis) | ✅ | `/api/validate`, JWE/RSA ❌ |
+| spring-security-rest: `/api/login`, JWT HS256, `Bearer`, `refresh_token` + `/oauth/access_token`, `/api/logout` com revogação (memória/Redis) | ✅ | Login recusado: JSON com `message` traduzida e `code` (extensão Grox); `/api/validate`, JWE/RSA ❌ |
 | spring-security-rest: tokens em GORM (`useGorm`, `tokenDomainClassName`) e cabeçalho próprio (`useBearerToken: false`, `headerName`, como `X-Auth-Token`) | ✅ | Refresh só com JWT, como no plugin. Tokens gravados sem hash, como no plugin, para os já emitidos pelo Grails no mesmo banco continuarem valendo. Parâmetro `access_token` no corpo do formulário ❌ |
 | `filterChain.chainMap` com `filters: 'none'` (sem segurança nem sessão) | ✅ | Assets sempre sem segurança, como no Grails |
 | `filterChain.chainMap` com listas de filtros (`JOINED_FILTERS,-x`), primeira entrada que casa | ✅ | Interpretados: sessão, token REST, Basic, anônimo, autorização e tradução de exceção (ver o guia). `rememberMe`, `logoutFilter` e `authenticationProcessingFilter` não mudam nada |

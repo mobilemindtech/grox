@@ -135,7 +135,7 @@ class OperacaoTest {
             eventos.clear()
             // nem com a senha certa; o motivo é o da checagem, sem conferir a senha
             def recusado = c.send('POST', '/api/login', [username: 'joao', password: 'joao'])
-            assert recusado.status() == 401 && TestClient.parse(recusado).message == 'springSecurity.errors.login.locked'
+            assert recusado.status() == 401 && TestClient.parse(recusado).code == 'springSecurity.errors.login.locked'
             assert c.send('GET', '/api/usuarios', null, basic('joao', 'joao')).status() == 401
             assert eventos*.tipo == ['AuthenticationFailureLockedEvent'] * 2 && eventos*.erro == ['LockedException'] * 2
         } finally {

@@ -86,6 +86,8 @@ class SegurancaTest {
         // usuário exclusivo deste teste (o limite é por usuário e por IP+usuário)
         5.times { assert client().send('POST', '/api/login', [username: 'forca-bruta', password: "x${it}"]).status() == 401 }
         def blocked = client().send('POST', '/api/login', [username: 'forca-bruta', password: 'y'])
+        assert TestClient.parse(blocked).code == 'springSecurity.errors.login.throttled'
+        assert TestClient.parse(blocked).message.contains('5')   // com os argumentos, não o código cru
         assert blocked.status() == 429 && blocked.headers().firstValue('Retry-After').get().toInteger() > 0
         def basic = client().send('GET', '/api/usuarios', null, [Authorization: 'Basic ' + 'forca-bruta:z'.bytes.encodeBase64()])
         assert basic.status() == 429
@@ -232,7 +234,9 @@ class SegurancaTest {
         def login = client().send('POST', '/api/login', [username: 'maria', password: 'maria'])
         def body = TestClient.parse(login)
         assert body.username == 'maria' && body.roles == ['ROLE_USER'] && body.token_type == 'Bearer' && body.expires_in == 3600
-        assert client().send('POST', '/api/login', [username: 'maria', password: 'x']).status() == 401
+        def recusado = client().send('POST', '/api/login', [username: 'maria', password: 'x'], ['Accept-Language': 'pt-BR'])
+        def erro = TestClient.parse(recusado)   // a mensagem traduzida, e o código para o cliente
+        assert recusado.status() == 401 && erro.message == 'Usuário ou senha inválidos.' && erro.code == 'springSecurity.errors.login.fail'
 
         def maria = client()
         maria.bearer = body.access_token

@@ -390,7 +390,7 @@ class SecurityFilter {
     /** 429 com Retry-After (login REST e Basic bloqueados pelo limite de tentativas). */
     private SecurityOutcome tooManyAttempts(GroxRequest req, String username) {
         long wait = throttle?.retryAfter(req.clientAddr, username) ?: 60L
-        SecurityOutcome o = SecurityOutcome.json(429, JsonOutput.toJson([status: 429, error: 'Too Many Requests', message: THROTTLED]))
+        SecurityOutcome o = SecurityOutcome.json(429, JsonOutput.toJson([status: 429, error: 'Too Many Requests', message: loginErrorMessage(req, THROTTLED), code: THROTTLED]))
         o.response.setHeader('Retry-After', wait.toString())
         o
     }
@@ -438,7 +438,7 @@ class SecurityFilter {
         String password = body instanceof Map ? ((Map) body).password?.toString() : req.getParameter('password')
         def (Authentication auth, String error) = authenticate(username, password, 'bearer', req)
         if (error == THROTTLED) return tooManyAttempts(req, username)
-        if (auth == null) return SecurityOutcome.json(401, JsonOutput.toJson([status: 401, error: 'Unauthorized', message: error]))
+        if (auth == null) return SecurityOutcome.json(401, JsonOutput.toJson([status: 401, error: 'Unauthorized', message: loginErrorMessage(req, error), code: error]))
         GroxUser user = auth.principal
         if (jwt == null) {
             // GORM: token opaco, sem expiração nem refresh (como o AccessToken do plugin)
@@ -567,10 +567,15 @@ class SecurityFilter {
     private void flashLoginError(GroxRequest req, String code) {
         GroxSession s = session(req, true)
         FlashScope flash = (FlashScope) s.getAttribute(FlashScope.KEY) ?: new FlashScope()
+        flash.put('message', loginErrorMessage(req, code))
+        s.setAttribute(FlashScope.KEY, flash)
+    }
+
+    /** Texto do erro de login no idioma da requisição (o próprio código se não houver mensagem). */
+    private String loginErrorMessage(GroxRequest req, String code) {
         String lang = req.getHeader('Accept-Language')?.tokenize(',;')?.find()?.trim()
         Locale locale = lang && lang != '*' ? Locale.forLanguageTag(lang) : null   // null: locale padrão da app
-        flash.put('message', messages?.getMessage(code, loginErrorArgs(code), code, locale) ?: code)
-        s.setAttribute(FlashScope.KEY, flash)
+        messages?.getMessage(code, loginErrorArgs(code), code, locale) ?: code
     }
 
     Map<String, Object> loginModel(GroxRequest req) {
