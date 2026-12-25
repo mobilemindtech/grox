@@ -1,5 +1,6 @@
 package org.grox.core
 
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -7,7 +8,10 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZonedDateTime
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Function
+import java.util.regex.Matcher
+import java.util.regex.Pattern
 
 /**
  * Conversão de texto (parâmetros, JSON) em tipos simples: números, booleanos, datas, enums. Usada por
@@ -99,6 +103,41 @@ class Conversions {
             return primitiveDefault(type)
         }
         value
+    }
+
+    private static final Map<String, List<Pattern>> LOCAL_NUMBERS = new ConcurrentHashMap<>()
+
+    /**
+     * Número digitado no formato do locale ({@code 1.234,56} em pt-BR) no formato do Java ({@code 1234.56}), como o binding
+     * do Grails. O que não segue o formato volta como veio. Ao contrário do Grails, que lê {@code 99.90} em pt-BR como
+     * 9990, o ponto só é separador de milhar com grupos de três dígitos: {@code <input type="number">} envia {@code 99.90}
+     * em qualquer idioma.
+     */
+    @groovy.transform.CompileStatic
+    static String localNumber(String s, Class<?> type, Locale locale) {
+        if (locale == null || !(type.primitive ? type != boolean && type != char : Number.isAssignableFrom(type))) return s
+        boolean plain = true    // só dígitos e sinal: não depende do locale
+        for (int i = 0; i < s.length() && plain; i++) {
+            char c = s.charAt(i)
+            plain = (c >= (char) 48 && c <= (char) 57) || c == (char) 45
+        }
+        if (plain) return s
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale)
+        char decimal = symbols.decimalSeparator, group = symbols.groupingSeparator
+        List<Pattern> patterns = LOCAL_NUMBERS.computeIfAbsent("${decimal}${group}".toString()) {
+            String d = Pattern.quote(String.valueOf(decimal))
+            // o separador de milhar do francês e de outros é um espaço especial, que ninguém digita
+            String g = Character.isSpaceChar(group) ? '[ \\u00A0\\u202F]' : Pattern.quote(String.valueOf(group))
+            [Pattern.compile("([-+]?[1-9]\\d{0,2}(?:${g}\\d{3})+)(?:${d}(\\d*))?"), Pattern.compile("([-+]?\\d*)${d}(\\d*)")]
+        }
+        for (Pattern p : patterns) {
+            Matcher m = p.matcher(s)
+            if (!m.matches()) continue
+            String fraction = m.group(2)
+            String whole = m.group(1).replaceAll(/[^\d+-]/, '')
+            return fraction ? whole + '.' + fraction : whole
+        }
+        s
     }
 
     static final List<String> DEFAULT_DATE_FORMATS = ["yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX",

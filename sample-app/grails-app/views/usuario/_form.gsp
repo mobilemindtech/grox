@@ -4,6 +4,7 @@
             <li><g:message error="${erro}"/></li>
         </g:eachError>
     </ul>
+    <!-- <fmt:erros bean="${usuario}"/> -->
 </g:hasErrors>
 <p class="${hasErrors(bean: usuario, field: 'nome', 'com-erro')}">
     <label for="nome"><g:message code="usuario.nome"/></label>

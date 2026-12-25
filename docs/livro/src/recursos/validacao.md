@@ -177,9 +177,17 @@ def update(Usuario usuario) {
 
 - o erro sobrevive ao `validate()`, e o campo não recebe também o erro de `nullable`;
 - códigos, do mais específico ao genérico: `typeMismatch.sample.Usuario.idade`, `typeMismatch.idade`, `typeMismatch.java.lang.Integer`, `typeMismatch`;
-- mensagens padrão em pt e en.
+- mensagens padrão em pt e en. `erro.defaultMessage` traz o texto do código mais genérico, com os marcadores (`{0}`), para a app formatar com `MessageFormat`.
 
 Parâmetros simples de action (`show(Long id)`) com valor inválido viram `null`, sem erro.
+
+### Números
+
+Números em texto seguem o locale da requisição, como no Grails: em pt-BR, `123,45` e `1.234,56` viram `123.45` e `1234.56`. Vale para propriedades numéricas de domain classes e command objects e para parâmetros simples de action. Os números do JSON não são texto e não mudam.
+
+Uma diferença proposital: o ponto só é separador de milhar com grupos de três dígitos. `99.90`, que o `<input type="number">` envia em qualquer idioma, continua sendo `99.90`; o Grails o leria como `9990` em pt-BR. Já `1.234` é `1234`, como no Grails.
+
+`params.double('x')` e os demais conversores do `params` usam o formato do Java (`123.45`), como no Grails.
 
 ### Datas
 

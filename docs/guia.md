@@ -346,6 +346,7 @@ Livro.createCriteria().list {
   - O erro **sobrevive ao `validate()`**, e o campo não recebe também o erro de nullable.
   - Códigos: `typeMismatch.<Classe>.<prop>`, `typeMismatch.<prop>`, `typeMismatch.java.lang.Integer`, `typeMismatch`.
   - Mensagens padrão em pt e en.
+- **Números em texto** seguem o locale da requisição, como no Grails (`1.234,56` em pt-BR). O ponto só é milhar com grupos de três dígitos: `99.90`, enviado pelo `<input type="number">`, continua `99.90` (o Grails leria `9990`).
 - Associações aceitam `grupo.id=3` (params), `{"grupo": {"id": 3}}` (JSON) ou `grupo=3`. Id vazio ou `null` limpa a associação.
 - **Mapa aninhado de associação**, como no `GrailsWebDataBinder`: com `id` encontrado, as demais chaves (`grupo.nome=x`) são vinculadas no grupo associado; sem `id` (ou com um que não existe), no grupo já associado ou num novo. No `hasMany`, cada mapa com `id` atualiza a entidade, e sem `id` vira uma nova. Vale a lista branca da classe associada (sem `id`, `version`, `dateCreated`, `lastUpdated`, `bindable: false` nem propriedades sem setter); `include`/`exclude` aceitam caminhos (`'grupo.nome'`, `'grupo.*'`). Erros de conversão ficam no objeto aninhado.
 - Argumento de action do tipo domain: se a requisição traz `id`, a entidade é **carregada** e recebe o binding (`null` se não existir); senão é criada uma nova. Nos dois casos `validate()` já foi chamado, então basta checar `usuario.hasErrors()`.

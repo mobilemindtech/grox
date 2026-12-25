@@ -15,10 +15,13 @@ class ValidationTagLib implements TagLibApi {
         if (errorsOf(attrs)) out << body()
     }
 
-    /** {@code <g:eachError bean="${u}" var="erro"><li><g:message error="${erro}"/></li></g:eachError>} */
+    /**
+     * {@code <g:eachError bean="${u}" var="erro"><li><g:message error="${erro}"/></li></g:eachError>}. Sem {@code var}, o
+     * corpo recebe o erro em {@code it}, também quando é um closure ({@code g.eachError(bean: u) { it.field }}).
+     */
     def eachError = { Map attrs, body ->
-        String var = attrs.var?.toString() ?: 'it'
-        errorsOf(attrs).each { Object e -> out << body([(var): e]) }
+        String var = attrs.var?.toString()
+        errorsOf(attrs).each { Object e -> out << body(var ? [(var): e] : e) }
     }
 
     /** {@code <g:renderErrors bean="${u}"/>} → {@code <ul class="errors"><li>...</li></ul>} */

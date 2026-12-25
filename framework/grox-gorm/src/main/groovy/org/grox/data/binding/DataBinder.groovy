@@ -38,7 +38,14 @@ class DataBinder {
 
     /** Conversão do binding de dados da requisição: considera os editores dos beans PropertyEditorRegistrar. */
     static Object bindValue(Object value, Class<?> type) {
-        convert(value, type, true)
+        convert(local(value, type), type, true)
+    }
+
+    /** Texto numérico no formato do locale da requisição ({@link Conversions#localNumber}); os demais valores, como vieram. */
+    private static Object local(Object value, Class<?> type) {
+        Object v = value instanceof Collection ? (((Collection) value) ? ((Collection) value).iterator().next() : null) : value
+        v instanceof CharSequence && !Collection.isAssignableFrom(type) ?
+                Conversions.localNumber(v.toString().trim(), type, org.grox.http.CurrentRequest.orNull()?.locale) : value
     }
 
     /** @param editors só no binding de dados ({@link #bindValue}); conversões internas do framework não os usam */
@@ -328,6 +335,7 @@ class DataBinder {
         if (v == null || type.isInstance(v) || Collection.isAssignableFrom(type)) return false
         String s = v.toString().trim()
         if (s.isEmpty()) return false
+        s = Conversions.localNumber(s, type, org.grox.http.CurrentRequest.orNull()?.locale)
         Closure conv = CONVERTERS[type]
         try {
             if (conv != null) conv.call(type == String ? v.toString() : s)

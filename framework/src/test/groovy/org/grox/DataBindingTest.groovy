@@ -108,6 +108,60 @@ class DataBindingTest {
         assert DataBinder.convert('1.5', BigDecimal) == 1.5G
     }
 
+    static class Lancamento {
+        double valor
+        BigDecimal limite
+        Integer quantidade
+        String texto
+        static constraints = { limite nullable: true; quantidade nullable: true; texto nullable: true, maxSize: 3 }
+    }
+
+    private static comLocale(String tag, Closure c) {
+        def scope = [getLocale: { -> Locale.forLanguageTag(tag) }] as org.grox.http.RequestScope
+        org.grox.http.CurrentRequest.with(scope, c)
+    }
+
+    @Test
+    void 'numero no formato do locale da requisicao, como no Grails'() {
+        def n = { String s, String tag, Class t = Double -> org.grox.core.Conversions.localNumber(s, t, Locale.forLanguageTag(tag)) }
+        assert n('123,45', 'pt-BR') == '123.45' && n('1.234.567,8', 'pt-BR') == '1234567.8' && n('-0,5', 'pt-BR') == '-0.5'
+        assert n('1.234', 'pt-BR', Integer) == '1234' && n('42', 'pt-BR') == '42' && n('10,', 'pt-BR') == '10'
+        // <input type="number"> envia ponto em qualquer idioma: o Grails leria 9990
+        assert n('99.90', 'pt-BR') == '99.90' && n('0.123', 'pt-BR') == '0.123'
+        assert n('1,234.56', 'en') == '1234.56' && n('123,45', 'en') == '123,45'
+        assert n('1 234,5', 'fr') == '1234.5'
+        assert n('abc', 'pt-BR') == 'abc' && n('1,2,3', 'pt-BR') == '1,2,3' && n('1,5', 'pt-BR', String) == '1,5'
+
+        comLocale('pt-BR') {
+            def l = (Lancamento) DataBinder.bind(new Lancamento(), [valor: '123,45', limite: ' 1.500,00 ', quantidade: ['1.000'], texto: '1,5'])
+            assert l.valor == 123.45d && l.limite == 1500.00G && l.quantidade == 1000 && l.texto == '1,5'
+            assert !DataBinder.mismatch('123,45', double) && DataBinder.mismatch('12x', double)
+            // o número do JSON não é texto: não passa pelo locale
+            assert ((Lancamento) DataBinder.bind(new Lancamento(), [valor: 1.234G, limite: 2.5d])).with { valor == 1.234d && limite == 2.5G }
+        }
+        comLocale('en') { assert DataBinder.mismatch('123,45', double) }
+        assert DataBinder.mismatch('123,45', double)      // fora de uma requisição, só o formato do Java
+    }
+
+    @Test
+    void 'erro de validacao tem a mensagem padrao do locale, com os marcadores'() {
+        def anterior = org.grox.data.json.GormJson.messages
+        org.grox.data.json.GormJson.messages = new org.grox.i18n.MessageSource(getClass().classLoader, 'nao-existe', Locale.ENGLISH)
+        try {
+            def e = new org.grox.data.validation.FieldError(objectName: 'x.Livro', field: 'titulo', codes: ['x.Livro.titulo.nullable', 'default.null.message'],
+                    arguments: ['titulo', 'Livro', null] as Object[])
+            comLocale('pt-BR') {
+                assert e.getDefaultMessage() == 'O campo [{0}] da classe [{1}] não pode ser nulo'
+                assert java.text.MessageFormat.format(e.defaultMessage, e.getArguments()) == 'O campo [titulo] da classe [Livro] não pode ser nulo'
+            }
+            assert e.defaultMessage == 'Property [{0}] of class [{1}] cannot be null'
+            e.defaultMessage = 'minha'
+            assert e.defaultMessage == 'minha'
+        } finally {
+            org.grox.data.json.GormJson.messages = anterior
+        }
+    }
+
     static class Conta {
         String nome
         String tenant

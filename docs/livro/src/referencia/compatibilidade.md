@@ -80,6 +80,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Interceptors (`*Interceptor`: `match`/`matchAll`/`excludes`, `before`/`after`/`afterView`, `order`, `model`/`view`) | ✅ | `beforeInterceptor`/`afterInterceptor` (Grails 2) ❌ |
 | Interceptor: `modelAndView` e `throwable` | ✅ | |
 | Command objects com constraints (`Validateable`) e domain classes como argumento (carregadas por id) | ✅ | Domain com id só recebe o binding em POST/PUT/PATCH; sem id, `null` em GET (como o `initializeCommandObject` do Grails) |
+| Números no binding pelo locale da requisição (`1.234,56`) | ✅ | `99.90` em pt-BR é `99.90`, e não `9990` |
 | Erros de conversão no binding (`typeMismatch`) | ✅ | Parâmetros simples de action (`show(Long id)`) com valor inválido viram `null` sem erro |
 | `@BindingFormat('dd/MM/yyyy')` | ✅ | Date, java.time e números |
 | Binding de mapa aninhado de associação (`autor.nome`, `{"autor": {"id": 3, "nome": ...}}`, `hasMany` com mapas) pela lista branca da classe associada; caminhos no `include`/`exclude` | ✅ | Como o Grails 7 e o 8.0.2+ |

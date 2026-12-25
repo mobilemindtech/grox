@@ -98,6 +98,8 @@ class RecursosTest {
         def form = admin.form('/usuario/save', [nome: 'Tipo', email: 'tipo@x.com', idade: 'abc'])
         assert form.status() == 422 && form.body().contains('<li>O campo [idade] deve ser um número válido</li>')
         assert form.body().contains('value="abc"')
+        // a app formata os erros por conta própria (g.eachError com closure e getDefaultMessage)
+        assert form.body().contains('<!-- [idade: O campo [idade] da classe [Usuario] com o valor [abc] é inválido] -->')
         def json = new TestClient(base).withToken('admin', 'admin').send('POST', '/api/usuarios', [nome: 'Tipo', email: 'tipo@x.com', idade: 'doze'])
         assert json.status() == 422
         def e = TestClient.parse(json).errors

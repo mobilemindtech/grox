@@ -30,6 +30,15 @@ class FormatacaoTagLib {
         out << Grupo.list(sort: 'nome').collect { "${it.nome}: ${it.usuarios ? it.usuarios.size() : 0}" }.join(', ')
     }
 
+    /** Erros formatados pela própria app: {@code g.eachError} com closure e a mensagem padrão do erro, como no Grails. */
+    def erros = { attrs ->
+        def texto = new StringBuilder()
+        g.eachError(bean: attrs.bean) {
+            texto << "[${it.field}: " << java.text.MessageFormat.format(it.getDefaultMessage(), it.getArguments()) << ']'
+        }
+        out << texto
+    }
+
     def badge = { attrs, body ->
         out << '<span class="badge">' << body() << '</span>'
     }

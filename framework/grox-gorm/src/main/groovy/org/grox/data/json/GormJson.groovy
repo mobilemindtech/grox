@@ -21,11 +21,11 @@ class GormJson {
     /** As mensagens da aplicação ({@code messages*.properties}); definidas pelo {@code GormModule}. */
     static volatile MessageSource messages
 
-    /** Mensagem de um erro de validação no locale da requisição corrente (sem requisição, a padrão do erro). */
+    /** Mensagem de um erro de validação no locale da requisição corrente (sem requisição, no padrão). */
     static final Function<FieldError, String> REQUEST_MESSAGES = { FieldError fe ->
         def scope = CurrentRequest.orNull()
         MessageSource m = messages
-        m != null && scope != null ? m.getMessage(fe, scope.locale) : null
+        m?.getMessage(fe, scope?.locale)
     } as Function<FieldError, String>
 
     static final JsonGenerator GENERATOR = new JsonGenerator.Options()
