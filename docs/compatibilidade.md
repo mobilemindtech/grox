@@ -91,6 +91,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | Codecs `encodeAsHTML/URL/JSON/JavaScript/Raw`, `encodeAsMD5/SHA1/SHA256` (e `...Bytes`), `encodeAsBase64/Hex` | ✅ | Configuração de codec padrão ❌. Como no Grails, o que `encodeAsHTML/JavaScript/URL` devolveu não é codificado de novo pelo `${}` nem pelas tags (registro por requisição) |
 | Asset pipeline: `grails-app/assets`, `require`/`require_tree`/`require_self`, `url()` no CSS, digest e manifest no build, tags `asset:javascript/stylesheet/image/link/assetPath/assetPathExists` | ✅ | Implementação própria: o asset-pipeline-core 5.0.9 não roda no Groovy 6 e a 5.2.0-RC exige o GraalVM. Sem Babel/ES6, SASS, LESS, minificação, gzip nem modo "bundle=false" |
 | Pré-compilação das GSPs no build | ✅ | Plugin `org.grox.app` (`compileGsp`). Em desenvolvimento, compilação sob demanda com reload |
+| Proxies lazy do Hibernate gerados no build | ✅ (extensão Grox) | Opcional: `grox { precompileProxies = true }` (`compileProxies`) |
 | Recarga de controllers, services e domain classes no `run` | ✅ | Com classloaders por geração, sem spring-loaded nem devtools. Recarga leve para artefatos e completa para domain e `src/` (ver guia). Também acompanha as bibliotecas `org.grox.lib` do mesmo build (no Grails, plugins locais com `grails { plugins { implementation project(...) } }`) |
 
 ## Dados

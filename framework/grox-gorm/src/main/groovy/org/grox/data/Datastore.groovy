@@ -123,13 +123,7 @@ class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateData
      */
     private int skipUnneededProxies(org.hibernate.boot.Metadata metadata, String mode) {
         if (mode == 'all') return 0
-        Set<String> targets = domains.values().collectMany { DomainClass d ->
-            d.persistentProperties.values().findAll { it.kind == DomainProperty.Kind.MANY_TO_ONE || (it.kind == DomainProperty.Kind.ONE_TO_ONE && !it.mappedBy) }.collect { it.referencedType.name }
-        } as Set<String>
-        // herança: o proxy de uma classe da hierarquia vale para as demais (um many-to-one para Animal carrega Cachorro)
-        domains.values().findAll { it.inHierarchy && it.root.type.name in targets || it.inHierarchy && it.type.name in targets }.each { DomainClass d ->
-            domains.values().findAll { it.root.is(d.root) }.each { targets << it.type.name }
-        }
+        Set<String> targets = proxyTargets(domains.values())
         int n = 0
         metadata.entityBindings.each { org.hibernate.mapping.PersistentClass pc ->
             if (pc.lazy && !(pc.className in targets)) {
@@ -138,6 +132,18 @@ class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateData
             }
         }
         n
+    }
+
+    /** As entidades com proxy lazy no modo {@code auto}: também as que o {@link ProxyPrecompiler} gera no build. */
+    static Set<String> proxyTargets(Collection<DomainClass> domains) {
+        Set<String> targets = domains.collectMany { DomainClass d ->
+            d.persistentProperties.values().findAll { it.kind == DomainProperty.Kind.MANY_TO_ONE || (it.kind == DomainProperty.Kind.ONE_TO_ONE && !it.mappedBy) }.collect { it.referencedType.name }
+        } as Set<String>
+        // herança: o proxy de uma classe da hierarquia vale para as demais (um many-to-one para Animal carrega Cachorro)
+        domains.findAll { it.inHierarchy && it.root.type.name in targets || it.inHierarchy && it.type.name in targets }.each { DomainClass d ->
+            domains.findAll { it.root.is(d.root) }.each { targets << it.type.name }
+        }
+        targets
     }
 
     /** O {@code SessionFactory}; com {@code async}, espera o fim da inicialização do Hibernate. */

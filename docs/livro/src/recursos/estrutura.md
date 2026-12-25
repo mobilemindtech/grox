@@ -72,6 +72,7 @@ application { mainClass = 'sample.Application' }
 grox {
     appDir = 'grails-app'     // padrão: grox-app se existir, senão grails-app
     precompileGsp = true      // padrão: pré-compila as GSPs no build
+    precompileProxies = false // padrão: true gera no build os proxies lazy do Hibernate
     fastDevStartup = true     // padrão: run com JIT só C1
     reload = true             // padrão: recarga de classes no run
 }
@@ -83,7 +84,7 @@ O plugin aplica `groovy` e `application` e:
 - mapeia `grails-app/conf` e `grails-app/i18n` como resources, e `grails-app/views` como `views/` no classpath;
 - configura o `run` no diretório do projeto (reload de views) e com `development` como ambiente padrão; as tarefas de teste usam `test`;
 - liga a [recarga de classes](recarga.md) no `run` e a compilação incremental do Groovy;
-- adiciona as tarefas `compileGsp` (pré-compila as views; erro de GSP falha o build com arquivo e linha), `assetCompile` (assets com digest), `groxPackageIndex` (índice de pacotes) e `aotCache` (AOT cache para produção).
+- adiciona as tarefas `compileGsp` (pré-compila as views; erro de GSP falha o build com arquivo e linha), `assetCompile` (assets com digest), `compileProxies` (proxies do Hibernate, desligada por padrão), `groxPackageIndex` (índice de pacotes) e `aotCache` (AOT cache para produção).
 
 Detalhes de cada tarefa e opção em [Plugins e tarefas Gradle](../referencia/gradle.md).
 

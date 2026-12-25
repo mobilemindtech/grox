@@ -26,10 +26,13 @@ class GormModule extends GroxModule {
     @groovy.transform.CompileStatic
     List<ArtefactType> getArtefactTypes() {
         [new ArtefactType('DataService', ArtefactType.MARKER, true, { Class<?> c -> DataServices.isDataService(c) } as java.util.function.Predicate<Class<?>>),
-         // abstrata só com a marca da AST (raiz de hierarquia em grails-app/domain); uma base abstrata em src não é entidade
-         new ArtefactType('Domain', ArtefactType.MARKER + 10, true, { Class<?> c ->
-             !c.interface && GormEntity.isAssignableFrom(c) && (ArtefactType.concrete(c) || c.isAnnotationPresent(AbstractEntity))
-         } as java.util.function.Predicate<Class<?>>)]
+         new ArtefactType('Domain', ArtefactType.MARKER + 10, true, { Class<?> c -> entity(c) } as java.util.function.Predicate<Class<?>>)]
+    }
+
+    /** Abstrata só com a marca da AST (raiz de hierarquia em grails-app/domain); uma base abstrata em src não é entidade. */
+    @groovy.transform.CompileStatic
+    static boolean entity(Class<?> c) {
+        !c.interface && GormEntity.isAssignableFrom(c) && (ArtefactType.concrete(c) || c.isAnnotationPresent(AbstractEntity))
     }
 
     /** Hibernate só sobe se houver domain classes ou {@code dataSource} configurado. */

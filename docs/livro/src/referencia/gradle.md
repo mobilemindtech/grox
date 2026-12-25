@@ -26,6 +26,7 @@ application { mainClass = 'minhaapp.Application' }
 grox {
     appDir = 'grails-app'     // padrão: grox-app se existir, senão grails-app
     precompileGsp = true      // padrão
+    precompileProxies = false // padrão
     fastDevStartup = true     // padrão
     reload = true             // padrão
 }
@@ -44,7 +45,7 @@ Aplica os plugins `groovy` e `application` e:
 | `run` | Roda no diretório do projeto (views com reload), com `-Dgrox.env.default=development`, JIT só C1 e recarga de classes |
 | `test` | Todas as tarefas `Test` com `-Dgrox.env.default=test` |
 | `startScripts` | O script `bin/<app>` usa `lib/grox.aot` quando existe |
-| Tarefas novas | `compileGsp`, `assetCompile`, `groxReloadStamp`, `aotCache` |
+| Tarefas novas | `compileGsp`, `compileProxies`, `assetCompile`, `groxReloadStamp`, `aotCache` |
 
 ### Extensão `grox { }`
 
@@ -52,6 +53,7 @@ Aplica os plugins `groovy` e `application` e:
 |---|---|---|
 | `appDir` | `grox-app` se existir, senão `grails-app` | Diretório do layout. Com outro nome, o plugin passa `-Dgrox.appDir` à compilação (a AST reconhece os artefatos por ele), ao `run` e aos testes. Também no `org.grox.lib` *(extensão Grox)* |
 | `precompileGsp` | `true` | Pré-compila as GSPs no build. Um erro de GSP falha o build com arquivo e linha |
+| `precompileProxies` | `false` | Gera no build os proxies lazy do Hibernate e os põe no jar: subida mais rápida e menos memória. Ver [Operação](../recursos/operacao.md#proxies-do-hibernate-no-build) *(extensão Grox)* |
 | `fastDevStartup` | `true` | `run` com `-XX:TieredStopAtLevel=1` (JIT só C1): sobe de 25% a 40% mais rápido. Desligue para medir desempenho |
 | `reload` | `true` | `run` com recarga de classes em development (passa as propriedades `grox.reload.*` à app) |
 | `source(dir) { include/exclude }` | nenhuma | Raiz de código fora do projeto, com o layout do Grails (`grails-app/` e `src/main/`); padrões relativos à raiz. Um arquivo de mesmo caminho numa raiz posterior (que os padrões dela aceitem) ou no projeto substitui o da raiz. Também no `org.grox.lib` *(extensão Grox)*. Ver [Build paralelo](../migracao/build-paralelo.md) |
@@ -62,6 +64,7 @@ Aplica os plugins `groovy` e `application` e:
 | Tarefa | Grupo | O que faz |
 |---|---|---|
 | `compileGsp` | build | Pré-compila `grails-app/views` (classe `org.grox.view.gsp.GspPrecompiler`) para `build/gsp-classes`, que entra no classpath e no jar. Pulada sem o diretório de views ou com `precompileGsp = false` |
+| `compileProxies` | build | Gera os proxies lazy das domain classes (classe `org.grox.data.ProxyPrecompiler`) em `build/proxy-classes`, que entra só no jar. Não sobe a app nem abre o banco. Pulada sem `precompileProxies = true` |
 | `assetCompile` | build | Processa `grails-app/assets` (diretivas `require`, digest, `manifest.properties`) para `build/assets` (`META-INF/assets` no classpath). Pulada sem o diretório |
 | `groxPackageIndex` | | Lista em `META-INF/grox/packages` os pacotes dos fontes de `grails-app/`, e `class:Nome` para fontes sem `package` |
 | `groxPatch` | | Só com `patches`: copia os originais alterados para `build/grox-patched` e aplica os patches (`patch -p1`). Um patch que não se aplica mais falha o build |

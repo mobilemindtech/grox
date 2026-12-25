@@ -23,6 +23,7 @@ import org.gradle.api.tasks.SourceSet
  *   <li>índice de pacotes dos artefatos ({@code META-INF/grox/packages}, ver {@link GroxLayout})</li>
  *   <li>{@code run} a partir do diretório do projeto (reload de views em desenvolvimento)</li>
  *   <li>{@code compileGsp}: pré-compila as views (incluídas no classpath e no jar)</li>
+ *   <li>{@code compileProxies}: gera os proxies lazy do Hibernate para o jar ({@code grox.precompileProxies}, desligado)</li>
  *   <li>{@code assetCompile}: processa grails-app/assets (require, digest, manifest)</li>
  *   <li>{@code run} com JIT só C1 ({@code grox.fastDevStartup}), para subir mais rápido</li>
  *   <li>{@code run} com recarga de classes ({@code grox.reload}): diretórios de saída e o Gradle contínuo
@@ -42,6 +43,7 @@ class GroxAppPlugin implements Plugin<Project> {
         project.pluginManager.apply('application')
         GroxExtension ext = project.extensions.create('grox', GroxExtension)
         ext.precompileGsp.convention(true)
+        ext.precompileProxies.convention(false)
         ext.fastDevStartup.convention(true)
         ext.reload.convention(true)
 
@@ -140,6 +142,23 @@ fi''')
             t.argumentProviders.add(new GspArgs(viewsDir, gspOutput, main.output.classesDirs))
         }
         main.output.dir([builtBy: compileGsp], gspOutput)
+
+        def proxyOutput = project.layout.buildDirectory.dir('proxy-classes')
+        def precompileProxies = ext.precompileProxies
+        def mainClass = project.extensions.getByType(org.gradle.api.plugins.JavaApplication).mainClass
+        def compileProxies = project.tasks.register('compileProxies', JavaExec) { JavaExec t ->
+            t.group = 'build'
+            t.description = 'Gera os proxies lazy do Hibernate das domain classes (grox { precompileProxies = true })'
+            t.onlyIf { precompileProxies.get() }
+            t.dependsOn('compileGroovy', 'processResources')
+            t.outputs.dir(proxyOutput)
+            t.mainClass.set('org.grox.data.ProxyPrecompiler')
+            t.classpath = project.files(main.output.classesDirs, main.output.resourcesDir) + project.configurations.getByName('runtimeClasspath')
+            t.argumentProviders.add(new ProxyArgs(mainClass, proxyOutput))
+        }
+        // só no jar: na recarga do run, as domain classes ficam noutro classloader, e o proxy precisa ser do mesmo
+        def proxyClasses = project.files(precompileProxies.map { it ? [proxyOutput.get()] : [] }).builtBy(compileProxies)
+        project.tasks.named('jar', org.gradle.jvm.tasks.Jar).configure { t -> t.from(proxyClasses) }
 
         def assetOutput = project.layout.buildDirectory.dir('assets')
         // assets não se mesclam: vêm do projeto ou da última raiz externa que os tem
@@ -274,6 +293,21 @@ fi''')
         @Override
         Iterable<String> asArguments() {
             [new File(home.get(), "bin/${appName}").absolutePath]
+        }
+    }
+
+    static class ProxyArgs implements CommandLineArgumentProvider, Serializable {
+        private final Provider<String> mainClass
+        private final Provider<Directory> output
+
+        ProxyArgs(Provider<String> mainClass, Provider<Directory> output) {
+            this.mainClass = mainClass
+            this.output = output
+        }
+
+        @Override
+        Iterable<String> asArguments() {
+            [mainClass.get(), output.get().asFile.absolutePath]
         }
     }
 

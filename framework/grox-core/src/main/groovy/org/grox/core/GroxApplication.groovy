@@ -32,9 +32,7 @@ class GroxApplication {
     void scan(List<ArtefactType> types) {
         List<ArtefactType> ordered = types.toSorted { ArtefactType a, ArtefactType b -> a.precedence <=> b.precedence }
         artefacts.clear()
-        Set<String> names = new LinkedHashSet<>()
-        for (String pkg : scanPackages()) names.addAll(ClassScanner.scan(classLoader, pkg))
-        names.addAll(defaultPackageClasses())
+        Set<String> names = classNames(classLoader, basePackage)
         // laço simples: um closure por classe e por tipo pesava na subida (perfil JFR)
         for (String name : names) {
             Class<?> c = Class.forName(name, false, classLoader)
@@ -50,12 +48,24 @@ class GroxApplication {
         }
     }
 
+    /** As classes onde se procuram artefatos: o pacote da aplicação e os índices {@link #PACKAGE_INDEX}. */
+    @groovy.transform.CompileStatic
+    static Set<String> classNames(ClassLoader classLoader, String basePackage) {
+        Set<String> names = new LinkedHashSet<>()
+        for (String pkg : scanPackages(classLoader, basePackage)) names.addAll(ClassScanner.scan(classLoader, pkg))
+        names.addAll(defaultPackageClasses(classLoader))
+        names
+    }
+
     /** Arquivo gerado pelos plugins Gradle com os pacotes dos fontes de {@code grails-app/}. */
     static final String PACKAGE_INDEX = 'META-INF/grox/packages'
 
     /** Classes de {@code grails-app/} sem {@code package} (linhas {@code class:Nome} dos índices), que existem. */
     @groovy.transform.CompileStatic
-    List<String> defaultPackageClasses() {
+    List<String> defaultPackageClasses() { defaultPackageClasses(classLoader) }
+
+    @groovy.transform.CompileStatic
+    static List<String> defaultPackageClasses(ClassLoader classLoader) {
         Set<String> result = new LinkedHashSet<>()
         for (URL url : Collections.list(classLoader.getResources(PACKAGE_INDEX))) {
             url.getText('UTF-8').readLines().each { String l ->
@@ -71,7 +81,10 @@ class GroxApplication {
      * bibliotecas {@code org.grox.lib}), sem os já cobertos por um pacote pai da lista.
      */
     @groovy.transform.CompileStatic
-    List<String> scanPackages() {
+    List<String> scanPackages() { scanPackages(classLoader, basePackage) }
+
+    @groovy.transform.CompileStatic
+    static List<String> scanPackages(ClassLoader classLoader, String basePackage) {
         Set<String> all = new TreeSet<>([basePackage])
         for (URL url : Collections.list(classLoader.getResources(PACKAGE_INDEX))) {
             url.getText('UTF-8').readLines().each { String l -> if (l.trim() && !l.trim().startsWith('class:')) all << l.trim() }

@@ -60,7 +60,7 @@ O que ainda cria sessão para um anônimo: escrever no flash ou na sessão (`ses
 ## Banco de dados
 
 - **N+1:** o Grox já usa `hibernate.default_batch_fetch_size: 16`: uma lista com associações lazy faz 2 consultas em vez de N+1. Para telas com muitas associações, aumente; para voltar ao comportamento do Hibernate, use `1`.
-- **Proxies:** `grox.data.proxies: auto` (padrão) gera proxy lazy só para entidades alvo de many-to-one, o que encurta a subida. Só use `all` se o código depender de `load(id)` devolver proxy.
+- **Proxies:** `grox.data.proxies: auto` (padrão) gera proxy lazy só para entidades alvo de many-to-one, o que encurta a subida. Só use `all` se o código depender de `load(id)` devolver proxy. Em produção, `grox { precompileProxies = true }` os gera no build (ver [Operação](../recursos/operacao.md#proxies-do-hibernate-no-build)).
 - **Sessão preguiçosa:** a sessão Hibernate de uma action só abre no primeiro acesso ao banco. Actions sem banco não pagam a abertura nem a resolução de tenant. Não toque no GORM sem necessidade em filtros e interceptors que rodam em toda requisição.
 - **Projeções em vez de entidades:** para listas grandes e relatórios, use `projections { }` ou HQL com `select` das colunas necessárias.
 - **`unique` custa uma consulta:** `validate()` com constraint `unique` consulta o banco. Command objects e domains como argumento de action já chamam `validate()`.

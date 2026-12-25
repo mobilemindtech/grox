@@ -266,6 +266,7 @@ JAVA_OPTS="-Dgrox.schema.updateScript=/tmp/ddl.sql -Dgrox.schema.scriptOnly=true
 ## Proxies e carga em lote
 
 - **`grox.data.proxies: auto`** (padrão) *(extensão Grox)*: só as entidades alvo de many-to-one ganham proxy lazy. Nas demais, `load(id)` carrega na hora. `all` gera proxy para todas, como o GORM. A geração de proxies era o maior custo de subida do Hibernate.
+- **`grox { precompileProxies = true }`** no `build.gradle` *(extensão Grox)*: gera esses proxies no build, e não a cada subida. Ver [Operação](operacao.md#proxies-do-hibernate-no-build).
 - **`hibernate.default_batch_fetch_size: 16`** (padrão do Grox): associações lazy pendentes são carregadas juntas com `IN`, o que evita N+1 em listas. `1` volta ao comportamento do Hibernate.
 - `GrailsHibernateUtil.unwrapIfProxy(x)` devolve a entidade real.
 

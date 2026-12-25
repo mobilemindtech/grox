@@ -26,7 +26,7 @@ minha-app/
 plugins { id 'org.grox.app' }
 dependencies { implementation project(':framework') }   // ou a coordenada publicada do framework
 application { mainClass = 'sample.Application' }
-grox { precompileGsp = true }                            // padrão
+grox { precompileGsp = true; precompileProxies = false } // padrões
 ```
 
 **Nome do diretório** *(extensão Grox)*: em vez de `grails-app/`, o projeto pode usar `grox-app/`, que é detectado sem configuração, ou qualquer outro nome com `grox { appDir = 'app' }` (vale para os plugins `org.grox.app` e `org.grox.lib`). O plugin passa o nome (`-Dgrox.appDir`) à compilação, para a AST reconhecer os artefatos, ao `run` (views e assets com reload) e aos testes. Fora do Gradle, a chave `grox.appDir` faz o mesmo. O `sample-lib/` usa `grox-app/`.
@@ -58,6 +58,11 @@ Sobre o `compileGsp`:
 - um erro de GSP **falha o build** com arquivo e linha;
 - as classes vão para o classpath e para o jar;
 - sem reload, o runtime usa as views pré-compiladas, então a primeira requisição não paga a compilação.
+
+**Proxies do Hibernate no build** *(extensão Grox)*: com `grox { precompileProxies = true }` (padrão `false`), a tarefa `compileProxies` gera os proxies lazy das domain classes e os põe no jar; na subida, o Hibernate os acha pelo nome e não gera nada.
+- Só lê as classes compiladas: não sobe a app nem abre o banco. Inicializa as domain classes, então um `static` que dependa da app no ar falha a tarefa.
+- São as entidades de `grox.data.proxies: auto`. O que faltar (como no modo `all`) o Hibernate gera na subida, como antes.
+- O `run` e os testes não os usam (na recarga, as domain classes ficam noutro classloader).
 
 `Application.groovy`:
 

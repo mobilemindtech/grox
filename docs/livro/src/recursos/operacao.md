@@ -209,6 +209,20 @@ O `aotCache` faz uma execução de treino da aplicação instalada: ela sobe num
 - O cache vale para aquele JDK e aquele classpath. Com outro, a JVM avisa e sobe sem ele.
 - Só funciona com classpath de JARs, por isso fica na distribuição e não no `run`.
 
+### Proxies do Hibernate no build
+
+*(extensão Grox)* O Hibernate gera a cada subida uma classe de proxy lazy para cada entidade alvo de many-to-one. Com a opção ligada, o build as gera uma vez e as põe no jar:
+
+```groovy
+grox { precompileProxies = true }   // padrão: false
+```
+
+- **Ganho:** numa app com 22 entidades (14 com proxy) e AOT cache, a subida caiu em média de 7,5 s para 6,3 s (de 0,3 a 1,8 s a menos, conforme a rodada), e a memória, de 421 MB para 393 MB. As requisições usam os mesmos proxies de antes.
+- **Custo:** a tarefa `compileProxies` soma alguns segundos ao build. Ela só lê as classes compiladas: não sobe a app nem abre o banco.
+- **Se a tarefa falhar:** ela inicializa as domain classes. Um `static` que dependa da app no ar (um bean, a configuração) quebra a geração; mova-o ou desligue a opção.
+- **O que faltar** o Hibernate gera na subida, como sem a opção. É o caso das entidades extras de `grox.data.proxies: all`.
+- O `run` e os testes não usam os proxies do build.
+
 ## Diferenças para o Grails
 
 | Recurso | Grox |
@@ -217,6 +231,7 @@ O `aotCache` faz uma execução de treino da aplicação instalada: ela sobe num
 | Access log | `grox.accessLog` (no Grails, do container) |
 | Desligamento | Gracioso por padrão, com `OUT_OF_SERVICE` |
 | AOT cache | Tarefa `aotCache` *(extensão Grox)* |
+| Proxies do Hibernate no build | `grox { precompileProxies = true }` *(extensão Grox)* |
 | Progresso da subida | As chaves e a página do Grails 8.1, sem dependência a acrescentar. Servida pelo próprio Netty (o Grails sobe um servidor do JDK e depois o troca pelo Tomcat). Acompanha só a primeira subida, não as recargas. Mostra fases e módulos, não bean a bean |
 
 ## Veja também

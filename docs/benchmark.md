@@ -32,7 +32,7 @@ O que o profiling (JFR) mostrou e o que foi feito:
 | Custo | Ação |
 |---|---|
 | Hibernate (~10 s) em série com o resto | O `SessionFactory` sobe numa thread própria (`grox-hibernate`). A `main` segue com segurança, services, beans, views e controllers, e só espera antes do BootStrap. `getSessionFactory()` bloqueia até ficar pronto, então nada depende da ordem |
-| Proxies ByteBuddy: ~35% do Hibernate, uma classe por entidade, com os ~100 métodos dos traits do Grox | `grox.data.proxies: auto` gera proxy só para as entidades alvo de many-to-one (30 de 61 no piloto) |
+| Proxies ByteBuddy: ~35% do Hibernate, uma classe por entidade, com os ~100 métodos dos traits do Grox | `grox.data.proxies: auto` gera proxy só para as entidades alvo de many-to-one (30 de 61 no piloto). Opcional: `grox { precompileProxies = true }` os gera no build (2026-12-25, app com 22 entidades e 14 proxies, AOT cache, média de quatro subidas intercaladas: 7,5 s → 6,3 s, com 0,3 a 1,8 s de diferença entre rodadas, e 421 → 393 MB de RSS) |
 | Metadados das domain classes (~3 s): inicialização das classes e das closures `mapping`/`constraints` | Feitos em paralelo, por classe |
 | Scan de artefatos com Groovy dinâmico (1,8 s) | `@CompileStatic` em `ClassScanner`, `ClassUtils` e na classificação: 0,2 s |
 | Carga e linking de classes (Hibernate, JAXB, Groovy, Netty) | AOT cache do JDK 25+ (tarefa `aotCache`). Em desenvolvimento, JIT só C1 (`grox { fastDevStartup = true }`, o padrão) |
