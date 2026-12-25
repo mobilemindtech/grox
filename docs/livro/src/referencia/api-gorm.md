@@ -13,6 +13,8 @@ Todos os métodos que as domain classes ganham. As classes de `grails-app/domain
 | `load(id)` | proxy ou instância | Proxy lazy só nas entidades alvo de many-to-one (`grox.data.proxies: auto`) |
 | `exists(id)` | `boolean` | Um `count` pelo id, sem carregar a entidade |
 | `getAll([ids])` | `List` | Uma consulta só; na ordem dos ids, com `null` para os inexistentes |
+| `saveAll(a, b)`, `saveAll(lista)` | `List` | Salva todas; os ids na ordem, com `null` para a que não passou na validação |
+| `gormPersistentEntity` | `PersistentEntity` | Mapeamento da classe (`persistentPropertyNames`, `associations`...) |
 | `list()`, `list(max:, offset:, sort:, order:)` | `List` | Com `max`, devolve `PagedResultList` (`totalCount`) |
 | `count()` | `long` | |
 | `first()`, `first('prop')`, `first(sort:, ...)` | instância | Pelo id, ou pela propriedade |

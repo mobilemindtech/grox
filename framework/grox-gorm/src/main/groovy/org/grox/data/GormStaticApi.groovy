@@ -62,6 +62,11 @@ class GormStaticApi {
         keys.collect { it == null ? null : byId[it] }
     }
 
+    /** Salva todas e devolve os ids, na ordem ({@code null} para a que não passou na validação), como no GORM. */
+    List<Serializable> saveAll(Object entities) {
+        entities.collect { (Serializable) it.save()?.ident() }
+    }
+
     /** Com {@code max}, um {@code PagedResultList} ({@code totalCount}), como no GORM. */
     List list(Map params = [:]) {
         List page = (List) query(params, false, false, null)

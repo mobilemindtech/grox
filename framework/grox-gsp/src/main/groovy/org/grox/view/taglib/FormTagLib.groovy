@@ -1,5 +1,6 @@
 package org.grox.view.taglib
 
+import org.grox.http.FormTokens
 import org.grox.http.GroxRequest
 import org.grox.http.Html
 
@@ -14,14 +15,22 @@ class FormTagLib implements TagLibApi {
      */
     static volatile Function<GroxRequest, Map<String, String>> hiddenFields
 
+    /** Action de {@code <g:form resource="...">} por método. */
+    private static final Map<String, String> RESOURCE_ACTIONS = [POST: 'save', PUT: 'update', PATCH: 'patch', DELETE: 'delete']
+
     /**
      * {@code <g:form action="save" method="PUT">}: métodos além de GET/POST viram
-     * POST com o campo {@code _method} (interpretado pelo dispatcher).
+     * POST com o campo {@code _method} (interpretado pelo dispatcher). Com {@code resource} e sem {@code action}, a
+     * action vem do método, como no Grails. {@code useToken="true"} inclui o token conferido pelo {@code withForm}.
      */
     @groovy.transform.CompileStatic
     void form(Map attrs, Closure body) {
         String method = (attrs.remove('method') ?: 'POST').toString().toUpperCase()
+        boolean useToken = 'true' == attrs.remove('useToken')?.toString()
         Map<String, Object> link = ApplicationTagLib.extractLinkAttrs(attrs)
+        if (link.containsKey('resource') && link.get('action') == null && RESOURCE_ACTIONS.containsKey(method)) {
+            link.put('action', RESOURCE_ACTIONS.get(method))
+        }
         // como no Grails: o id do g:form é o do link; o name vale também como id do <form>
         if (attrs.get('name') != null && !attrs.containsKey('id')) attrs.put('id', attrs.get('name'))
         Object url = link.get('url')
@@ -42,6 +51,11 @@ class FormTagLib implements TagLibApi {
                     w.write('<input type="hidden" name="' + Html.escape(e.key) + '" value="' + Html.escape(e.value) + '"/>')
                 }
             }
+        }
+        if (useToken) {
+            String uri = request.forwardURI
+            w.write('<input type="hidden" name="' + FormTokens.TOKEN_PARAM + '" value="' + FormTokens.create(request.session, uri) + '"/>')
+            w.write('<input type="hidden" name="' + FormTokens.URI_PARAM + '" value="' + Html.escape(uri) + '"/>')
         }
         ApplicationTagLib.writeBody(w, body)
         w.write('</form>')

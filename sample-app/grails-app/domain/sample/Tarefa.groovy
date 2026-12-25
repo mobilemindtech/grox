@@ -1,8 +1,10 @@
 package sample
 
+import grails.compiler.GrailsCompileStatic
 import grails.gorm.MultiTenant
 
 /** Multi-tenant (DISCRIMINATOR): cada empresa só vê as próprias tarefas. */
+@GrailsCompileStatic
 class Tarefa implements MultiTenant<Tarefa> {
     String titulo
     boolean concluida

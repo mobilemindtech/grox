@@ -10,6 +10,20 @@ class GrupoController {
         [grupo: new Grupo(nome: 'Campos')]
     }
 
+    /** {@code <g:form resource="..." useToken="true">} (views/grupo/token.gsp). */
+    def token(Long id) {
+        [grupo: id ? Grupo.get(id) : new Grupo(nome: 'Novo')]
+    }
+
+    /** {@code withForm}: o mesmo formulário só vale uma vez. */
+    def comToken() {
+        withForm {
+            render 'gravado'
+        }.invalidToken {
+            render 'repetido'
+        }
+    }
+
     /** {@code redirect grupo}: vai para a action show do grupo, como no Grails. */
     def redirecionar(Long id) {
         redirect Grupo.get(id)

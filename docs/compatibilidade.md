@@ -196,6 +196,8 @@ Na web e nas views, estes itens entraram:
 | `respond x` com `grails.scaffolding.templates.domainSuffix` | ✅ | `usuarioInstance`, `usuarioInstanceList`; `respond x.errors, view:` põe o objeto validado (`usuarioInstance`) no modelo |
 | `request.withFormat`, `request.getRequestURL()`, `request.reader`, `request.exception` | ✅ | `request.withFormat` e `request.format` usam o Content-Type da requisição (`form`, `multipartForm`, `json`), como no Grails; sem corpo, vale o primeiro bloco |
 | `createLink`/`g:form` com `resource: instancia` ou `url: [resource: x, action: 'update']` | ✅ | Controller pelo nome da classe e id da instância (`/cedente/update/1`) |
+| `g:form` com `resource` e sem `action` | ✅ | A action vem do método, como no Grails: `POST` → `save`, `PUT` → `update`, `PATCH` → `patch`, `DELETE` → `delete` |
+| `g:form useToken="true"` e `withForm { }.invalidToken { }` | ✅ | Token de uso único na sessão (até 100 formulários pendentes). `withForm` com argumentos de redirecionamento ❌ |
 | `g:form` com `name`: o `name` vale também como `id` do `<form>` (o atributo `id` é o do link) | ✅ | Como o `outputAttributes` do Grails; permite `document.getElementById(name)` |
 | `request.JSON` e `JSON.parse` devolvem `JSONObject`/`JSONArray` | ✅ | São `Map`/`List`; `opt*`/`get*` do org.json (`optInt`, `optLong`, `optDouble`, `optBoolean`, `optString`, `optJSONObject`, `getInt`...), com `JSONException` |
 | `grails.rest.RestfulController` | ✅ | Formulários com flash e redirect, 422 com a view nos erros, ganchos `*Resource`. Sem `patch`, `Location` só no `save` |
@@ -219,7 +221,7 @@ Na web e nas views, estes itens entraram:
 
 | Recurso | Status | Observações |
 |---|---|---|
-| `@GrailsCompileStatic`, `@GrailsTypeChecked` | 🟡 | Aceitos, mas a classe compila de forma dinâmica |
+| `@GrailsCompileStatic`, `@GrailsTypeChecked` | ✅ | Compilação estática (ou só a verificação), com finders, criteria, `addTo*`, DSLs da domain e namespaces de TagLib liberados. Tag chamada sem namespace (`minhaTag(...)`) não compila: use `g.minhaTag(...)` |
 | Descritores `*GrailsPlugin` (`doWithSpring`, `doWithApplicationContext`, `onShutdown`) e `Application.doWithSpring()` | ✅ | Metadados do plugin ignorados; `doWithWebDescriptor` ❌ |
 | DSL de beans: `{ bean -> bean.autowire = true }`, `ref()` a bean declarado depois | ✅ | Em propriedades; no construtor o bean precisa vir antes |
 | `@PostConstruct` em services e beans | ✅ | |
@@ -253,6 +255,7 @@ Na web e nas views, estes itens entraram:
 |---|---|---|
 | Artefatos no pacote padrão (`UrlMappings`, `LoginController` sem `package`) | ✅ | Indexados pelo plugin Gradle (`class:` em `META-INF/grox/packages`) |
 | Herança de domain classes | ✅ | Tabela única com a coluna `class` (nome da classe, ou `discriminator`), como no GORM, ou uma tabela por subclasse (`tablePerHierarchy false`). Consultas polimórficas pela raiz; cada subclasse com a própria API estática (a AST reaplica o trait). Classe abstrata em `grails-app/domain` é entidade (marca `@AbstractEntity`); classe base em `src` vira `<mapped-superclass>` (antes, um campo declarado nela falhava na subida). `tablePerConcreteClass` ❌ |
+| `saveAll(a, b)`, `saveAll(lista)`, `Dominio.gormPersistentEntity`, `table name: 'x'` | ✅ | `saveAll` devolve os ids (`null` para a que não passou na validação). De `table` com Map, só o `name` |
 | `embedded` (componente nas colunas do dono) | ✅ | Colunas `endereco_rua` (GORM); a classe do componente em `grails-app/domain` não vira entidade. Consulta pelo caminho, binding, JSON e scaffold (`fieldset`). Constraints do componente validadas no dono (campo `endereco.rua`; propriedades opcionais por padrão). Limites: um nível, só tipos simples |
 | `hasOne` (one-to-one com a FK no filho) | ✅ | Cascade all a partir do dono. Com filho multi-tenant, filho ausente vira `null` (many-to-one por `join-formula`; sem orphan removal) |
 | One-to-one sem `hasOne` (`Face { Nose nose }`, `Nose { belongsTo = [face: Face] }`) | ✅ | FK no dono (`face.nose_id`); o `belongsTo` do filho é o lado inverso, sem coluna. Com `hasMany` do mesmo tipo no dono ou mais de uma referência, o `belongsTo` fica many-to-one |

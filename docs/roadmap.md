@@ -242,6 +242,8 @@ Três aplicações Grails 8 privadas (apps A, B e C, de 61 a 404 domain classes)
 - [x] Console com segundo fator TOTP (Google/Microsoft Authenticator), obrigatório em production: cadastro na própria página, sessão liberada por tempo, `X-Console-OTP` com JWT, código de uso único e bloqueio após 5 erros (2026-12-22)
 - [x] Finder e `where` com `Boolean`, número ou enum numa propriedade `String` convertem para texto, como o GORM (2026-12-22, achado no app B em produção)
 - [x] `Tenants.withId(datastore, id) { }` e as demais formas com o datastore no primeiro argumento (2026-12-22, achado no app B em produção: um job iterava os tenants assim)
+- [x] `@GrailsCompileStatic` e `@GrailsTypeChecked` de verdade (antes compilavam dinâmico): extensão de verificação de tipos `org.grox.compiler.GroxTypeCheckingExtension`; `livro.autorId` (id da associação para-um sem carregar o proxy) (2026-12-25)
+- [x] `g:form` com `resource` (era escrito como atributo do `<form>`, e o envio ia para a página atual), `useToken` e `withForm`; `saveAll`, `gormPersistentEntity` e `table name:` no GORM; `springSecurityService.currentUser` com principal sem id procura pelo username e devolve `null`, em vez do principal (2026-12-25, achado numa app nova no Grox)
 - [x] Publicação em repositório Maven (2026-12-21): framework, módulos e plugin Gradle com `./gradlew publish :gradle-plugin:publish -PgroxRepo=...`, versão no `gradle.properties` da raiz
 
 ## Modularização

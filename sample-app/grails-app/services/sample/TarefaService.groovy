@@ -1,5 +1,6 @@
 package sample
 
+import grails.compiler.GrailsCompileStatic
 import grails.gorm.multitenancy.Tenants
 import grails.gorm.multitenancy.WithoutTenant
 import grails.gorm.transactions.Transactional
@@ -9,6 +10,7 @@ import grails.gorm.transactions.Transactional
  * pelo tenant do usuário logado. Só o que foge da regra é anotado (@WithoutTenant).
  */
 @Transactional
+@GrailsCompileStatic
 class TarefaService {
 
     List<Tarefa> pendentes() {

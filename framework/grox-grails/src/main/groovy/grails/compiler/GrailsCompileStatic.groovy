@@ -2,14 +2,14 @@ package grails.compiler
 
 import groovy.transform.AnnotationCollector
 import groovy.transform.CompileStatic
-import groovy.transform.TypeCheckingMode
 
 /**
- * Compatibilidade com {@code @GrailsCompileStatic} do Grails. No Grox a classe é compilada de forma
- * dinâmica: o Grails depende de extensões de type checking do GORM (dynamic finders, propriedades
- * das domain classes) que o Grox não tem. O comportamento é o mesmo; só não há verificação de tipos.
+ * {@code @GrailsCompileStatic} do Grails: compilação estática com as construções dinâmicas do framework liberadas
+ * (dynamic finders, criteria, {@code addTo}/{@code removeFrom}, DSLs das domain classes, namespaces de TagLib).
+ * O que é liberado está em {@link org.grox.compiler.GroxTypeCheckingExtension}; o resto é verificado na compilação.
+ * Para deixar um método dinâmico: {@code @GrailsCompileStatic(TypeCheckingMode.SKIP)} ou {@code @CompileDynamic}.
  */
-@CompileStatic(TypeCheckingMode.SKIP)
 @AnnotationCollector
+@CompileStatic(extensions = ['org.grox.compiler.GroxTypeCheckingExtension'])
 @interface GrailsCompileStatic {
 }

@@ -33,12 +33,16 @@ class SpringSecurityService {
         authentication?.principal?.id
     }
 
-    /** A domain class do usuário logado (ou o principal, se os usuários não vêm do GORM). */
+    /**
+     * A domain class do usuário logado, ou o principal, se os usuários não vêm do GORM. Principal sem id (token emitido
+     * pela app para quem não é da domain class): procura pelo username, como o plugin, e devolve null se não achar.
+     */
     Object getCurrentUser() {
         GroxUser p = authentication?.principal
         if (p == null) return null
-        if (userClass == null || p.id == null) return p
-        Gorm.api(userClass).get(p.id)
+        if (userClass == null) return p
+        p.id != null ? Gorm.api(userClass).get(p.id) :
+                Gorm.api(userClass).findWhere([(securityFilter.cfg.usernamePropertyName): p.username])
     }
 
     Object loadCurrentUser() {

@@ -27,7 +27,7 @@ class ApplicationTagLib implements TagLibApi {
 
     static returnObjectForTags = ['createLink', 'resource', 'cookie']
 
-    static final List<String> LINK_ATTRS = ['controller', 'action', 'id', 'params', 'url', 'uri', 'absolute', 'base', 'fragment', 'mapping']
+    static final List<String> LINK_ATTRS = ['controller', 'action', 'id', 'params', 'url', 'uri', 'absolute', 'base', 'fragment', 'mapping', 'resource']
 
     @groovy.transform.CompileStatic
     static Map<String, Object> extractLinkAttrs(Map attrs) {

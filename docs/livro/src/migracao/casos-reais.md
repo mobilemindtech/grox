@@ -51,7 +51,7 @@ Projeto Grails 8.0.0-M5 com Hibernate 7 e MySQL.
 
 Aplicação multi-tenant com MySQL e Solr.
 
-**Exigiu do Grox:** `@GrailsCompileStatic`/`@GrailsTypeChecked` (compilam dinâmicos), `SessionTenantResolver`, `GrailsWebRequest`, Spring Security no estilo Grails (`GrailsUser`, `GrailsUserDetailsService`, `UserDetailsService` do `resources.groovy`, `UsernameNotFoundException`), senhas `{SHA-256}` sem sal com 1 iteração, `org.springframework.validation.Errors`, interfaces Servlet, listeners `AbstractPersistenceEventListener`, `hasMany` de valores simples (`hasMany = [tags: String]`), namespace de TagLib como propriedade (`auth.isAdmin()`), `principal` anônimo `'anonymousUser'`, finders booleanos (`findAllEnabled()`), open session in view na página de login (layout com coleção lazy), `LogoutController` embutido, `params.controller`/`action` na página de login embutida.
+**Exigiu do Grox:** `@GrailsCompileStatic`/`@GrailsTypeChecked`, `SessionTenantResolver`, `GrailsWebRequest`, Spring Security no estilo Grails (`GrailsUser`, `GrailsUserDetailsService`, `UserDetailsService` do `resources.groovy`, `UsernameNotFoundException`), senhas `{SHA-256}` sem sal com 1 iteração, `org.springframework.validation.Errors`, interfaces Servlet, listeners `AbstractPersistenceEventListener`, `hasMany` de valores simples (`hasMany = [tags: String]`), namespace de TagLib como propriedade (`auth.isAdmin()`), `principal` anônimo `'anonymousUser'`, finders booleanos (`findAllEnabled()`), open session in view na página de login (layout com coleção lazy), `LogoutController` embutido, `params.controller`/`action` na página de login embutida.
 
 **Patches:** dois services trocam o HTTPBuilder (`java.net.http.HttpClient` e `groovy.http.HttpBuilder`).
 

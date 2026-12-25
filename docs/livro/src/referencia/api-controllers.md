@@ -62,6 +62,7 @@ O que depende de container de Servlet (`getServletContext`, `startAsync`, `getRe
 | `respond` | `respond obj`; `respond obj, status: 201, model: [...], view: 'x'`; `respond lista`; `respond obj.errors, status: 422`. `null` vira `404` |
 | `redirect` | `redirect action: 'show', id: 1, params: [...]`, `controller:`, `uri:`, `url:`, `permanent: true`, `resource: instancia` |
 | `withFormat { html { } json { } '*' { } }` | Executa o bloco do formato negociado |
+| `withForm { }.invalidToken { }` | Executa o bloco se o token do `<g:form useToken="true">` conferir, e o gasta |
 | `bindData(obj, fonte)`, `bindData(obj, fonte, [include: [...], exclude: [...]])` | Binding com conversão de tipos |
 | `createLink(controller:, action:, id:, params:, absolute:, resource:)` | URL a partir do UrlMappings |
 | `message(code:, args:, default:)`, `message(error: fieldError)` | i18n no locale da requisição |

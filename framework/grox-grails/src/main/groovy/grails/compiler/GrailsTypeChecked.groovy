@@ -1,11 +1,10 @@
 package grails.compiler
 
 import groovy.transform.AnnotationCollector
-import groovy.transform.CompileStatic
-import groovy.transform.TypeCheckingMode
+import groovy.transform.TypeChecked
 
-/** Compatibilidade com {@code @GrailsTypeChecked}: como {@link GrailsCompileStatic}, compila de forma dinâmica. */
-@CompileStatic(TypeCheckingMode.SKIP)
+/** {@code @GrailsTypeChecked} do Grails: a verificação de {@link GrailsCompileStatic}, com o bytecode dinâmico. */
 @AnnotationCollector
+@TypeChecked(extensions = ['org.grox.compiler.GroxTypeCheckingExtension'])
 @interface GrailsTypeChecked {
 }

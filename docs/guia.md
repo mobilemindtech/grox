@@ -126,6 +126,7 @@ class LivroController {
 | `withFormat { html { } json { } '*' { } }` | Executa o bloco do formato negociado |
 | `bindData(obj, params, [include:/exclude:])` | Binding com conversão de tipos |
 | `createLink(...)`, `g.<tag>(...)`, `message(code:, args:)` | Links, tags e i18n |
+| `withForm { ... }.invalidToken { ... }` | Confere e gasta o token do `<g:form useToken="true">` (evita envio duplicado) |
 | `header('X-Nome', valor)` | Define um cabeçalho da resposta |
 
 ### Scaffold dinâmico e `RestfulController`
@@ -159,6 +160,36 @@ A ordem é:
 3. `Content-Type` JSON na requisição.
 
 Sem preferência (`*/*`), vale o primeiro de `responseFormats` ou o primeiro bloco do `withFormat`.
+
+## Compilação estática (`@GrailsCompileStatic`)
+
+`@GrailsCompileStatic` (pacote `grails.compiler`), na classe ou num método de controller, service, domain class ou classe de `src/`, compila de forma estática: erro de nome ou de tipo aparece na compilação, e as chamadas deixam de passar pelo despacho dinâmico do Groovy.
+
+```groovy
+import grails.compiler.GrailsCompileStatic
+
+@GrailsCompileStatic
+class LivroController {
+
+    LivroService livroService      // tipado: com def, os métodos do service não compilam
+
+    def show(Long id) {
+        Livro livro = Livro.findByIdAndAtivo(id, true)
+        if (!livro) { render status: 404; return }
+        respond livro
+    }
+}
+```
+
+O que o framework só resolve em runtime continua dinâmico dentro da classe estática:
+
+- dynamic finders (`findBy*`, `findAllBy*`, `countBy*`, `listOrderBy*`), já com o tipo de retorno certo;
+- `addTo*` e `removeFrom*`, se a associação existe;
+- `livro.autorId`, o id de uma associação para-um (lido sem carregar a associação);
+- os closures de `withCriteria`, `createCriteria()`, `render { }` e `withFormat { }`, e `constraints`, `mapping` e `hibernateFilters` da domain class;
+- as tags num namespace (`g.link(...)`) e os atributos de `flash`, `session` e `request` lidos como propriedade.
+
+O nome das propriedades nos finders **não** é conferido na compilação. Para deixar um método dinâmico, use `@GrailsCompileStatic(TypeCheckingMode.SKIP)` ou `@CompileDynamic`. `@GrailsTypeChecked` faz a mesma verificação, mas gera o bytecode dinâmico.
 
 ## Domain classes (GORM)
 
@@ -216,7 +247,7 @@ class Usuario {
 
 | Estáticos | Instância |
 |---|---|
-| `get(id)`, `read`, `load`, `exists`, `getAll([ids])` | `save()`, `save(flush: true, failOnError: true, validate: false)` |
+| `get(id)`, `read`, `load`, `exists`, `getAll([ids])`, `saveAll(a, b)`/`saveAll(lista)` (devolve os ids) | `save()`, `save(flush: true, failOnError: true, validate: false)` |
 | `list()`, `list(max:, offset:, sort:, order:)`, `count()`, `first()`, `last()` | `delete()`, `delete(flush: true)` |
 | `findBy*`, `findAllBy*`, `countBy*`, `listOrderBy*` | `validate()`, `hasErrors()`, `errors`, `clearErrors()` |
 | `findWhere([..])`, `findAllWhere([..], [max:..])` | `addTo<Colecao>(obj ou Map)`, `removeFrom<Colecao>(obj)` |

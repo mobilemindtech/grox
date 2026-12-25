@@ -35,7 +35,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 
 | Tag | Atributos |
 |---|---|
-| `g:form` | `action`, `controller`, `id`, `url`, `uri`, `resource`, `method` (`PUT`/`PATCH`/`DELETE` geram `_method`). Inclui o `_csrf` quando o CSRF está ativo. Como no Grails, `id` é o do link e `name` vale também como `id` do `<form>` |
+| `g:form` | `action`, `controller`, `id`, `url`, `uri`, `resource` (sem `action`, ela vem do método: `save`, `update`, `patch`, `delete`), `useToken` (token do `withForm`), `method` (`PUT`/`PATCH`/`DELETE` geram `_method`). Inclui o `_csrf` quando o CSRF está ativo. Como no Grails, `id` é o do link e `name` vale também como `id` do `<form>` |
 | `g:uploadForm` | Como `g:form`, com `enctype="multipart/form-data"` |
 | `g:textField`, `g:passwordField`, `g:hiddenField`, `g:emailField`, `g:numberField`, `g:dateField` | `name`, `value`; os demais vão para o `<input>` |
 | `g:field` | `type`, `name`, `value` |

@@ -1,5 +1,8 @@
 package sample
 
+import grails.compiler.GrailsCompileStatic
+
+@GrailsCompileStatic
 class TarefaController {
 
     static responseFormats = ['html', 'json']

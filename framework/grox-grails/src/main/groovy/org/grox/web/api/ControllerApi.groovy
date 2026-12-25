@@ -5,6 +5,7 @@ import grails.async.Promise
 import org.grox.async.AsyncSupport
 import org.grox.data.validation.FieldError
 import org.grox.http.FlashScope
+import org.grox.http.FormTokens
 import org.grox.http.GroxParams
 import org.grox.http.GroxRequest
 import org.grox.http.GroxResponse
@@ -116,6 +117,17 @@ trait ControllerApi {
     }
 
     Object withFormat(Closure blocks) { ControllerSupport.withFormat(RequestContext.current(), blocks) }
+
+    /**
+     * {@code withForm { ... }.invalidToken { ... }}: executa o closure se o token do {@code <g:form useToken="true">}
+     * conferir, e o gasta (um segundo envio do mesmo formulário cai no {@code invalidToken}).
+     */
+    FormTokenResult withForm(Closure body) {
+        def wr = RequestContext.current()
+        boolean valid = FormTokens.consume(wr.request.getSession(false), wr.params[FormTokens.TOKEN_PARAM]?.toString(),
+                wr.params[FormTokens.URI_PARAM]?.toString())
+        new FormTokenResult(valid, valid ? body.call() : null)
+    }
 
     void header(String name, Object value) { RequestContext.current().response.setHeader(name, value) }
 

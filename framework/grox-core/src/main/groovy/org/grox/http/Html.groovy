@@ -37,6 +37,7 @@ class Html {
         if (value instanceof SafeHtml) return value.toString()
         if (isEncoded(value)) return (String) value
         String s = value.toString()
+        if (s == null) return ''   // toString() da app pode devolver null
         StringBuilder sb = null
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i)

@@ -1,5 +1,6 @@
 package org.grox.data
 
+import org.grails.datastore.mapping.model.PersistentEntity
 import org.grox.data.query.CriteriaBuilder
 import org.grox.data.query.DetachedCriteria
 import org.grox.data.validation.ValidationSupport
@@ -24,6 +25,12 @@ trait GormEntity<D> implements ValidationSupport {
     static boolean exists(Object id) { Gorm.api(this).exists(id) }
 
     static List<D> getAll(Collection ids) { Gorm.api(this).getAll(ids) }
+
+    static List<Serializable> saveAll(Object... entities) { Gorm.api(this).saveAll(entities) }
+
+    static List<Serializable> saveAll(Iterable entities) { Gorm.api(this).saveAll(entities) }
+
+    static PersistentEntity getGormPersistentEntity() { new PersistentEntity(Gorm.api(this).domain) }
 
     static List<D> list() { Gorm.api(this).list([:]) }
 
@@ -166,6 +173,11 @@ trait GormEntity<D> implements ValidationSupport {
 
     Object methodMissing(String name, Object args) {
         GormInstanceApi.relation(this, name, (Object[]) args)
+    }
+
+    /** {@code livro.autorId}: o id da associação para-um, sem carregá-la do banco, como no GORM. */
+    Object propertyMissing(String name) {
+        GormInstanceApi.associationId(this, name)
     }
 
     String toString() { GormInstanceApi.toString(this) }

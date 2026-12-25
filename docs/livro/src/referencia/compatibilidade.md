@@ -38,7 +38,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `ApplicationListener<E>` em beans e `applicationContext.publishEvent(evento)` | ✅ | Síncrono, filtrado pelo tipo genérico; falha num listener vai para o log |
 | `DaoAuthenticationProvider.preAuthenticationChecks` (`UserDetailsChecker`, `DefaultPreAuthenticationChecks`), `ProviderManager.authenticationEventPublisher` (`DefaultAuthenticationEventPublisher`) e os eventos `AuthenticationSuccessEvent`/`AuthenticationFailure...Event` no login com senha | ✅ | `postAuthenticationChecks` ❌ |
 | `InteractiveAuthenticationSuccessEvent` no login por formulário, `AnonymousAuthenticationToken`, estratégias de sessão do Spring (`ChangeSessionId...`, `RegisterSession...`, `Composite...`) | 🟡 | O evento é publicado; as estratégias são aceitas como configuração e não são usadas |
-| `@GrailsCompileStatic`, `@GrailsTypeChecked` | 🟡 | Aceitos, mas a classe compila de forma dinâmica |
+| `@GrailsCompileStatic`, `@GrailsTypeChecked` | ✅ | Ver [Compilação estática](../recursos/controllers.md#compilação-estática) |
 | Context classloader da thread = classloader da aplicação nas actions e views | ✅ | Bibliotecas que varrem pacotes (swagger) enxergam as classes recarregáveis |
 | Recarga de controllers, services e domain classes no `run` | ✅ | Classloaders por geração, sem spring-loaded nem devtools. Recarga leve para artefatos e completa para domain e `src/` |
 | Actuator (health, info, metrics, prometheus) | ✅ | Formato próprio (não é o do Micrometer); inclui JVM, pool de conexões e jobs; porta própria em `grox.management.port` (no Spring Boot, `management.server.port`) |
@@ -70,6 +70,8 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Namespace de TagLib como propriedade (`auth.isAdmin()`) em controllers e TagLibs | ✅ | |
 | `request.withFormat`, `request.getRequestURL()`, `request.reader`, `request.exception` | ✅ | `request.withFormat` e `request.format` usam o Content-Type da requisição (`form`, `multipartForm`, `json`); sem corpo, vale o primeiro bloco |
 | `createLink`/`g:form` com `resource: instancia` ou `url: [resource: x, action: 'update']` | ✅ | Controller pelo nome da classe e id da instância (`/cedente/update/1`) |
+| `g:form` com `resource` e sem `action` | ✅ | A action vem do método, como no Grails: `POST` → `save`, `PUT` → `update`, `PATCH` → `patch`, `DELETE` → `delete` |
+| `g:form useToken="true"` e `withForm { }.invalidToken { }` | ✅ | Token de uso único na sessão (até 100 formulários pendentes). `withForm` com argumentos de redirecionamento ❌ |
 | `g:form` com `name`: o `name` vale também como `id` do `<form>` (o atributo `id` é o do link) | ✅ | Como o `outputAttributes` do Grails; permite `document.getElementById(name)` |
 | Constraint `bindable: false` (domain e command objects; `include` explícito vence) | ✅ | Transients e propriedades `def` ainda são vinculados (o Grails não vincula por padrão) |
 | `allowedMethods`, `responseFormats`, `defaultAction`, `static layout` | ✅ | |
@@ -172,6 +174,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | One-to-one sem `hasOne` (`Face { Nose nose }`, `Nose { belongsTo = [face: Face] }`) | ✅ | FK no dono; o `belongsTo` do filho é o lado inverso. Com `hasMany` do mesmo tipo no dono ou mais de uma referência, o `belongsTo` fica many-to-one |
 | `embedded` | ✅ | Colunas `<propriedade>_<campo>` na tabela do dono; consulta pelo caminho (`endereco.cidade`), binding, JSON e scaffold. Constraints do componente validadas no dono (campo `endereco.rua`). Um nível, só tipos simples |
 | Herança de domain classes | ✅ | Tabela única com a coluna `class` (padrão) ou `tablePerHierarchy false`; `discriminator`; consultas polimórficas; raiz abstrata em `grails-app/domain`. `tablePerConcreteClass` ❌ |
+| `saveAll(a, b)`, `saveAll(lista)`, `Dominio.gormPersistentEntity`, `table name: 'x'` | ✅ | `saveAll` devolve os ids (`null` para a que não passou na validação). De `table` com Map, só o `name` |
 | Coleções de tipos básicos além de `hasMany` | ❌ | |
 | `static mapping` (table, version, sort, id generator, column/length/sqlType, autoTimestamp) | ✅ | Índices, cache, lazy/eager por propriedade ❌ |
 | `static mapping`: `formula`, `sqlType`, `type: 'text'`, `column`, `version false`; `static indexes` | ✅ | `static indexes` e `fetchMode` são ignorados |

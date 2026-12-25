@@ -43,6 +43,29 @@ class RecursosTest {
     }
 
     @Test
+    void 'g form com resource e useToken, e withForm'() {
+        long id = Grupo.withNewSession { Grupo.withTransaction { new Grupo(nome: 'Com token').save(failOnError: true, flush: true).id } }
+        String novo = admin.page('/grupo/token?metodo=POST').body()
+        assert novo.contains('<form action="/grupo/save" method="post" class="f">')
+        String edicao = admin.page("/grupo/token/${id}?metodo=PUT").body()
+        assert edicao.contains("<form action=\"/grupo/update/${id}\" method=\"post\" class=\"f\">") && edicao.contains('name="_method" value="PUT"')
+
+        Closure<Map> campos = { String html ->
+            (html =~ /name="(SYNCHRONIZER_\w+)" value="([^"]+)"/).collect { it }.collectEntries { [it[1], it[2]] }
+        }
+        Map token = campos(novo)
+        assert token.keySet() == ['SYNCHRONIZER_TOKEN', 'SYNCHRONIZER_URI'] as Set && token.SYNCHRONIZER_URI == '/grupo/token'
+        assert admin.form('/grupo/comToken', token).body() == 'gravado'
+        assert admin.form('/grupo/comToken', token).body() == 'repetido'
+        assert admin.form('/grupo/comToken', [:]).body() == 'repetido'
+        // o token vale para a página que o gerou e para a sessão de quem a abriu
+        Map outro = campos(edicao)
+        assert admin.form('/grupo/comToken', outro + [SYNCHRONIZER_URI: '/outra']).body() == 'repetido'
+        assert new TestClient(base).loggedIn('admin', 'admin').form('/grupo/comToken', outro).body() == 'repetido'
+        assert admin.form('/grupo/comToken', outro).body() == 'gravado'
+    }
+
+    @Test
     void 'busca com where e estatisticas com createCriteria'() {
         String html = admin.page('/usuario/index?q=PESSOA%2007').body()
         assert html.contains('>Pessoa 07</a>') && html.contains('<p class="submenu">Total: 1</p>')

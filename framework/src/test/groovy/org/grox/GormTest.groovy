@@ -397,6 +397,54 @@ class GormTest {
     }
 
     @Test
+    void 'currentUser com principal sem id: pelo username, e null se nao existir'() {
+        def autor = new Autor(nome: 'ana').save(failOnError: true, flush: true)
+        def filtro = new org.grox.security.SecurityFilter(org.grox.security.SecurityConfig.from(
+                new Config([grails: [plugin: [springsecurity: [userLookup: [usernamePropertyName: 'nome']]]]])))
+        def service = new grails.plugin.springsecurity.SpringSecurityService(securityFilter: filtro, userClass: Autor)
+        Closure<Object> atual = { Map principal ->
+            org.grox.security.SecurityContextHolder.with(new org.grox.security.Authentication(
+                    principal: new org.grox.security.GroxUser(principal))) { service.currentUser }
+        }
+        assert atual(username: 'ana', id: autor.id).id == autor.id
+        assert atual(username: 'ana').id == autor.id
+        assert atual(username: 'funcionario') == null
+        service.userClass = null
+        assert atual(username: 'funcionario').username == 'funcionario'
+    }
+
+    @Test
+    void 'autorId: id da associacao sem carregar o proxy'() {
+        def ana = new Autor(nome: 'Ana').save(failOnError: true, flush: true)
+        Long id = new Livro(titulo: 'A', autor: ana).save(failOnError: true, flush: true).id
+        Persistence.withNewSession {
+            def livro = Livro.get(id)
+            assert livro.autorId == ana.id && !org.hibernate.Hibernate.isInitialized(livro.autor)
+        }
+        assert new Livro(autor: ana).autorId == ana.id && new Livro().autorId == null
+        assertThrows(MissingPropertyException) { new Livro().tituloId }
+        assertThrows(MissingPropertyException) { ana.livrosId }
+        assertThrows(MissingPropertyException) { ana.naoExiste }
+    }
+
+    @Test
+    void 'saveAll, gormPersistentEntity e table name'() {
+        def ids = Autor.saveAll(new Autor(nome: 'Um'), new Autor(nome: 'Dois'))
+        assert ids.size() == 2 && ids.every { it != null }
+        assert Autor.getAll(ids)*.nome == ['Um', 'Dois']
+        def comInvalido = Autor.saveAll([new Autor(nome: 'Três'), new Autor()])
+        assert comInvalido[0] != null && comInvalido[1] == null
+        assert Autor.count() == 3
+
+        assert Autor.gormPersistentEntity.name == Autor.name
+        assert new Autor().class.gormPersistentEntity.persistentPropertyNames.contains('nome')
+
+        def nomeada = org.grox.data.MappingDsl.evaluate { table name: '`user`' }
+        assert nomeada.settings.table == '`user`' && nomeada.columns.isEmpty()
+        assert org.grox.data.MappingDsl.evaluate { table 'pessoas' }.settings.table == 'pessoas'
+    }
+
+    @Test
     void 'modelo de mapeamento do GORM (PersistentEntity, associacoes)'() {
         def ctx = datastore.mappingContext
         assert datastore instanceof org.grails.orm.hibernate.HibernateDatastore

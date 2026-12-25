@@ -17,6 +17,7 @@ class MappingDsl {
         Object[] a = (Object[]) args
         Object value = a.length == 1 ? a[0] : (a.length ? a.toList() : null)
         if (name == 'id' && value instanceof Map) settings.id = value
+        else if (name == 'table' && value instanceof Map) settings.table = ((Map) value).name   // table name: 'x'
         else if (name in ENTITY_SETTINGS) settings[name] = value
         else if (value instanceof Map) columns.computeIfAbsent(name) { [:] }.putAll((Map) value)
         else settings[name] = value

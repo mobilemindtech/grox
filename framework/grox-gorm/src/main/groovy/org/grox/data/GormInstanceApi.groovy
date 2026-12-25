@@ -181,6 +181,17 @@ class GormInstanceApi {
         Persistence.currentHolder()?.session?.contains(entity) ?: false
     }
 
+    /** Id da associação para-um {@code <nome>Id}; de um proxy lazy, sem ir ao banco. */
+    static Object associationId(Object entity, String property) {
+        DomainProperty p = property.length() > 2 && property.endsWith('Id') ?
+                Gorm.domain(entity.getClass())[property.substring(0, property.length() - 2)] : null
+        if (p?.referencedType == null || p.collection) throw new MissingPropertyException(property, entity.getClass())
+        Object other = p.get(entity)
+        if (other == null) return null
+        def lazy = org.hibernate.proxy.HibernateProxy.extractLazyInitializer(other)
+        lazy != null ? lazy.identifier : Gorm.domain(p.referencedType).identity.get(other)
+    }
+
     /** {@code addToLivros(livro)} / {@code removeFromLivros(livro)} (também aceita Map). */
     static Object relation(Object entity, String method, Object[] args) {
         boolean add = method.startsWith('addTo')

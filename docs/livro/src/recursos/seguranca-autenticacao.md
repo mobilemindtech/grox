@@ -312,7 +312,7 @@ Se ele pedir `upgradeEncoding(hash)` (hash antigo), o login bem-sucedido chama o
 
 | Membro | |
 |---|---|
-| `currentUser` | A domain class do usuário logado |
+| `currentUser` | A domain class do usuário logado, pelo id do principal ou, sem id, pelo username (`null` se não existir) |
 | `principal` | `GroxUser` (`username`, `authorities*.authority`, `roles`, `id`, `tenantId`); sem login, a String `'anonymousUser'` |
 | `loggedIn` | `true`/`false` |
 | `authentication` | A autenticação; `null` sem login |

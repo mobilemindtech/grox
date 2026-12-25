@@ -93,7 +93,7 @@ class AutocompleteTest {
 
     @Test
     void 'gdsl das domains lista todos os metodos da GormEntity'() {
-        Set<String> ignored = ['getMetaClass', 'setMetaClass', 'methodMissing', 'constraintsForValidation', 'toString',
+        Set<String> ignored = ['getMetaClass', 'setMetaClass', 'methodMissing', 'propertyMissing', 'constraintsForValidation', 'toString',
                                'setProperties', 'getErrors', 'addBindingError'] as Set
         Class<?> helper = Class.forName('org.grox.data.GormEntity$Trait$Helper')
         Set<String> trait = helper.declaredMethods.findAll { Modifier.isPublic(it.modifiers) && !it.synthetic && !it.name.startsWith('$') }*.name

@@ -58,6 +58,7 @@ class LivroController {
 | `render`, `respond`, `redirect`, `withFormat` | Respostas (abaixo) |
 | `bindData(obj, params, [include:/exclude:])` | Binding com conversão de tipos |
 | `createLink(...)`, `g.<tag>(...)`, `message(code:, args:)` | Links, tags e i18n |
+| `withForm { ... }.invalidToken { ... }` | Envio único do formulário ([abaixo](#envio-duplicado-withform)) |
 | `header('X-Nome', valor)` | Define um cabeçalho da resposta |
 | `isLoggedIn()`, `getPrincipal()`, `getAuthenticatedUser()` | Com a segurança ativa |
 | `grailsAttributes` | `messageSource`, `applicationContext`, `grailsApplication`, `getApplicationUri`/`getControllerUri`/`getControllerActionUri(request)`, `getFlashScope(request)`. O context path é sempre a raiz |
@@ -119,6 +120,28 @@ redirect resource: livro, action: 'update'     // controller pelo nome da classe
 ```
 
 URLs são geradas a partir do [UrlMappings](urlmappings.md). `chain` e `forward` não existem.
+
+## Envio duplicado: `withForm`
+
+`<g:form useToken="true">` inclui um token de uso único, guardado na sessão, e o `withForm` da action o confere:
+
+```html
+<g:form resource="${livro}" method="POST" useToken="true"> ... </g:form>
+```
+
+```groovy
+def save(Livro livro) {
+    withForm {
+        livroService.salvar(livro)
+        redirect livro
+    }.invalidToken {
+        flash.message = 'Formulário já enviado'
+        redirect action: 'index'
+    }
+}
+```
+
+O `invalidToken` roda quando o token falta, não confere com a página que o gerou ou já foi usado (dois cliques, voltar e reenviar). A sessão guarda os últimos 100 formulários exibidos. Isto não substitui o [CSRF](seguranca-protecoes.md#csrf), que vale para todos os formulários.
 
 ## Negociação de formato e `withFormat`
 
@@ -238,6 +261,36 @@ Tags podem ser chamadas como métodos (`formatDate(date: d, format: 'dd/MM')`, `
 | `beforeInterceptor`/`afterInterceptor` (Grails 2) | Ausentes: use [Interceptors](interceptors.md) |
 | Parâmetro simples inválido (`show(Long id)` com `abc`) | `null` sem erro |
 | Transients e propriedades `def` | Vinculados no binding (o Grails não vincula por padrão) |
+
+## Compilação estática
+
+`@GrailsCompileStatic` (pacote `grails.compiler`), na classe ou num método de controller, service, domain class ou classe de `src/`, compila de forma estática: erro de nome ou de tipo aparece na compilação, e as chamadas deixam de passar pelo despacho dinâmico do Groovy.
+
+```groovy
+import grails.compiler.GrailsCompileStatic
+
+@GrailsCompileStatic
+class LivroController {
+
+    LivroService livroService      // tipado: com def, os métodos do service não compilam
+
+    def show(Long id) {
+        Livro livro = Livro.findByIdAndAtivo(id, true)
+        if (!livro) { render status: 404; return }
+        respond livro
+    }
+}
+```
+
+O que o framework só resolve em runtime continua dinâmico dentro da classe estática:
+
+- dynamic finders (`findBy*`, `findAllBy*`, `countBy*`, `listOrderBy*`), já com o tipo de retorno certo;
+- `addTo*` e `removeFrom*`, se a associação existe;
+- `livro.autorId`, o id de uma associação para-um (lido sem carregar a associação);
+- os closures de `withCriteria`, `createCriteria()`, `render { }` e `withFormat { }`, e `constraints`, `mapping` e `hibernateFilters` da domain class;
+- as tags num namespace (`g.link(...)`) e os atributos de `flash`, `session` e `request` lidos como propriedade.
+
+O nome das propriedades nos finders **não** é conferido na compilação. Para deixar um método dinâmico, use `@GrailsCompileStatic(TypeCheckingMode.SKIP)` ou `@CompileDynamic`. `@GrailsTypeChecked` faz a mesma verificação, mas gera o bytecode dinâmico.
 
 ## Veja também
 

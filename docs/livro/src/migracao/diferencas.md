@@ -96,7 +96,7 @@ O `resources.groovy` aceita o subconjunto do BeanBuilder usado na prática (`nom
 
 - **Recarga de classes** própria (sem spring-loaded nem devtools): leve para controllers, services, TagLibs; completa para domain classes e `src/`. O BootStrap não roda de novo na leve.
 - **Testes:** os testes Spock com `grails-testing` não rodam. Os testes de integração sobem a aplicação numa porta aleatória e usam HTTP; o GORM pode ser usado direto no teste.
-- **`@GrailsCompileStatic` e `@GrailsTypeChecked`** são aceitos, mas a classe compila de forma dinâmica.
+- **`@GrailsCompileStatic` e `@GrailsTypeChecked`** compilam de forma estática (ou só verificam os tipos), como no Grails. Um erro que o Grails deixa passar pode aparecer aqui, e vice-versa: ver [Compilação estática](../recursos/controllers.md#compilação-estática).
 
 ## Veja também
 

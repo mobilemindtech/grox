@@ -165,6 +165,10 @@ Como no GORM, a hierarquia fica numa **tabela única** (a da raiz, `animal`), co
 - **`discriminator`:** `discriminator 'GATO'` ou `discriminator value: 'GATO', column: 'tipo'` (a coluna só na raiz).
 - **Não suportado:** `tablePerConcreteClass true` (erro na subida).
 
+### O id de uma associação
+
+`livro.autorId` devolve o id do `autor` (associação para-um) sem carregar a associação do banco, como no GORM.
+
 ### Componentes com `embedded`
 
 ```groovy
@@ -202,7 +206,7 @@ Grava numa tabela à parte com os nomes do GORM: tabela `artigo_tags`, colunas `
 
 | Instrução | Efeito |
 |---|---|
-| `table 'usuarios'` | Nome da tabela |
+| `table 'usuarios'`, `table name: 'usuarios'` | Nome da tabela |
 | `sort 'nome'` ou `sort nome: 'desc'` | Ordenação padrão de `list()` |
 | `version false` | Sem coluna de versão (sem lock otimista) |
 | `id generator: 'identity'` | Padrão. Também `sequence`, `uuid` (id do tipo `UUID`) e `assigned` (a app atribui) |

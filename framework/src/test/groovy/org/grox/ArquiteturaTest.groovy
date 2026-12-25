@@ -87,6 +87,7 @@ class ArquiteturaTest {
             'org.grox.security.gorm'            : 'security-gorm',
             'org.grox.web'                      : 'grails',
             'org.grox.ast'                      : 'grails',
+            'org.grox.compiler'                 : 'grails',
             'grails'                           : 'grails',
             'org.grails'                       : 'grails',
             'org.springframework'              : 'grails',
