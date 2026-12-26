@@ -52,6 +52,7 @@ Status: **não iniciado**. Ordem sugerida:
   - [x] Recarga das bibliotecas `org.grox.lib` do mesmo build (diretas e transitivas), como o `app-c-core` do app-c: classes, resources, classpath do `run` sem os jars delas e Gradle contínuo; com fontes fora da raiz do build (build paralelo), Gradle sob demanda (`grox.reload.sources`), porque o contínuo não as vê (2026-11-04)
   - [ ] Recarga das views das raízes externas do build paralelo (hoje chegam só pelo `processResources`)
   - [ ] Respostas em streaming e Server-Sent Events (o Grails 8.1 responde em SSE quando a action devolve um `Publisher`; `grails.async.streaming.*`)
+  - [x] Assets: `@import` de CSS local resolvido dentro do pacote; o externo sobe para o topo
   - [ ] Assets: minificação e gzip no `assetCompile`; avaliar o asset-pipeline 5.2.0 quando sair a versão estável
 
 ## Grails 8.1.0 (2026-12-20)

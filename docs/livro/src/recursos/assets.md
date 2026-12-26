@@ -38,6 +38,8 @@ Cada arquivo entra uma vez só no bundle. Um `require` inexistente gera aviso, c
 
 `url(...)` relativos são reescritos para a URL do asset, inclusive `../images/x.png` e o nome solto `x.png`. URLs absolutas, `data:` e `http(s):` ficam como estão.
 
+O `@import` de um arquivo local (relativo ou pelas raízes) entra no lugar da linha, dentro de `@media` se tiver condição: no meio de um pacote o navegador o ignoraria. O de outro site sobe para o topo do pacote. Com `layer()` ou `supports()`, ou se o arquivo não existe, a linha fica como está e há um aviso no log.
+
 ### Tags
 
 | Tag | Uso |

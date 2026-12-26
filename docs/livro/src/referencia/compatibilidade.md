@@ -155,7 +155,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Métodos de `String` em valores `raw()`/codificados (`SafeHtml`) | ✅ | |
 | Layouts SiteMesh (meta, convenção, `pageProperty`, `<content tag>`, `applyLayout`) | ✅ | SiteMesh 3 em vez do 2 do Grails. `<sitemesh:write>` também funciona |
 | Codecs `encodeAsHTML/URL/JSON/JavaScript/Raw`, `encodeAsMD5/SHA1/SHA256` (e `...Bytes`), `encodeAsBase64/Hex` | ✅ | Configuração de codec padrão ❌ |
-| Asset pipeline: `grails-app/assets`, `require`/`require_tree`/`require_self`, `url()` no CSS, digest e manifest no build, tags `asset:` | ✅ | Implementação própria. Sem Babel/ES6, SASS, LESS, minificação, gzip nem modo "bundle=false" |
+| Asset pipeline: `grails-app/assets`, `require`/`require_tree`/`require_self`, `url()` e `@import` no CSS, digest e manifest no build, tags `asset:` | ✅ | Implementação própria. Sem Babel/ES6, SASS, LESS, minificação, gzip nem modo "bundle=false" |
 | `require` de asset inexistente | ✅ | Só aviso, como no asset-pipeline (o build com `assetCompile` falha) |
 | Pré-compilação das GSPs no build | ✅ | `compileGsp`. Em desenvolvimento, compilação sob demanda com reload |
 | Open session in view na página de login e nas views de erro | ✅ | |

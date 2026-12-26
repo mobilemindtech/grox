@@ -59,6 +59,31 @@ class AssetTest {
     }
 
     @Test
+    void 'css com import: local entra no lugar, externo sobe para o topo'() {
+        write('stylesheets/pacote.css', '/*\n *= require base\n *= require tema/css/master\n *= require_self\n */\n.fim { }\n')
+        write('stylesheets/tema/css/master.css', '''/* @import "comentado.css"; */
+@import "../menu/menu.css";
+@import url(../menu/impressao.css) print and (color);
+@import url("https://fonts.example.com/css?family=Lato:400,500&display=swap");
+@import 'naoexiste.css';
+.master { }
+''')
+        write('stylesheets/tema/menu/menu.css', '.menu { background: url(fundo.png) }\n')
+        write('stylesheets/tema/menu/impressao.css', '@import "menu.css";\n.impressao { }\n')
+        write('stylesheets/tema/menu/fundo.png', 'PNG')
+        def p = new AssetProcessor(assets)
+        String css = text(p, 'pacote.css')
+        assert css.startsWith('@import url("https://fonts.example.com/css?family=Lato:400,500&display=swap");\nbody')
+        assert css.count('https://fonts') == 1 && css.contains('/* @import "comentado.css"; */')
+        assert css.contains("url('/assets/tema/menu/fundo.png')") && css.count('.menu') == 1       // uma vez, como no require
+        assert css =~ /(?s)@media print and \(color\) \{\s*\.impressao \{ \}\s*\}/
+        assert ['body', '.menu', '.impressao', '.master', '.fim'].collect { css.indexOf(it + ' {') }.with { it == it.toSorted() && !it.contains(-1) }
+        // entra nas dependências: mudar o arquivo importado recarrega o pacote
+        assert p.process('pacote.css') { it }.dependencies*.name.contains('menu.css')
+        assert text(p, 'tema/css/master.css').contains('.menu {')
+    }
+
+    @Test
     void 'require inexistente e caminhos invalidos'() {
         // como o asset-pipeline ("Unable to Locate Asset"): só avisa e segue com o resto
         write('javascripts/ruim.js', '//= require naoexiste\n//= require_self\nvar ok = 1;\n')
