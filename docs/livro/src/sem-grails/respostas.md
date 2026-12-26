@@ -105,7 +105,7 @@ post('/carrinho') {
 ```
 
 - `session` é a sessão HTTP (cookie `GROXSESSIONID`, memória ou Redis, `grox.session.*`). No Redis, todo valor precisa ser `Serializable`; guarde ids, não entidades.
-- `flash` dura até a próxima requisição. Nas GSPs: `${flash.message}`.
+- `flash` dura até a próxima requisição. Nas GSPs: `${flash.message}`. Para descartar antes, `flash.remove('message')` ou `flash.clear()`.
 - `locale` vem de `?lang=en` (guardado na sessão), da sessão, do `Accept-Language` ou de `grox.i18n.defaultLocale`. As mensagens ficam em `messages*.properties` na raiz do classpath (`src/main/resources`).
 
 ## Status de erro

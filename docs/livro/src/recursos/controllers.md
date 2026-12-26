@@ -53,7 +53,7 @@ class LivroController {
 | `params` | Query + form + variáveis da rota. `params.int('max', 10)`, `long`, `double`, `boolean`, `list('ids')`, `date('d', 'dd/MM/yyyy')` e acesso aninhado (`params.endereco.cidade` para a chave `endereco.cidade`) |
 | `request` | `method`, `getHeader()`, `JSON` (corpo parseado), `jsonRequest`, `xhr`, `forwardURI`, `get/setAttribute` (também `request.x`), `cookies`, `getFile('campo')`, `getFiles('campo')`, `fileNames`, `multipart`, `getRequestURL()`, `reader`, `exception`, `format`, `withFormat` |
 | `response` | `status`, `setHeader()`, `contentType`, `writer`, `outputStream`, `sendError()`, `sendRedirect()`, `addCookie()`, `headerNames` |
-| `session`, `flash` | Sessão HTTP (memória ou Redis) e escopo flash, que dura até a próxima requisição |
+| `session`, `flash` | Sessão HTTP (memória ou Redis) e escopo flash, que dura até a próxima requisição (`flash.remove('chave')` e `flash.clear()` descartam antes) |
 | `controllerName`, `actionName`, `grailsApplication`, `log` | Como no Grails |
 | `render`, `respond`, `redirect`, `withFormat` | Respostas (abaixo) |
 | `bindData(obj, params, [include:/exclude:])` | Binding com conversão de tipos |

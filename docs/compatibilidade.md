@@ -38,7 +38,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | Recurso | | Observação |
 |---|---|---|
 | Actions como métodos, parâmetros por nome, command objects | ✅ | Actions como propriedades closure (Grails 2) também, sem parâmetros |
-| `params` (conversões, aninhado), `request.JSON`, `session`, `flash` | ✅ | `request.json` também (extensão Grox) |
+| `params` (conversões, aninhado), `request.JSON`, `session`, `flash` | ✅ | `request.json` também (extensão Grox). O `flash` tem `remove`, `clear`, `containsKey` e `isEmpty`, mas não é um `Map` |
 | Upload multipart: `request.getFile`, `MultipartFile` (nome do Spring), `g:uploadForm`, binding em `byte[]` | ✅ | Em memória (limite `grox.http.maxContentLength`); streaming para disco ❌ |
 | `render` (text, view, template, status, contentType, file, `as JSON`; `text: null` envia `null`, como no Grails) | ✅ | |
 | Views em Pug (`.pug`, expressões em Groovy, TagLibs como elementos) e Markdown (`.md` como GSP + commonmark, `<md:render>`) | ✅ | Extensão Grox (`grox-pug`, `grox-markdown`); o Grails não tem |

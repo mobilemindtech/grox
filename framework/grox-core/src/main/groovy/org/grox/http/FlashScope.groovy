@@ -76,6 +76,23 @@ class FlashScope implements Serializable, org.grox.session.SessionValue {
         }
     }
 
+    /** Tira o valor desta requisição e da próxima e o devolve (por exemplo, uma mensagem que a view acabou de mostrar). */
+    synchronized Object remove(String key) {
+        if (!containsKey(key)) return null
+        Object value = get(key)
+        now.remove(key)
+        next.remove(key)
+        modified = true
+        value
+    }
+
+    synchronized void clear() {
+        if (isEmpty()) return
+        now.clear()
+        next.clear()
+        modified = true
+    }
+
     synchronized boolean containsKey(String key) {
         next.containsKey(key) || now.containsKey(key)
     }

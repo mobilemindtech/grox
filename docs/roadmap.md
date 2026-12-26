@@ -246,6 +246,7 @@ Três aplicações Grails 8 privadas (apps A, B e C, de 61 a 404 domain classes)
 - [x] `g:form` com `resource` (era escrito como atributo do `<form>`, e o envio ia para a página atual), `useToken` e `withForm`; `saveAll`, `gormPersistentEntity` e `table name:` no GORM; `springSecurityService.currentUser` com principal sem id procura pelo username e devolve `null`, em vez do principal (2026-12-25, achado numa app nova no Grox)
 - [x] Proxies lazy do Hibernate gerados no build (2026-12-25): `grox { precompileProxies = true }`, desligado por padrão; base para a imagem nativa (GraalVM), em experimento no branch `graalvm-nativo`
 - [x] Números com vírgula no binding, pelo locale da requisição; `g:eachError` sem `var` com closure e `defaultMessage` nos erros de validação (2026-12-25, achados numa app da empresa)
+- [x] `flash.remove(chave)` e `flash.clear()` (2026-12-26, achado numa app da empresa)
 - [x] Publicação em repositório Maven (2026-12-21): framework, módulos e plugin Gradle com `./gradlew publish :gradle-plugin:publish -PgroxRepo=...`, versão no `gradle.properties` da raiz
 
 ## Modularização
