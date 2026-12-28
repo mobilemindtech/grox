@@ -390,7 +390,7 @@ Command objects que não são domain classes podem usar `implements grails.valid
 
 ### Eventos, listeners e dirty checking
 
-Métodos `beforeInsert`, `beforeUpdate` e `beforeDelete` da domain class são chamados pelo `save()`/`delete()`; `beforeInsert`/`beforeUpdate` (e os listeners `Pre*`) também no flush de alterações sem `save()`, com o `lastUpdated` e o que o evento mudar indo para o SQL (`DomainEventBridge`). `beforeValidate` roda no `validate()`; `afterInsert`, `afterUpdate`, `afterDelete` e `afterLoad`, depois do SQL. Para lógica fora da entidade (o `UserPasswordEncoderListener` gerado pelo spring-security, por exemplo), use um bean com métodos `@Listener`:
+Métodos `beforeInsert`, `beforeUpdate` e `beforeDelete` da domain class são chamados pelo `save()`/`delete()`; `beforeInsert`/`beforeUpdate` (e os listeners `Pre*`) também no flush de alterações sem `save()`, com o `lastUpdated` e o que o evento mudar indo para o SQL (`DomainEventBridge`). `beforeValidate` roda no `validate()`; `afterInsert`, `afterUpdate`, `afterDelete` e `afterLoad`, depois do SQL. Os eventos disparados pelo Hibernate rodam com a sessão em `FlushMode.MANUAL`, como no GORM: uma consulta dentro deles não faz auto flush. Para lógica fora da entidade (o `UserPasswordEncoderListener` gerado pelo spring-security, por exemplo), use um bean com métodos `@Listener`:
 
 ```groovy
 class UserPasswordEncoderListener {

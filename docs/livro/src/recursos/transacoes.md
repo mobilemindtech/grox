@@ -158,6 +158,7 @@ class Usuario {
 - `beforeDelete` roda no `delete()`.
 - `beforeValidate` roda no início do `validate()` (e do `save()`), também em command objects.
 - `afterInsert`, `afterUpdate`, `afterDelete` e `afterLoad` rodam depois do SQL (ou da carga).
+- Dentro dos eventos `after*` (e dos `before*` disparados pelo flush), a sessão fica em `FlushMode.MANUAL`, como no GORM: dá para consultar o banco, mas a consulta não grava antes as alterações pendentes da sessão. Elas vão no próximo flush ou no commit.
 
 ## Listeners
 

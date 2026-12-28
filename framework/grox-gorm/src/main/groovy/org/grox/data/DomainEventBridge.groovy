@@ -2,6 +2,8 @@ package org.grox.data
 
 import org.grails.datastore.mapping.engine.event.PreInsertEvent as GormPreInsert
 import org.grails.datastore.mapping.engine.event.PreUpdateEvent as GormPreUpdate
+import org.hibernate.FlushMode
+import org.hibernate.Session
 import org.hibernate.SessionFactory
 import org.hibernate.engine.spi.SessionFactoryImplementor
 import org.hibernate.event.service.spi.EventListenerRegistry
@@ -33,6 +35,9 @@ import org.hibernate.persister.entity.EntityPersister
  *       os mesmos eventos antes da validação) não dispara de novo;</li>
  *   <li>{@code afterInsert}, {@code afterUpdate}, {@code afterDelete} e {@code afterLoad}, depois do SQL.</li>
  * </ul>
+ * <p>Os eventos rodam com a sessão em {@code FlushMode.MANUAL}, como no {@code ClosureEventListener} do GORM: uma
+ * consulta feita no evento não pode provocar um auto flush no meio da gravação. No {@code afterInsert} com id
+ * IDENTITY, por exemplo, a entidade ainda está sem id na sessão, e o flush falha com "null identifier".
  * <p>{@code @CompileStatic}: roda a cada entidade carregada ({@code afterLoad}), e o mesmo call site vê entidades
  * de tipos diferentes (no despacho dinâmico, o Groovy religava o call site a cada troca de tipo).
  */
@@ -84,8 +89,13 @@ class DomainEventBridge implements PreInsertEventListener, PreUpdateEventListene
         if (consume(session, entity) || !Gorm.isDomain(entity.getClass())) return false
         DomainClass d = Gorm.domain(entity.getClass())
         Object[] before = persister.getValues(entity)
-        call(entity, insert ? 'beforeInsert' : 'beforeUpdate')
-        if (!GormEvents.fire(insert ? new GormPreInsert(entity) : new GormPreUpdate(entity))) return true
+        FlushMode mode = manualFlush(session)
+        try {
+            call(entity, insert ? 'beforeInsert' : 'beforeUpdate')
+            if (!GormEvents.fire(insert ? new GormPreInsert(entity) : new GormPreUpdate(entity))) return true
+        } finally {
+            restoreFlush(session, mode)
+        }
         GormInstanceApi.timestamps(d, entity, insert)
         // o Hibernate já tirou o estado: o que os eventos alteraram na entidade vai para o SQL (só isso: a versão,
         // por exemplo, já foi incrementada no estado e não pode voltar ao valor da entidade)
@@ -97,16 +107,16 @@ class DomainEventBridge implements PreInsertEventListener, PreUpdateEventListene
     }
 
     @Override
-    void onPostInsert(PostInsertEvent event) { call(event.entity, 'afterInsert') }
+    void onPostInsert(PostInsertEvent event) { after(event.entity, event.session, 'afterInsert') }
 
     @Override
-    void onPostUpdate(PostUpdateEvent event) { call(event.entity, 'afterUpdate') }
+    void onPostUpdate(PostUpdateEvent event) { after(event.entity, event.session, 'afterUpdate') }
 
     @Override
-    void onPostDelete(PostDeleteEvent event) { call(event.entity, 'afterDelete') }
+    void onPostDelete(PostDeleteEvent event) { after(event.entity, event.session, 'afterDelete') }
 
     @Override
-    void onPostLoad(PostLoadEvent event) { call(event.entity, 'afterLoad') }
+    void onPostLoad(PostLoadEvent event) { after(event.entity, event.session, 'afterLoad') }
 
     @Override
     boolean requiresPostCommitHandling(EntityPersister persister) { false }
@@ -130,9 +140,36 @@ class DomainEventBridge implements PreInsertEventListener, PreUpdateEventListene
         }
     }
 
-    private static void call(Object entity, String name) {
-        if (entity == null) return
+    private static boolean handles(Object entity, String name) {
+        if (entity == null) return false
         Class<?> type = org.grox.core.ClassUtils.userClass(entity.getClass())
-        if (METHODS.get(type).contains(name) && Gorm.isDomain(type)) org.codehaus.groovy.runtime.InvokerHelper.invokeMethod(entity, name, null)
+        METHODS.get(type).contains(name) && Gorm.isDomain(type)
+    }
+
+    private static void call(Object entity, String name) {
+        if (handles(entity, name)) org.codehaus.groovy.runtime.InvokerHelper.invokeMethod(entity, name, null)
+    }
+
+    /** Evento {@code after*}, sem auto flush durante a chamada. */
+    private static void after(Object entity, Object session, String name) {
+        if (!handles(entity, name)) return
+        FlushMode mode = manualFlush(session)
+        try {
+            org.codehaus.groovy.runtime.InvokerHelper.invokeMethod(entity, name, null)
+        } finally {
+            restoreFlush(session, mode)
+        }
+    }
+
+    /** Põe a sessão em {@code FlushMode.MANUAL} e devolve o modo anterior (null: sessão stateless, sem flush). */
+    private static FlushMode manualFlush(Object session) {
+        if (!(session instanceof Session)) return null
+        FlushMode mode = ((Session) session).hibernateFlushMode
+        ((Session) session).hibernateFlushMode = FlushMode.MANUAL
+        mode
+    }
+
+    private static void restoreFlush(Object session, FlushMode mode) {
+        if (mode != null) ((Session) session).hibernateFlushMode = mode
     }
 }

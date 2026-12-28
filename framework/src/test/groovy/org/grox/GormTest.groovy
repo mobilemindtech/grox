@@ -541,6 +541,43 @@ class GormTest {
     }
 
     @Test
+    void 'consulta dentro dos eventos after nao faz flush da sessao, como no GORM'() {
+        def E = org.grox.testdomain.Evento
+        def modos = []
+        def consultar = { ev ->
+            modos << Persistence.currentSession().hibernateFlushMode
+            // antes: no afterInsert com id IDENTITY o auto flush falhava com "null identifier"
+            assert E.findByNome('inexistente') == null
+        }
+        // salvar a própria entidade no afterInsert também não pode falhar, e a alteração vai no flush seguinte
+        def consultarESalvar = { ev ->
+            consultar(ev)
+            ev.nome = 'alterado no afterInsert'
+            assert ev.save()
+        }
+        E.extra = [afterInsert: consultarESalvar, afterUpdate: consultar, afterDelete: { ev -> E.findByNome('inexistente') }]
+        try {
+            Long id = E.withTransaction { new org.grox.testdomain.Evento(nome: 'consulta').save(failOnError: true).id }
+            assert id != null
+            assert modos.first() == org.hibernate.FlushMode.MANUAL
+            assert Persistence.withNewSession { E.get(id).nome } == 'alterado no afterInsert'
+            modos.clear()
+            E.withTransaction {
+                E.get(id).nome = 'consulta 2'
+                Persistence.currentSession().flush()
+                // fora do evento, o modo da sessão volta a ser o anterior
+                assert Persistence.currentSession().hibernateFlushMode == org.hibernate.FlushMode.AUTO
+            }
+            assert modos == [org.hibernate.FlushMode.MANUAL]
+            assert Persistence.withNewSession { E.get(id).nome } == 'consulta 2'
+            E.withTransaction { E.get(id).delete() }
+            assert Persistence.withNewSession { E.get(id) } == null
+        } finally {
+            E.extra = [:]
+        }
+    }
+
+    @Test
     void 'eventos de domain: before no flush sem save, after e beforeValidate, sem disparo duplo'() {
         def E = org.grox.testdomain.Evento
         E.chamadas.clear()

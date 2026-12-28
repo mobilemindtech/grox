@@ -42,6 +42,9 @@ class GormInstanceApi {
                 }
             }
             boolean managed = s.contains(entity)
+            // save() da própria entidade num evento do INSERT (afterInsert com id IDENTITY): o Hibernate ainda a está
+            // gravando e não responde se é somente leitura; o que mudar vai no próximo flush
+            boolean saving = managed && inserting(s, entity)
             if (d.composite && isNew == null) {
                 // chave composta: nova se não está na sessão e não existe no banco (ou save(insert: true))
                 isNew = !managed && (opts?.insert == true || s.find(d.type, entity) == null)
@@ -51,11 +54,11 @@ class GormInstanceApi {
             timestamps(d, entity, isNew)
             if (opts?.validate != false && !entity.validate()) {
                 // como o GORM: a entidade inválida não pode ser gravada pelo flush/commit
-                if (managed) s.setReadOnly(entity, true)
+                if (managed && !saving) s.setReadOnly(entity, true)
                 if (opts?.failOnError) throw new ValidationException("Validação falhou para ${d.name}", entity.errors)
                 return null
             }
-            if (managed && s.isReadOnly(entity)) {
+            if (managed && !saving && s.isReadOnly(entity)) {
                 // foi marcada somente leitura por uma validação que falhou: ao voltar a modificável o
                 // Hibernate tira um novo snapshot e não veria as alterações; destaca e faz merge
                 s.setReadOnly(entity, false)
@@ -85,6 +88,12 @@ class GormInstanceApi {
             GormEvents.fire(isNew ? new PostInsertEvent(entity) : new PostUpdateEvent(entity))
             entity
         }
+    }
+
+    /** O INSERT da entidade está em andamento nesta sessão. */
+    private static boolean inserting(Session s, Object entity) {
+        def entry = ((org.hibernate.engine.spi.SessionImplementor) s).persistenceContextInternal.getEntry(entity)
+        entry != null && entry.status == org.hibernate.engine.spi.Status.SAVING
     }
 
     /** Como o GORM/Spring: violação de restrição no banco vira {@link DataIntegrityViolationException}. */
