@@ -1,6 +1,8 @@
 package org.grox.data.tenant
 
 import grails.gorm.multitenancy.Tenants
+import org.grox.data.DomainClass
+import org.grox.data.DomainProperty
 import org.grox.data.Persistence
 import org.grox.data.binding.DataBinder
 import org.grails.datastore.mapping.multitenancy.TenantResolver
@@ -109,6 +111,21 @@ class TenantSupport {
             if (!Tenants.CURRENT.bound && resolve() == null) throw new TenantNotFoundException('O tenant resolver não identificou o tenant (null)')
             throw new TenantNotFoundException('Nenhum tenant resolvido para a sessão atual')
         }
+    }
+
+    /**
+     * {@code tenantId} primitivo (long/int) começa em 0, que conta como não preenchido: recebe o tenant da sessão,
+     * como no GORM. Sem isso, o Hibernate compara o 0 com o tenant atual e recusa o INSERT. Não faz nada em
+     * {@code withoutId} nem sem tenant na sessão.
+     */
+    static void fillPrimitive(DomainClass d, Object entity, Session session) {
+        DomainProperty p = d.multiTenant ? d.tenantProperty : null
+        if (p == null || !p.type.primitive) return
+        Object value = p.get(entity)
+        if (!(value instanceof Number) || ((Number) value).longValue() != 0L) return
+        Object tenant = session.tenantIdentifierValue
+        if (tenant == rootValue() || tenant == noTenantValue()) return
+        p.set(entity, DataBinder.convert(tenant, p.type))
     }
 
     static boolean isRootSession(Session session) {

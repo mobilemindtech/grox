@@ -30,13 +30,9 @@ class GormInstanceApi {
             Session s = Persistence.currentSession()
             if (d.multiTenant) {
                 TenantSupport.requireTenant(s)
-                // tenantId primitivo (long/int) começa em 0: como no GORM, é preenchido com o tenant atual
+                TenantSupport.fillPrimitive(d, entity, s)
                 Object tv = d.tenantProperty.get(entity)
                 boolean unset = tv == null || (d.tenantProperty.type.primitive && tv instanceof Number && ((Number) tv).longValue() == 0L)
-                if (unset && d.tenantProperty.type.primitive && !TenantSupport.isRootSession(s)) {
-                    d.tenantProperty.set(entity, org.grox.data.binding.DataBinder.convert(s.tenantIdentifierValue, d.tenantProperty.type))
-                    unset = false
-                }
                 if (TenantSupport.isRootSession(s) && unset) {
                     throw new TenantNotFoundException("${d.name}: dentro de withoutId o ${d.tenantProperty.name} deve ser informado")
                 }

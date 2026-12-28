@@ -249,6 +249,7 @@ Três aplicações Grails 8 privadas (apps A, B e C, de 61 a 404 domain classes)
 - [x] Números com vírgula no binding, pelo locale da requisição; `g:eachError` sem `var` com closure e `defaultMessage` nos erros de validação (2026-12-25, achados numa app da empresa)
 - [x] `flash.remove(chave)` e `flash.clear()` (2026-12-26, achado numa app da empresa)
 - [x] Eventos de domain com a sessão em `FlushMode.MANUAL`, como no GORM: uma consulta no `afterInsert` de entidade com id IDENTITY fazia auto flush e falhava com "null identifier"; e `save()` da própria entidade no `afterInsert` (2026-12-28, achado numa app da empresa)
+- [x] `tenantId` primitivo (`long`) preenchido também nos filhos gravados por cascata (`addTo*` e `save()` do pai); antes, o INSERT falhava com "assigned tenant id differs from current tenant id [0 != ...]" (2026-12-28, achado numa app da empresa)
 - [x] Publicação em repositório Maven (2026-12-21): framework, módulos e plugin Gradle com `./gradlew publish :gradle-plugin:publish -PgroxRepo=...`, versão no `gradle.properties` da raiz
 
 ## Modularização

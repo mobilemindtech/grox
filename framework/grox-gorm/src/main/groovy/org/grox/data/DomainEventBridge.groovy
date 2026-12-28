@@ -2,6 +2,7 @@ package org.grox.data
 
 import org.grails.datastore.mapping.engine.event.PreInsertEvent as GormPreInsert
 import org.grails.datastore.mapping.engine.event.PreUpdateEvent as GormPreUpdate
+import org.grox.data.tenant.TenantSupport
 import org.hibernate.FlushMode
 import org.hibernate.Session
 import org.hibernate.SessionFactory
@@ -89,6 +90,8 @@ class DomainEventBridge implements PreInsertEventListener, PreUpdateEventListene
         if (consume(session, entity) || !Gorm.isDomain(entity.getClass())) return false
         DomainClass d = Gorm.domain(entity.getClass())
         Object[] before = persister.getValues(entity)
+        // filho gravado por cascata: não passou pelo save(), que preenche o tenantId primitivo
+        if (insert && session instanceof Session) TenantSupport.fillPrimitive(d, entity, (Session) session)
         FlushMode mode = manualFlush(session)
         try {
             call(entity, insert ? 'beforeInsert' : 'beforeUpdate')

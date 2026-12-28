@@ -33,7 +33,7 @@ class Projeto implements MultiTenant<Projeto> {
 }
 ```
 
-O tenant pode ser `String` ou numérico (inclusive primitivo).
+O tenant pode ser `String` ou numérico (inclusive primitivo: o `0` inicial conta como não preenchido e recebe o tenant atual, também nos filhos gravados por cascata).
 
 O que acontece:
 
