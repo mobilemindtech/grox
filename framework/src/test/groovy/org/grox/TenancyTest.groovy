@@ -7,6 +7,7 @@ import org.grox.data.Gorm
 import org.grox.data.Persistence
 import org.grox.data.tenant.TenantSupport
 import org.grox.testdomain.Autor
+import org.grox.testdomain.Empresa
 import org.grox.testdomain.Ficha
 import org.grox.testdomain.FichaAnamnese
 import org.grox.testdomain.Livro
@@ -29,7 +30,7 @@ class TenancyTest {
     @BeforeAll
     static void start() {
         def config = new Config([dataSource: [url: 'jdbc:h2:mem:tenancyTest;DB_CLOSE_DELAY=-1', dbCreate: 'create-drop']])
-        datastore = new Datastore(config, [Autor, Livro, Nota, Ficha, FichaAnamnese], TenancyTest.classLoader)
+        datastore = new Datastore(config, [Autor, Livro, Nota, Ficha, FichaAnamnese, Empresa], TenancyTest.classLoader)
         Gorm.init(datastore)
         TenantSupport.configure(new SystemPropertyTenantResolver(), datastore.tenantType)
     }
@@ -64,6 +65,23 @@ class TenancyTest {
             assert Nota.count() >= 3
             assert Nota.list()*.tenantId.toSet().containsAll(['acme', 'globex'])
         }
+    }
+
+    @Test
+    void 'validate e save nao carregam a associacao lazy, nem a de um tenant que nao e o atual'() {
+        Long id = (Long) Tenants.withId('val-acme') {
+            def nota = new Nota(texto: 'da empresa').save(failOnError: true, flush: true)
+            new Empresa(nome: 'antes', nota: nota).save(failOnError: true, flush: true).id
+        }
+        // sem tenant, como num job: a nota existe, mas o filtro a esconde
+        Empresa.withNewSession {
+            def e = Empresa.get(id)
+            e.nome = 'depois'
+            assert e.validate()
+            e.save(failOnError: true, flush: true)
+            assert !org.hibernate.Hibernate.isInitialized(e.nota)
+        }
+        Empresa.withNewSession { assert Empresa.get(id).nome == 'depois' }
     }
 
     @Test

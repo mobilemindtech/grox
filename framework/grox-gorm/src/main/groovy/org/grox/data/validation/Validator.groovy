@@ -137,6 +137,11 @@ class Validator {
         current
     }
 
+    /**
+     * Estático: numa chamada dinâmica o Groovy pede o {@code metaClass} do valor, e numa associação lazy isso carrega a
+     * entidade do banco (uma consulta por associação a cada save, e erro se ela for de outro tenant).
+     */
+    @groovy.transform.CompileStatic
     private static Integer lengthOf(Object v) {
         if (v instanceof CharSequence) return v.toString().length()
         if (v instanceof Collection) return ((Collection) v).size()

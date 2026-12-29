@@ -6,5 +6,5 @@ class Etiquetado {
     List<String> tags = []
     Set<Integer> numeros = []
 
-    static hasMany = [tags: String, numeros: Integer]
+    static hasMany = [tags: String, numeros: Integer, tiposVinculo: TipoVinculo]
 }

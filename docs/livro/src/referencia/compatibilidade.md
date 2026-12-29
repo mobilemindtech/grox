@@ -171,7 +171,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `hasMany`, `belongsTo`, `mappedBy`, `transients`, `addTo`/`removeFrom`, cascata | ✅ | |
 | Many-to-many | ✅ | Dono é o lado de quem o outro faz `belongsTo`; tabela `dono_propriedade`, colunas `dono_id`/`alvo_id` |
 | hasMany unidirecional (e auto-referente) com a tabela de junção do GORM (`book_author`, `book_authors_id`, `author_id`) | ✅ | Tabela de junção com o nome de uma entidade: aviso; ao gerar o schema, renomeada |
-| `hasMany` de valores simples (`hasMany = [tags: String]`) | ✅ | Tabelas e colunas com os nomes do GORM |
+| `hasMany` de valores simples (`hasMany = [tags: String]`) | ✅ | Tabelas e colunas com os nomes do GORM (enum: a coluna leva só o nome do enum) |
 | `hasOne` (one-to-one com a FK no filho) | ✅ | Cascade all a partir do dono. Com filho multi-tenant, filho ausente vira `null` (many-to-one por `join-formula`; sem orphan removal) |
 | One-to-one sem `hasOne` (`Face { Nose nose }`, `Nose { belongsTo = [face: Face] }`) | ✅ | FK no dono; o `belongsTo` do filho é o lado inverso. Com `hasMany` do mesmo tipo no dono ou mais de uma referência, o `belongsTo` fica many-to-one |
 | `embedded` | ✅ | Colunas `<propriedade>_<campo>` na tabela do dono; consulta pelo caminho (`endereco.cidade`), binding, JSON e scaffold. Constraints do componente validadas no dono (campo `endereco.rua`). Um nível, só tipos simples |

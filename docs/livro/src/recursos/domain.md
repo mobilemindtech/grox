@@ -202,6 +202,8 @@ class Artigo { static hasMany = [tags: String] }
 
 Grava numa tabela à parte com os nomes do GORM: tabela `artigo_tags`, colunas `artigo_id` e `tags_java_lang_string` (`<propriedade>_<classe>`) e, se a propriedade for `List`, a coluna de posição `tags_idx`.
 
+Num `hasMany` de enum, a coluna do valor leva só o nome do enum: `hasMany = [dias: DiaDaSemana]` grava em `artigo_dias`, colunas `artigo_id` e `dia_da_semana` (o nome da constante, como texto). Para usar outro nome: `dias joinTable: [column: 'dia']`.
+
 ## `static mapping`
 
 | Instrução | Efeito |

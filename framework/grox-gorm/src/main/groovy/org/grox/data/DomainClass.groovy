@@ -328,13 +328,15 @@ class DomainClass {
                 p.kind = DomainProperty.Kind.TENANT_ID
                 tenantProperty = p
             } else if (hasMany.containsKey(n) && isBasic(hasMany[n])) {
-                // hasMany = [tags: String]: tabela <dono>_<prop>, colunas <dono>_id, <prop>_<classe> e, em List, <prop>_idx (GORM)
+                // hasMany = [tags: String]: tabela <dono>_<prop>, colunas <dono>_id, <prop>_<classe> (enum: <enum>) e, em List, <prop>_idx (GORM)
                 p.kind = DomainProperty.Kind.ELEMENT_COLLECTION
                 p.referencedType = hasMany[n]
                 Map jt = (Map) (mapping.columns[n]?.joinTable ?: [:])
                 p.joinTable = jt.name ?: "${snake(table ?: type.simpleName)}_${snake(n)}".toString()
                 p.joinColumn = jt.key ?: "${snake(ClassUtils.propertyName(type))}_id".toString()
-                p.elementColumn = jt.column ?: "${snake(n)}_${hasMany[n].name.replace('.', '_').toLowerCase()}".toString()
+                // enum: só o nome da classe (sem a propriedade e sem o pacote), como o GORM
+                p.elementColumn = jt.column ?: hasMany[n].enum ? snake(hasMany[n].name.tokenize('.').last()) :
+                        "${snake(n)}_${hasMany[n].name.replace('.', '_').toLowerCase()}".toString()
                 if (List.isAssignableFrom(f.type)) p.orderColumn = "${snake(n)}_idx".toString()
             } else if (hasMany.containsKey(n)) {
                 p.kind = DomainProperty.Kind.ONE_TO_MANY

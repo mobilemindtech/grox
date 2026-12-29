@@ -10,6 +10,7 @@ import org.grox.i18n.MessageSource
 import org.grox.testdomain.Autor
 import org.grox.testdomain.Livro
 import org.grox.testdomain.Situacao
+import org.grox.testdomain.TipoVinculo
 import org.grox.web.json.JsonSupport
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -239,6 +240,19 @@ class GormTest {
             s.createNativeQuery("select column_name from information_schema.columns where lower(table_name) = 'etiquetado_tags'").list()*.toString()*.toLowerCase()
         }
         assert cols.toSet() == ['etiquetado_id', 'tags_java_lang_string', 'tags_idx'] as Set
+    }
+
+    @Test
+    void 'hasMany de enum grava numa coluna com o nome do enum, como o GORM'() {
+        def e = new org.grox.testdomain.Etiquetado(nome: 'enum')
+        e.addToTiposVinculo(TipoVinculo.ALUNO)
+        e.addToTiposVinculo(TipoVinculo.PROFESSOR)
+        e.save(failOnError: true, flush: true)
+        org.grox.testdomain.Etiquetado.withNewSession { s ->
+            assert org.grox.testdomain.Etiquetado.get(e.id).tiposVinculo == [TipoVinculo.ALUNO, TipoVinculo.PROFESSOR] as Set
+            def valores = s.createNativeQuery('select tipo_vinculo from etiquetado_tipos_vinculo where etiquetado_id = :id').setParameter('id', e.id).list()
+            assert valores*.toString().toSet() == ['ALUNO', 'PROFESSOR'] as Set
+        }
     }
 
     @Test
