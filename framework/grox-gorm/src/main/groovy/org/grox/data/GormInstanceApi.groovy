@@ -264,6 +264,24 @@ class GormInstanceApi {
         if (entity.respondsTo(name)) entity.invokeMethod(name, null)
     }
 
+    /**
+     * O mesmo mapa do {@code getProperties} do Groovy, sem a própria {@code properties}: por causa do
+     * {@code setProperties} do binding, ela entra na lista e o do Groovy chamaria a si mesmo até estourar a pilha.
+     * Como nele, a propriedade cujo getter falha fica de fora.
+     */
+    static Map<String, Object> properties(Object entity) {
+        Map<String, Object> values = [:]
+        for (MetaProperty mp : entity.metaClass.properties) {
+            if (mp.name == 'properties' || mp.name.startsWith('org_grox_')) continue
+            if (mp instanceof MetaBeanProperty && ((MetaBeanProperty) mp).getter == null && ((MetaBeanProperty) mp).field == null) continue
+            try {
+                values[mp.name] = mp.getProperty(entity)
+            } catch (Exception ignored) {
+            }
+        }
+        values
+    }
+
     static String toString(Object entity) {
         DomainClass d = Gorm.domain(entity.getClass())
         String id = d.composite ? d.compositeProperties.collect { p -> def v = p.get(entity); p.association && v != null ? Gorm.domain(v.getClass()).identity?.get(v) : v }.join(', ') : String.valueOf(d.identity.get(entity))

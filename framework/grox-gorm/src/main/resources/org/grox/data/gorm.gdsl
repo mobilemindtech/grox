@@ -72,6 +72,7 @@ def INSTANCE = [
     ['isDirty', 'boolean', [property: 'java.lang.String']],
     ['getPersistentValue', 'java.lang.Object', [property: 'java.lang.String']],
     ['getDirtyPropertyNames', 'java.util.List<java.lang.String>', [:]],
+    ['getProperties', 'java.util.Map<java.lang.String, java.lang.Object>', [:]],
     ['ident', 'java.lang.Object', [:]],
     ['validate', 'boolean', [:]],
     ['validate', 'boolean', [fields: 'java.util.List']],

@@ -880,4 +880,24 @@ class GormTest {
         assert new org.grox.testdomain.Pessoa(nome: 'Eva', endereco: [rua: 'x' * 60]).validate()
         Pessoa.executeUpdate('delete from Pessoa')
     }
+
+    @Test
+    void 'properties de uma instancia devolve o mapa das propriedades'() {
+        def autor = new Autor(nome: 'Ana').save(failOnError: true, flush: true)
+        // antes: StackOverflowError (o setProperties do binding fazia o getProperties do Groovy listar a si mesmo)
+        Map props = autor.properties
+        assert props.nome == 'Ana' && props.id == autor.id
+        assert !props.containsKey('properties') && !props.keySet().any { it.startsWith('org_grox_') }
+        props.nome = 'Bia'
+        assert autor.nome == 'Ana'
+        assert autor.properties.subMap(['nome']) == [nome: 'Ana']
+        // cópia, como no Grails: sem o id
+        def copia = new Autor(autor.properties)
+        assert copia.nome == 'Ana' && copia.id == null
+        def outro = new Autor(nome: 'x')
+        outro.properties = autor
+        assert outro.nome == 'Ana' && outro.id == null
+        // na classe: não estoura
+        assert Autor.properties != null
+    }
 }

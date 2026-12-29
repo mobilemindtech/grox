@@ -333,6 +333,7 @@ Livro.createCriteria().list {
 ### Binding
 
 - `new Usuario(params)`, `bindData(u, params)`, `u.properties = params` e os argumentos de action **não** vinculam `id`, `version`, `dateCreated` nem `lastUpdated`.
+- `u.properties` (leitura) devolve um `Map` novo com os valores das propriedades: `new Usuario(u.properties)` copia, sem o `id`.
 - **`bindable: false`** nas constraints (domain classes e command objects) tira a propriedade do binding, como no Grails. Um `include` explícito no `bindData` ainda a vincula. Use em campos que o usuário não pode escolher, como tenant, papéis e flags de conta em telas de autoedição:
   ```groovy
   static constraints = {

@@ -166,6 +166,9 @@ trait GormEntity<D> implements ValidationSupport {
     /** {@code usuario.properties = params}: binding em massa. */
     void setProperties(Object source) { DataBinder.bind(this, source) }
 
+    /** {@code usuario.properties}: cópia das propriedades num mapa. */
+    Map<String, Object> getProperties() { GormInstanceApi.properties(this) }
+
     @Override
     Map<String, Map<String, Object>> constraintsForValidation() {
         Gorm.domain(this.getClass()).effectiveConstraints()

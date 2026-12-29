@@ -135,6 +135,7 @@ O filtro de tenant (`_tenantId`) é recusado por essa API: use `Tenants.withoutI
 | `isDirty()`, `isDirty('prop')`, `getPersistentValue('prop')`, `dirtyPropertyNames` | Comparam com o estado carregado. Instância nova ou destacada conta como alterada |
 | `addTo<Colecao>(obj ou Map)`, `removeFrom<Colecao>(obj)` | Mantêm os dois lados em memória |
 | `properties = params` | Binding (sem `id`, `version`, `dateCreated`, `lastUpdated`) |
+| `properties` | `Map` novo com os valores de todas as propriedades, inclusive `id`. Útil para copiar: `new Livro(livro.properties)` (o binding deixa o `id` de fora) |
 
 ## Propriedades estáticas da domain class
 
