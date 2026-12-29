@@ -120,7 +120,7 @@ class ServiceProxyClass {
                     slot += t.size
                 }
                 mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, DISPATCHER, 'invoke', '(I[Ljava/lang/Object;)Ljava/lang/Object;', false)
-                if (m.returnType == void.class) {
+                if (m.returnType === void.class) {
                     mv.visitInsn(Opcodes.POP)
                     mv.visitInsn(Opcodes.RETURN)
                 } else {
@@ -153,7 +153,7 @@ class ServiceProxyClass {
                 unbox(call, params[j])
             }
             call.visitMethodInsn(Opcodes.INVOKEVIRTUAL, sup, m.name, Type.getMethodDescriptor(m), false)
-            if (m.returnType == void.class) call.visitInsn(Opcodes.ACONST_NULL)
+            if (m.returnType === void.class) call.visitInsn(Opcodes.ACONST_NULL)
             else box(call, m.returnType)
             call.visitInsn(Opcodes.ARETURN)
         }
@@ -184,16 +184,19 @@ class ServiceProxyClass {
         else mv.visitIntInsn(Opcodes.SIPUSH, n)
     }
 
-    /** {@code if}s, não {@code switch} sobre {@code Class} (armadilha do Groovy 6, ver docs/desenvolvimento.md). */
+    /**
+     * {@code if}s, não {@code switch} sobre {@code Class} (armadilha do Groovy 6, ver docs/desenvolvimento.md), e com
+     * {@code ===}: o {@code ==} entre classes passa pelo runtime do Groovy, mesmo estático.
+     */
     private static Class<?> wrapper(Class<?> p) {
-        if (p == int.class) return Integer
-        if (p == long.class) return Long
-        if (p == boolean.class) return Boolean
-        if (p == double.class) return Double
-        if (p == float.class) return Float
-        if (p == char.class) return Character
-        if (p == byte.class) return Byte
-        if (p == short.class) return Short
+        if (p === int.class) return Integer
+        if (p === long.class) return Long
+        if (p === boolean.class) return Boolean
+        if (p === double.class) return Double
+        if (p === float.class) return Float
+        if (p === char.class) return Character
+        if (p === byte.class) return Byte
+        if (p === short.class) return Short
         null
     }
 
@@ -206,7 +209,7 @@ class ServiceProxyClass {
 
     private static void unbox(MethodVisitor mv, Class<?> p) {
         if (!p.isPrimitive()) {
-            if (p != Object) mv.visitTypeInsn(Opcodes.CHECKCAST, Type.getInternalName(p))
+            if (p !== Object) mv.visitTypeInsn(Opcodes.CHECKCAST, Type.getInternalName(p))
             return
         }
         Class<?> w = wrapper(p)

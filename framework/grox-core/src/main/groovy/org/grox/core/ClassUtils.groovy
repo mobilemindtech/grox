@@ -23,10 +23,10 @@ class ClassUtils {
         null
     }
 
-    /** Classe real do usuário, sem proxies (Hibernate, ProxyGenerator). */
+    /** Classe real do usuário, sem proxies (Hibernate, services, ProxyGenerator). */
     static Class<?> userClass(Class<?> type) {
         Class<?> k = type
-        while (k != null && k.superclass != null && (k.name.contains('$HibernateProxy') || k.name.contains('$ByteBuddy$') || k.name.contains('_groovyProxy'))) {
+        while (k != null && k.superclass != null && (k.name.contains('$HibernateProxy') || k.name.contains('$GroxProxy') || k.name.contains('$ByteBuddy$') || k.name.contains('_groovyProxy'))) {
             k = k.superclass
         }
         k

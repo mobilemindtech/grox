@@ -156,7 +156,8 @@ Mapeie o MIME em `Formats.MIME_TO_FORMAT` e `FORMAT_TO_MIME`, e trate o formato 
 | Jars compilados com Groovy ≤ 5 (Grails, GORM) | `NoClassDefFoundError: org/codehaus/groovy/runtime/callsite/CallSite`. O call site caching foi removido no Groovy 6 |
 | `groovy.typecheckers.SqlChecker` | No 6.0.0 se chama `SqlInjectionChecker` |
 | Coerção `obj as Classe` para POGO | Não chama o construtor. `as JSON` funciona pelo extension module `JsonConversions` |
-| `switch (classe) { case Date -> }` | `case Classe` testa **instância** (`isCase`), não igualdade de `Class`. Use `if (t == Date)` |
+| `switch (classe) { case Date -> }` | `case Classe` testa **instância** (`isCase`), não igualdade de `Class`. Use `if (t === Date)` |
+| `==`/`!=` entre `Class` lento em `@CompileStatic` | Passa pelo runtime do Groovy (`compareEqual`). Em laços da subida ou no caminho da requisição, use `===`/`!==` (no gerador de proxies dos services, ~320 → ~60 ms na subida do app C) |
 | `mapa[chave] ?: padrao` com valor `0` | Pela Groovy truth, 0 é falso e vira o padrão. Use `containsKey` (bug encontrado na aridade dos finders) |
 | Variável chamada `def` | É palavra reservada: "Unexpected input" |
 | `@DelegatesTo(value=Scope<A>)` | "Cannot select from a parameterized type": use `value=Scope` (encontrado numa biblioteca do app C) |

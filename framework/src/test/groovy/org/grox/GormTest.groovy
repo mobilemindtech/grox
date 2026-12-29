@@ -62,7 +62,8 @@ class GormTest {
         def target = new LeituraService()
         def proxy = (LeituraService) org.grox.service.ServiceProxies.create(LeituraService, target, false,
                 org.grox.service.ServiceRegistry.interceptors(LeituraService, target), [])
-        assert org.grox.data.GormServiceInterceptor.readOnlyMethods(LeituraService, ['exibir', 'exibirTx', 'renomear'] as Set) == ['exibir', 'exibirTx'] as Set
+        def marcas = org.grox.data.GormServiceInterceptor.marksOf(LeituraService, ['exibir', 'exibirTx', 'renomear'] as Set)
+        assert marcas.keySet() == ['exibir', 'exibirTx', 'renomear'] as Set && marcas.findAll { it.value.readOnly }.keySet() == ['exibir', 'exibirTx'] as Set
         Long id = new Autor(nome: 'Ana').save(failOnError: true, flush: true).id
         Closure<String> noBanco = { Persistence.withNewSession { Autor.get(id).nome } }
         assert Persistence.withSession { proxy.exibir(id) } == 'ANA'

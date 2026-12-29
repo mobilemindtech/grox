@@ -73,6 +73,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | Recurso | | Observação |
 |---|---|---|
 | Singleton com injeção por nome (`def x` / tipado) | ✅ | |
+| Aviso de dependência sem bean (`grox.di.check`) | ✅ | Extensão Grox. Em development; `fail` derruba a subida |
 | `static actor = true` (extensão Grox) | ✅ | |
 | `@Transactional`, `@ReadOnly` (`grails.gorm.transactions`) | ✅ | Por proxy (chamadas externas). `static transactional` ❌. `readOnly`: `FlushMode.MANUAL` e entidades somente leitura. Participante que falha marca a transação inteira (`UnexpectedRollbackException`), como no Spring |
 | Escopos (`static scope`) | ❌ | |

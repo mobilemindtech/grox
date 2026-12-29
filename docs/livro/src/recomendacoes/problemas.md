@@ -18,6 +18,7 @@ Sintomas conhecidos, a causa e o que fazer, agrupados por área. No fim, as ferr
 
 | Sintoma | Causa | Solução |
 |---|---|---|
+| `Injeção: N dependência(s) sem bean` no log, ou `Cannot invoke method ... on null object` num service | Nome da propriedade diferente do bean, tipo incompatível ou plugin ausente | Corrija a propriedade da lista. Ver [Dependências sem bean](../recursos/services.md#dependências-sem-bean) |
 | `Unable to determine Dialect` | URL do banco ausente ou de outro banco que o driver | Defina `dataSource.url` (as variáveis do placeholder podem estar vazias) |
 | A subida trava num `ALTER TABLE` | `dbCreate: update` com `grox.schema.update: full` alterando colunas de uma tabela grande | Volte ao padrão `safe`, ou use `dbCreate: none` e aplique o DDL por migração |
 | A app criou tabelas ou colunas novas num banco existente | Nome divergente do GORM (palavras reservadas, siglas), ou `hasMany` unidirecional sem a tabela de junção esperada | Gere o DDL com `grox.schema.updateScript` antes, e ajuste `mapping` |

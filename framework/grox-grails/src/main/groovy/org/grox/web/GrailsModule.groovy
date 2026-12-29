@@ -178,6 +178,8 @@ class GrailsModule extends GroxModule implements org.grox.view.GspContributor {
             def executor = new ControllerExecutor(artefact, webContext, autowirer)
             Closure<Object> factory = { autowirer.autowire(c.getDeclaredConstructor().newInstance()) }
             String mode = artefact.concurrency ?: defaultMode
+            // no modo request não há instância na subida: cria uma só para verificar a injeção
+            if (mode == 'request' && autowirer.check != null) factory.call()
             artefact.dispatcher = switch (mode) {
                 case 'request' -> new PerRequestControllerDispatcher(factory, executor)
                 case 'pool' -> new PooledControllerDispatcher(artefact.poolSize ?: defaultPool, factory, executor)

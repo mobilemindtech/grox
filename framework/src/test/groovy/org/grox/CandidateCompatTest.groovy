@@ -191,7 +191,7 @@ class CandidateCompatTest {
         def proxy = (TurmaService) ServiceProxies.create(TurmaService, target, false, org.grox.service.ServiceRegistry.interceptors(TurmaService, target), [])
         // método sem anotação também vai ao alvo, que tem as dependências injetadas (como o ApiAgendamentoService do app-c-api)
         assert proxy.semAnotacao() == 'injetado' && proxy.outroService == 'injetado'
-        assert org.grox.data.GormServiceInterceptor.transactionalMethods(TurmaService, ServiceProxies.proxiedMethods(TurmaService)) ==
+        assert org.grox.data.GormServiceInterceptor.marksOf(TurmaService, ServiceProxies.proxiedMethods(TurmaService)).collectEntries { n, m -> [n, m.propagation] } ==
                 [registrarIsolado: Propagation.REQUIRES_NEW, participa: Propagation.REQUIRED]
         assert proxy.participa()
         Turma.withTransaction { status ->
@@ -290,7 +290,7 @@ class CandidateCompatTest {
         def semChave = assertThrows(IllegalStateException) { new org.grox.core.Autowirer([:], new Config([:])).autowire(new PeriodoService()) }
         assert semChave.message.contains("'app.tentativas'")
 
-        Set<String> transacionais = org.grox.data.GormServiceInterceptor.transactionalMethods(PeriodoService, ServiceProxies.proxiedMethods(PeriodoService)).keySet()
+        Set<String> transacionais = org.grox.data.GormServiceInterceptor.marksOf(PeriodoService, ServiceProxies.proxiedMethods(PeriodoService)).findAll { it.value.propagation != null }.keySet()
         assert 'emTransacao' in transacionais && !('semTransacao' in transacionais)
         def proxy = (PeriodoService) ServiceProxies.create(PeriodoService, target, false, org.grox.service.ServiceRegistry.interceptors(PeriodoService, target), [])
         assert proxy.emTransacao() && !proxy.semTransacao()

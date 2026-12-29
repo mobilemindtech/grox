@@ -76,9 +76,10 @@ class ServiceProxies {
         result
     }
 
+    /** Classes comparadas com {@code !==}: o {@code !=} entre elas passa pelo runtime do Groovy, mesmo estático. */
     private static boolean proxied(Method m) {
         !Modifier.isStatic(m.modifiers) && !Modifier.isFinal(m.modifiers) && !m.synthetic &&
-                m.declaringClass != Object && m.declaringClass != GroovyObject &&
+                m.declaringClass !== Object && m.declaringClass !== GroovyObject &&
                 !m.name.contains('$') && !SKIP.contains(m.name)
     }
 

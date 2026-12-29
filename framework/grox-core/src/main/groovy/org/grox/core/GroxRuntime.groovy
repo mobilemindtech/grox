@@ -134,6 +134,8 @@ class GroxRuntime implements AutoCloseable {
         beans.putAll(services.beans)
         modules.each { it.contributeApplicationBeans(beans) }
         autowirer = new Autowirer(beans, config)
+        DependencyCheck.Mode check = DependencyCheck.modeOf(config, development)
+        if (check != DependencyCheck.Mode.OFF) autowirer.check = new DependencyCheck(check, application.scanPackages())
         services.targets.values().each { autowirer.autowire(it) }
         managedBeans.each { autowirer.autowire(it) }
         modules.each { it.beansReady(beans) }
@@ -146,6 +148,7 @@ class GroxRuntime implements AutoCloseable {
         modules.each { m -> phase("${m.name}.aguardando") { m.awaitReady() } }
         modules.each { m -> phase("${m.name}.bootStrap") { m.bootStrap() } }
         modules.each { m -> phase("${m.name}.started") { m.started() } }
+        autowirer.check?.finish()
         startupPhases.removeAll { k, v -> v == 0L }
 
         dispatcher = modules.findResult { it.createDispatcher() }

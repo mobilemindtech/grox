@@ -1134,6 +1134,7 @@ Cada código vale uma vez (por usuário), o relógio do celular pode estar até 
 - **Proxies:** um service com `static actor = true`, `@Transactional` ou anotações de tenant é injetado como **proxy-subclasse**. A injeção tipada funciona, e chamadas internas (`this.x()`) não passam pelo proxy.
 - **Circularidade:** dependências circulares funcionam, porque todos os services são criados antes da injeção.
 - **`@Value`:** campos com `@org.springframework.beans.factory.annotation.Value('${chave:padrão}')` recebem o valor da configuração (propriedade de sistema primeiro), convertido para o tipo do campo. O placeholder pode estar no meio do texto (`'http://${app.host}/api'`). Uma chave ausente e sem padrão falha a subida com o nome da classe e do campo; expressões SpEL (`#{...}`) não são aceitas.
+- **Dependência sem bean** *(extensão Grox)*: como a injeção é por nome, um `def emprestimosService` errado ou um tipo que não é o do bean não dá erro: a propriedade fica `null`. Em development, o fim da subida (e de cada recarga) avisa no log, com a classe, a propriedade e o motivo. Verifica as propriedades com nome terminado em `Service` ou com `@Autowired` (menos `required = false`) nas classes da aplicação e das bibliotecas `org.grox.lib`; as preenchidas no `@PostConstruct`, no inicializador ou no `BootStrap` não aparecem. Command objects são verificados no primeiro uso. A chave é `grox.di.check`: `off`, `warn` ou `fail`, que derruba a subida com a lista. Com `fail` no ambiente `test`, um teste que suba a aplicação falha o build.
 - **Limites:** não há injeção por construtor, qualifiers nem escopos (tudo é singleton, exceto controllers no modo `request`). Para inicialização, use `@PostConstruct` (ver [Beans](#beans-resourcesgroovy)) ou o `BootStrap`.
 
 ## Services
@@ -1668,6 +1669,7 @@ Na aplicação: `grailsApplication.config.getProperty('api.base')`, `config.getP
 | `grox.security.loginThrottle.lockSeconds` | `windowSeconds` | Duração do bloqueio, contada da falha que atinge o limite. Login certo zera as falhas do usuário |
 | `grox.security.loginThrottle.store`, `...keyPrefix` | o store da sessão; o prefixo da sessão com `login:` no lugar de `session:` | `redis` (os nós e os reinícios veem os mesmos bloqueios; Redis fora do ar libera o login) ou `memory` (por nó). O bean `loginThrottle` tem `locked()` (`[username, ip, secondsLeft]`, `ip` null no bloqueio do usuário) e `unlock(username)`, para a tela de administração da app |
 | `grox.i18n.defaultLocale` | locale da JVM | Por exemplo `pt-BR` |
+| `grox.di.check` | `warn` em development, `off` nos demais | Dependências (`*Service`, `@Autowired`) sem bean no fim da subida: `off`, `warn` (log) ou `fail` (a subida falha com a lista) |
 | `grox.gsp.reload` | `true` em development | Views e estáticos lidos dos diretórios de fontes |
 | `grox.pug.reload` / `grox.markdown.reload` | o de `grox.gsp.reload` | Relê as views `.pug` / `.md` quando mudam (sem ele, cache) |
 | `grox.pug.prettyPrint` | `false` | HTML do Pug indentado |

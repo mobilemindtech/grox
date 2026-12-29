@@ -26,6 +26,7 @@ class LivroService {
 - **Circularidade:** dependências circulares funcionam, porque todos os services são criados antes da injeção.
 - **`@Value`:** um campo com `@Value('${chave:padrão}')` (`org.springframework.beans.factory.annotation`) recebe o valor da configuração, convertido para o tipo do campo; a propriedade de sistema de mesmo nome tem prioridade. O placeholder pode estar no meio do texto. Uma chave ausente e sem padrão falha a subida; SpEL (`#{...}`) não é aceito.
 - `@Autowired` e `@Lazy` do Spring compilam; a injeção continua sendo por nome.
+- Uma dependência sem bean fica `null` e, em development, aparece no log da subida: ver [Dependências sem bean](#dependências-sem-bean).
 - Também por nome: `Holders.applicationContext.getBean('livroService')`, `applicationContext.getBean(LivroService)`.
 
 Beans disponíveis além dos services:
@@ -103,6 +104,30 @@ Mais em [Concorrência](concorrencia.md).
 
 Interfaces anotadas com `@grails.gorm.services.Service(Dominio)` em `grails-app/services` viram beans com a implementação gerada por convenção (`get`, `list`, `count`, `save`, `delete`, `findBy*`...). Veja [Domain classes](domain.md#gorm-data-services).
 
+## Dependências sem bean
+
+*(extensão Grox)* Como a injeção é por nome, um nome errado ou um tipo que não é o do bean não dá erro: a propriedade fica `null` e só falha quando o código a usa. Em development, o fim da subida (e de cada recarga) avisa no log:
+
+```text
+Injeção: 2 dependência(s) sem bean, que ficam null:
+  - livraria.LivroController.emprestimosService: não há bean 'emprestimosService'
+  - livraria.RelatorioService.livroService: o bean 'livroService' é livraria.LivroService, e a propriedade é livraria.AutorService
+```
+
+- **O que é verificado:** propriedades com nome terminado em `Service` ou com `@Autowired` (menos `required = false`), nas classes da aplicação e das bibliotecas `org.grox.lib`. Valem todos os beans, inclusive os do `resources.groovy` e do framework.
+- **O que não aparece:** propriedades que a própria aplicação preencheu até o fim da subida (inicializador, `@PostConstruct`, `BootStrap`).
+- **Command objects** são verificados no primeiro uso.
+
+Para o build falhar quando faltar um bean, use `fail` no ambiente `test`; qualquer teste que suba a aplicação mostra a lista:
+
+```yaml
+environments:
+  test:
+    grox:
+      di:
+        check: fail   # off, warn (padrão em development) ou fail
+```
+
 ## Inicialização
 
 Métodos `@PostConstruct` (`jakarta.annotation`) de services e beans rodam depois que todos estão injetados. Para lógica que depende do banco pronto, use o [BootStrap](estrutura.md#bootstrap).
@@ -121,6 +146,7 @@ Métodos `@PostConstruct` (`jakarta.annotation`) de services e beans rodam depoi
 | `static transactional` | Ausente: use `@Transactional` |
 | `isolation`/`timeout`/`rollbackFor` | Aceitos sem efeito |
 | Não existe | `static actor = true` |
+| Bean que falta: `null`, sem aviso | `null`, com aviso em development (`grox.di.check`) |
 
 ## Veja também
 

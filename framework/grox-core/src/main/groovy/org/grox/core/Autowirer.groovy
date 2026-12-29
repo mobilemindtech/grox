@@ -1,5 +1,7 @@
 package org.grox.core
 
+import org.springframework.beans.factory.annotation.Value
+
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -11,6 +13,8 @@ class Autowirer {
 
     final Map<String, Object> beans
     final Config config
+    /** Verificação das dependências sem bean (null: desligada). */
+    DependencyCheck check
     private final Map<Class, List<List>> plan = new ConcurrentHashMap<>()
     private final Map<Class, List<List>> values = new ConcurrentHashMap<>()
 
@@ -28,7 +32,8 @@ class Autowirer {
     Object autowire(Object target) {
         Class c = target.getClass()
         List<List> injections = plan.get(c)
-        if (injections == null) {
+        boolean first = injections == null
+        if (first) {
             injections = planFor(target)
             plan.put(c, injections)
         }
@@ -39,6 +44,7 @@ class Autowirer {
             values.put(c, configValues)
         }
         for (List v : configValues) ((java.lang.reflect.Field) v[0]).set(target, v[1])
+        if (first && check != null) check.inspect(target, beans)
         target
     }
 
@@ -49,14 +55,15 @@ class Autowirer {
      * configuração, convertido para o tipo do campo. Um texto com placeholders no meio é montado com eles; sem a
      * chave e sem padrão, falha como no Spring. SpEL ({@code #{...}}) não é suportado.
      */
+    @groovy.transform.CompileStatic
     private List<List> valuesFor(Class c) {
         List<List> result = []
-        for (Class k = c; k != null && k != Object; k = k.superclass) {
+        for (Class k = c; k != null && k !== Object; k = k.superclass) {
             for (java.lang.reflect.Field f : k.declaredFields) {
-                def ann = f.annotations.find { it.annotationType().name == 'org.springframework.beans.factory.annotation.Value' }
+                Value ann = f.getAnnotation(Value)
                 if (ann == null) continue
                 f.accessible = true
-                result << [f, valueOf((String) ann.value(), f.type, "${k.simpleName}.${f.name}")]
+                result.add([f, valueOf(ann.value(), f.type, "${k.simpleName}.${f.name}".toString())] as List)
             }
         }
         result
@@ -87,9 +94,10 @@ class Autowirer {
     }
 
     /** Métodos {@code @PostConstruct} (sem argumentos) do bean, da superclasse para a subclasse, como no Spring. */
+    @groovy.transform.CompileStatic
     static void postConstruct(Object bean) {
-        List<Class> hierarchy = []
-        for (Class c = org.grox.core.ClassUtils.userClass(bean.getClass()); c != null && c != Object; c = c.superclass) hierarchy.add(0, c)
+        List<Class> hierarchy = new ArrayList<>()
+        for (Class c = org.grox.core.ClassUtils.userClass(bean.getClass()); c != null && c !== Object; c = c.superclass) hierarchy.add(0, c)
         for (Class c : hierarchy) {
             for (java.lang.reflect.Method m : c.declaredMethods) {
                 if (m.parameterCount == 0 && m.isAnnotationPresent(jakarta.annotation.PostConstruct)) {
@@ -104,14 +112,15 @@ class Autowirer {
         }
     }
 
+    @groovy.transform.CompileStatic
     private List<List> planFor(Object target) {
-        List<List> result = []
+        List<List> result = new ArrayList<>()
         for (MetaProperty mp : target.metaClass.properties) {
-            Object bean = beans[mp.name]
+            Object bean = beans.get(mp.name)
             if (bean == null) continue
             if (!(mp instanceof MetaBeanProperty) || ((MetaBeanProperty) mp).setter == null) continue
-            if (mp.type != Object && !mp.type.isInstance(bean)) continue
-            result << [mp, bean]
+            if (mp.type !== Object && !mp.type.isInstance(bean)) continue
+            result.add([mp, bean] as List)
         }
         result
     }

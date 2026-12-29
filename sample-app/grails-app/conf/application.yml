@@ -86,6 +86,9 @@ environments:
     server:
       port: 0
     grox:
+      di:
+        # injeção sem bean derruba a subida: o teste (e o build) falha com a lista
+        check: fail
       console:
         enabled: true
       async:

@@ -4,13 +4,16 @@ import grails.gorm.multitenancy.CurrentTenant
 import grails.gorm.multitenancy.Tenant
 import grails.gorm.multitenancy.Tenants
 import grails.gorm.multitenancy.WithoutTenant
+import grails.gorm.transactions.NotTransactional
 import grails.gorm.transactions.ReadOnly
 import grails.gorm.transactions.Transactional
+import groovy.transform.CompileStatic
 import org.grox.service.ServiceAdvice
 import org.grox.service.ServiceInterceptor
 import org.grox.service.ServiceInvocation
 import org.springframework.transaction.annotation.Propagation
 
+import java.lang.reflect.AnnotatedElement
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
@@ -27,14 +30,16 @@ class GormServiceInterceptor implements ServiceInterceptor {
 
     int getOrder() { 100 }
 
+    /** Estático e numa passada só sobre os métodos: roda para todo service, com ou sem anotação, em cada subida e recarga. */
     @Override
+    @CompileStatic
     Map<String, ServiceAdvice> advices(Class<?> type, Object target, Set<String> methods) {
-        Map<String, Propagation> transactional = transactionalMethods(type, methods)
-        Set<String> readOnly = readOnlyMethods(type, methods)
-        Map<String, Object> tenancy = tenantModes(type, methods)
-        Map<String, ServiceAdvice> result = [:]
-        (transactional.keySet() + tenancy.keySet()).each { String name ->
-            result[name] = interceptor(type, target, name, transactional[name], name in readOnly, tenancy[name])
+        Map<String, ServiceAdvice> result = new LinkedHashMap<>()
+        Map<String, Marks> marks = marksOf(type, methods)
+        for (String name : methods) {
+            Marks m = marks.get(name)
+            if (m == null || (m.propagation == null && m.tenant == null)) continue
+            result.put(name, interceptor(type, target, name, m.propagation, m.readOnly, m.tenant))
         }
         result
     }
@@ -43,7 +48,7 @@ class GormServiceInterceptor implements ServiceInterceptor {
      * O advice de cada método, com o read-only resolvido uma vez. Lambda nativa: chamada direta pelo proxy. A closure
      * da chamada só é criada para as APIs que a recebem ({@code withTransaction}, {@code Tenants.withId}).
      */
-    @groovy.transform.CompileStatic
+    @CompileStatic
     private static ServiceAdvice interceptor(Class<?> type, Object target, String name, Propagation propagation, boolean ro, Object mode) {
         ServiceAdvice advice
         if (mode == null) {
@@ -67,64 +72,83 @@ class GormServiceInterceptor implements ServiceInterceptor {
         Tenants.withId((Serializable) tenantOf.call(), body)
     }
 
+    /** O que as anotações dizem de um nome de método (as sobrecargas compartilham). */
+    @CompileStatic
+    static final class Marks {
+        /** Nula fora de transação. */
+        Propagation propagation
+        boolean readOnly
+        /** {@code 'without'}, {@code 'current'}, a closure do {@code @Tenant} ou null. */
+        Object tenant
+        private boolean notTransactional
+    }
+
     /**
-     * Métodos transacionais e a propagação de cada um: todos os públicos se a classe tem a anotação,
-     * senão os anotados; a anotação do método prevalece sobre a da classe, e {@code @NotTransactional} tira o
-     * método da transação.
+     * As marcas dos métodos em {@code methods} que têm alguma. A anotação do método prevalece sobre a da classe, que
+     * vale para os públicos declarados nela; {@code @NotTransactional} tira o método da transação. O
+     * {@code Class.getMethods()} copia o array a cada chamada: é lido uma vez.
      */
-    static Map<String, Propagation> transactionalMethods(Class<?> type, Set<String> methods) {
-        Propagation classLevel = propagationOf(type)
-        Set<String> declared = type.declaredMethods.findAll { Method m -> Modifier.isPublic(m.modifiers) }*.name as Set
-        Map<String, Propagation> result = [:]
-        methods.each { String n ->
-            // @NotTransactional: fora da transação da classe
-            if (type.methods.any { it.name == n && it.isAnnotationPresent(grails.gorm.transactions.NotTransactional) }) return
-            Method annotated = type.methods.find { it.name == n && propagationOf(it) != null }
-            Propagation p = annotated ? propagationOf(annotated) : (n in declared ? classLevel : null)
-            if (p != null) result[n] = p
+    @CompileStatic
+    static Map<String, Marks> marksOf(Class<?> type, Set<String> methods) {
+        Map<String, Marks> result = new HashMap<>()
+        for (Method m : type.methods) {
+            if (m.annotations.length == 0 || !methods.contains(m.name)) continue
+            boolean notTransactional = m.isAnnotationPresent(NotTransactional)
+            Propagation propagation = propagationOf(m)
+            Object tenant = modeOf(m)
+            if (!notTransactional && propagation == null && tenant == null) continue
+            Marks marks = result.get(m.name)
+            if (marks == null) result.put(m.name, marks = new Marks())
+            if (notTransactional) marks.notTransactional = true
+            if (marks.propagation == null && propagation != null) {
+                marks.propagation = propagation
+                marks.readOnly = readOnlyOf(m)
+            }
+            if (marks.tenant == null) marks.tenant = tenant
         }
+        Propagation classPropagation = propagationOf(type)
+        Object classTenant = modeOf(type)
+        if (classPropagation != null || classTenant != null) {
+            boolean classReadOnly = readOnlyOf(type)
+            Set<String> declared = new HashSet<>()
+            for (Method m : type.declaredMethods) {
+                if (Modifier.isPublic(m.modifiers) && methods.contains(m.name)) declared.add(m.name)
+            }
+            for (String name : declared) {
+                Marks marks = result.get(name)
+                if (marks == null) result.put(name, marks = new Marks())
+                if (marks.propagation == null && classPropagation != null) {
+                    marks.propagation = classPropagation
+                    marks.readOnly = classReadOnly
+                }
+                if (marks.tenant == null) marks.tenant = classTenant
+            }
+        }
+        for (Marks marks : result.values()) if (marks.notTransactional) marks.propagation = null
         result
     }
 
-    /** Métodos com {@code @ReadOnly} ou {@code readOnly = true} (do método, senão da classe). */
-    static Set<String> readOnlyMethods(Class<?> type, Set<String> methods) {
-        Boolean classLevel = readOnlyOf(type)
-        Set<String> declared = type.declaredMethods.findAll { Method m -> Modifier.isPublic(m.modifiers) }*.name as Set
-        methods.findAll { String n ->
-            Method annotated = type.methods.find { it.name == n && propagationOf(it) != null }
-            annotated ? readOnlyOf(annotated) : (n in declared && classLevel)
-        } as Set<String>
-    }
-
-    private static Boolean readOnlyOf(java.lang.reflect.AnnotatedElement e) {
+    @CompileStatic
+    private static boolean readOnlyOf(AnnotatedElement e) {
         if (e.isAnnotationPresent(ReadOnly)) return true
         Transactional gorm = e.getAnnotation(Transactional)
-        if (gorm) return gorm.readOnly()
-        e.getAnnotation(org.springframework.transaction.annotation.Transactional)?.readOnly() ?: false
+        if (gorm != null) return gorm.readOnly()
+        def spring = e.getAnnotation(org.springframework.transaction.annotation.Transactional)
+        spring != null && spring.readOnly()
     }
 
     /** {@code @Transactional}/{@code @ReadOnly} do GORM ou {@code @Transactional} do Spring. */
-    private static Propagation propagationOf(java.lang.reflect.AnnotatedElement e) {
+    @CompileStatic
+    private static Propagation propagationOf(AnnotatedElement e) {
         Transactional gorm = e.getAnnotation(Transactional)
-        if (gorm) return gorm.propagation()
+        if (gorm != null) return gorm.propagation()
         if (e.isAnnotationPresent(ReadOnly)) return Propagation.REQUIRED
         e.getAnnotation(org.springframework.transaction.annotation.Transactional)?.propagation()
     }
 
     /** {@code @WithoutTenant} / {@code @CurrentTenant} / {@code @Tenant({ id })} (método ou classe). */
-    static Map<String, Object> tenantModes(Class<?> type, Set<String> methods) {
-        Object classMode = modeOf(type)
-        Set<String> declared = type.declaredMethods.findAll { Method m -> Modifier.isPublic(m.modifiers) }*.name as Set
-        Map<String, Object> result = [:]
-        methods.each { String n ->
-            Method annotated = type.methods.find { it.name == n && modeOf(it) != null }
-            Object mode = annotated ? modeOf(annotated) : (n in declared ? classMode : null)
-            if (mode != null) result[n] = mode
-        }
-        result
-    }
-
-    private static Object modeOf(java.lang.reflect.AnnotatedElement e) {
+    @CompileStatic
+    private static Object modeOf(AnnotatedElement e) {
         if (e.isAnnotationPresent(WithoutTenant)) return 'without'
         if (e.isAnnotationPresent(CurrentTenant)) return 'current'
         e.getAnnotation(Tenant)?.value()

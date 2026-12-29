@@ -174,6 +174,14 @@ Estas chaves complementam as do spring-security (mais abaixo).
 
 Os diretórios de desenvolvimento só são usados com `grox.gsp.reload` ligado e quando o diretório existe (por isso o `run` roda no diretório do projeto).
 
+## Injeção de dependências (`grox.di`)
+
+| Chave | Padrão | Descrição |
+|---|---|---|
+| `grox.di.check` | `warn` em development, `off` nos demais | Dependências (`*Service`, `@Autowired`) sem bean no fim da subida: `off`, `warn` (log) ou `fail` (a subida falha com a lista) |
+
+Veja [Dependências sem bean](../recursos/services.md#dependências-sem-bean).
+
 ## Recarga de classes (`grox.reload`)
 
 | Chave | Padrão | Descrição |

@@ -1,6 +1,7 @@
 package org.grox.service
 
 import groovy.concurrent.Actor
+import groovy.transform.CompileStatic
 import org.grox.core.ClassUtils
 
 /**
@@ -28,12 +29,17 @@ class ServiceRegistry implements AutoCloseable {
         beans[name] = actor || arounds ? ServiceProxies.create(type, target, actor, arounds, actors) : target
     }
 
-    /** Interceptadores de cada método, na ordem (o primeiro por fora). */
+    /** Interceptadores de cada método, na ordem (o primeiro por fora). Estático: roda para todo service, em cada subida. */
+    @CompileStatic
     static Map<String, List<ServiceAdvice>> interceptors(Class<?> type, Object target) {
         Set<String> methods = ServiceProxies.proxiedMethods(type)
-        Map<String, List<ServiceAdvice>> arounds = [:]
-        INTERCEPTORS.each { ServiceInterceptor i ->
-            i.advices(type, target, methods).each { String m, ServiceAdvice a -> arounds.computeIfAbsent(m) { [] } << a }
+        Map<String, List<ServiceAdvice>> arounds = new LinkedHashMap<>()
+        for (ServiceInterceptor i : INTERCEPTORS) {
+            for (Map.Entry<String, ServiceAdvice> e : i.advices(type, target, methods).entrySet()) {
+                List<ServiceAdvice> chain = arounds.get(e.key)
+                if (chain == null) arounds.put(e.key, chain = new ArrayList<ServiceAdvice>())
+                chain.add(e.value)
+            }
         }
         arounds
     }
