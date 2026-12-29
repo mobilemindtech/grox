@@ -3,6 +3,7 @@ package org.grox.data
 import com.zaxxer.hikari.HikariDataSource
 import groovy.util.logging.Slf4j
 import org.grox.core.Config
+import org.grox.data.tenant.TenantAssociations
 import org.grox.data.tenant.TenantSupport
 import org.hibernate.SessionFactory
 import org.hibernate.boot.MetadataSources
@@ -87,7 +88,9 @@ class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateData
                 sources.addInputStream(new ByteArrayInputStream(ormXml.getBytes('UTF-8')))
                 def metadata = sources.buildMetadata()
                 int semProxy = skipUnneededProxies(metadata, proxies)
+                if (multiTenancy) TenantAssociations.relax(metadata)
                 SessionFactory sf = metadata.buildSessionFactory()
+                if (multiTenancy) TenantAssociations.register(sf, domains.values())
                 HasOneCascade.register(sf, domains.values())
                 DomainEventBridge.register(sf)
                 log.info("Datastore: ${domains.size()} domain classes, ${dataSource.jdbcUrl} (dbCreate: ${dbCreate}), " +

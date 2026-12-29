@@ -3,8 +3,10 @@ package org.grox.data
 import org.grox.data.query.Criterion
 import org.grox.data.query.HqlQuery
 import org.grox.data.query.Where
+import org.grox.data.tenant.TenantAssociations
 import org.grox.data.tenant.TenantSupport
 import org.grox.data.binding.DataBinder
+import org.hibernate.ObjectNotFoundException
 import org.hibernate.Session
 import org.hibernate.query.SelectionQuery
 
@@ -36,12 +38,24 @@ class GormStaticApi {
 
     Object get(Object id) {
         Object key = convertId(id)
-        key == null ? null : Persistence.withSession { Session s -> guard(s); s.find(type, key) }
+        key == null ? null : Persistence.withSession { Session s -> 
+            guard(s)
+            Object found = s.find(type, key)
+            // a carga por chave não passa pelo filtro de tenant (ver TenantAssociations)
+            found != null && TenantAssociations.visible(domain, found, s) ? found : null
+        }
     }
 
+    /** Classe multi-tenant é carregada na hora: um proxy não teria como recusar, depois, o registro de outro tenant. */
     Object load(Object id) {
         Object key = convertId(id)
-        key == null ? null : Persistence.withSession { Session s -> guard(s); s.getReference(type, key) }
+        key == null ? null : Persistence.withSession { Session s -> 
+            guard(s)
+            Object found = domain.multiTenant ? s.find(type, key) : null
+            if (found == null) return s.getReference(type, key)
+            if (!TenantAssociations.visible(domain, found, s)) throw new ObjectNotFoundException(type.name, key)
+            found
+        }
     }
 
     /** Um {@code count} pelo id, sem carregar a entidade (nem as associações EAGER), como no GORM. */

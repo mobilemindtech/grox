@@ -159,7 +159,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 
 | Recurso | | Observação |
 |---|---|---|
-| `MultiTenant<T>`, modo DISCRIMINATOR, `mapping { tenantId name: 'x' }` | ✅ | Filtro nativo do Hibernate em todas as consultas |
+| `MultiTenant<T>`, modo DISCRIMINATOR, `mapping { tenantId name: 'x' }` | ✅ | Filtro nativo do Hibernate em todas as consultas e no `get`; associações para-um não são filtradas, como no GORM |
 | `Tenants.currentId/withId/withCurrent/withoutId`, `withTenant`; também com o datastore (instância ou classe) no primeiro argumento | ✅ | `eachTenant` ❌ |
 | `Tenants.withId` com outro tenant numa action: as entidades do bloco continuam com lazy loading na view | ✅ | A sessão do outro tenant fica aberta até o fim da requisição (no Grails, o filtro de tenant é por consulta e a sessão é a do open session in view) |
 | `@CurrentTenant`, `@WithoutTenant`, `@Tenant` em services | ✅ | Via proxy (chamadas externas) |

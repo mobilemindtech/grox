@@ -41,6 +41,9 @@ O que acontece:
 - No insert, ela é preenchida com o tenant atual.
 - **Todas** as consultas são filtradas: `list`, `get`, `count`, finders, `where`, Criteria e HQL.
 - Registros de outro tenant simplesmente não existem: `get(id)` devolve `null`.
+- **Associações para-um não são filtradas**, como no GORM: `empresa.endereco` (lazy, `join fetch` ou `where e.endereco.rua = ...`) chega ao registro mesmo que ele seja de outro tenant ou que não haja tenant (um job lendo o cadastro das empresas). `Endereco.get(id)` continua devolvendo `null`. Não exponha uma associação que aponte para dados de outro tenant.
+- **Gravar é sempre conferido**: alterar ou apagar um registro de outro tenant, mesmo obtido por uma associação ou com `save()`/`merge()` de uma instância destacada, dá erro de concorrência (`OptimisticLockException`). Para gravar, use `Tenants.withId(id)` ou `Tenants.withoutId`.
+- **`load(id)`** de uma classe `MultiTenant` carrega na hora, em vez de devolver um proxy, e lança `ObjectNotFoundException` se o registro for de outro tenant.
 - A propriedade nunca é vinculada por binding nem por JSON, e não aparece no JSON das entidades.
 - Acessar uma classe `MultiTenant` sem tenant resolvido lança `TenantNotFoundException`, que vira **403** nas requisições. Classes comuns não são afetadas.
 

@@ -126,7 +126,7 @@ As entidades são POGOs sem anotações JPA. Os nomes físicos seguem o GORM (sn
 | Sessão Hibernate por action, propagada aos services-ator | Lazy loading na view, sem `ThreadLocal`; alterações sem `save()` fora de transação não são gravadas no fim |
 | Views adiadas até depois dos interceptors | `after()` pode trocar `model` e `view`, como no Grails |
 | CSRF ligado por padrão | Formulários sem `<g:form>` e AJAX precisam do token, ou desligue com `csrf.enabled: false` |
-| Multi-tenancy só DISCRIMINATOR, filtro nativo do Hibernate | Vale para HQL, Criteria, finders e carga por id; SQL nativo não é filtrado |
+| Multi-tenancy só DISCRIMINATOR, filtro nativo do Hibernate | Vale para HQL, Criteria, finders e `get`; associações para-um e SQL nativo não são filtrados |
 | `dbCreate: update` seguro por padrão | Cria tabelas e colunas, mas nunca altera colunas existentes |
 | GSPs pré-compiladas no build | Erro de GSP falha o build; produção não precisa das fontes |
 | Ambiente padrão `production` | O artefato empacotado sobe em production; o `run` usa development |

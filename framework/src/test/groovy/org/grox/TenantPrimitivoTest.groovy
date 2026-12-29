@@ -12,6 +12,8 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 
+import static org.junit.jupiter.api.Assertions.assertThrows
+
 /** {@code long tenantId}: o 0 inicial conta como não preenchido, como no GORM. */
 class TenantPrimitivoTest {
 
@@ -57,5 +59,32 @@ class TenantPrimitivoTest {
             assert FaturaItem.list()*.tenantNoEvento == [118L, 118L]
         }
         Tenants.withId(7L) { assert FaturaItem.count() == 0 }
+    }
+
+    @Test
+    void 'get, load e gravacao conferem o tenant numerico, e a associacao chega ao pai de outro tenant'() {
+        Long item = (Long) Tenants.withId(21) {   // Integer, convertido para o tipo do tenantId
+            Fatura.withTransaction {
+                def f = new Fatura(descricao: 'pai')
+                f.addToItens(new FaturaItem(nome: 'num'))
+                f.save(failOnError: true, flush: true)
+                f.itens.first().id
+            }
+        }
+        FaturaItem solto = (FaturaItem) Tenants.withId(21L) {
+            FaturaItem.withTransaction {
+                assert FaturaItem.load(item).fatura.descricao == 'pai'
+                FaturaItem.get(item)
+            }
+        }
+        Tenants.withId(22) {
+            FaturaItem.withTransaction {
+                assert FaturaItem.get(item) == null
+                assert solto.fatura.id != null && Fatura.get(solto.fatura.id) == null
+            }
+        }
+        solto.nome = 'invadido'
+        assertThrows(RuntimeException) { Tenants.withId(22) { solto.save(failOnError: true, flush: true) } }
+        assert Tenants.withId(21) { FaturaItem.get(item).nome } == 'num'
     }
 }

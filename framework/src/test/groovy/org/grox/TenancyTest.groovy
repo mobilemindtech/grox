@@ -85,6 +85,81 @@ class TenancyTest {
     }
 
     @Test
+    void 'associacao para-um chega ao registro de outro tenant, get e consultas nao, como no GORM'() {
+        Nota alheia = (Nota) Tenants.withId('as-a') { new Nota(texto: 'assoc').save(failOnError: true, flush: true) }
+        Long id = (Long) Tenants.withId('as-a') { new Empresa(nome: 'assoc', nota: alheia).save(failOnError: true, flush: true).id }
+        Closure leituras = {
+            assert Empresa.get(id).nota.texto == 'assoc'
+            assert Empresa.executeQuery('from Empresa e left join fetch e.nota where e.id = ?1', [id])*.nota*.texto == ['assoc']
+            assert Empresa.executeQuery('select count(e) from Empresa e where e.nota.texto = ?1', ['assoc']) == [1L]
+            assert Empresa.createCriteria().list { nota { eq 'texto', 'assoc' } }.size() == 1
+        }
+        Tenants.withId('as-b') {
+            Empresa.withTransaction {
+                leituras()
+                // já carregada na sessão pela associação, e mesmo assim o get não a devolve
+                assert Nota.get(alheia.id) == null && Nota.read(alheia.id) == null && !Nota.exists(alheia.id)
+                assert Nota.getAll([alheia.id]) == [null]
+                assert Nota.executeQuery('from Nota n where n.id = ?1', [alheia.id]).empty
+                assertThrows(org.hibernate.ObjectNotFoundException) { Nota.load(alheia.id) }
+            }
+        }
+        // sem tenant (job)
+        Empresa.withNewSession {
+            Empresa.withTransaction {
+                leituras()
+                assertThrows(TenantNotFoundException) { Nota.get(alheia.id) }
+            }
+        }
+        Tenants.withId('as-a') { Nota.withTransaction { assert Nota.load(alheia.id).texto == 'assoc' } }
+        Tenants.withoutId { assert Nota.get(alheia.id).texto == 'assoc' && Nota.load(alheia.id).texto == 'assoc' }
+    }
+
+    @Test
+    void 'registro de outro tenant nao e alterado nem apagado'() {
+        Map<String, Closure> tentativas = [
+                save          : { Nota n, Long e -> n.save(failOnError: true, flush: true) },
+                merge         : { Nota n, Long e -> n.merge(flush: true) },
+                attach        : { Nota n, Long e -> n.attach(); Persistence.currentSession().flush() },
+                delete        : { Nota n, Long e -> n.delete(flush: true) },
+                'id forjado'  : { Nota n, Long e ->
+                    def f = new Nota(texto: 'invadido')
+                    f.id = n.id
+                    f.version = 0
+                    f.save(failOnError: true, flush: true)
+                },
+                'pela associação': { Nota n, Long e ->
+                    def m = Empresa.get(e).nota
+                    m.texto = 'invadido'
+                    m.save(failOnError: true, flush: true)
+                },
+                'delete pela associação': { Nota n, Long e ->
+                    def emp = Empresa.get(e)
+                    def m = emp.nota
+                    emp.nota = null
+                    m.delete(flush: true)
+                },
+        ]
+        tentativas.each { String nome, Closure tentativa ->
+            Nota n = (Nota) Tenants.withId('gr-a') { new Nota(texto: 'original').save(failOnError: true, flush: true) }
+            Long e = (Long) Tenants.withId('gr-a') { new Empresa(nome: nome, nota: n).save(failOnError: true, flush: true).id }
+            n.texto = 'invadido'
+            assertThrows(RuntimeException, { Tenants.withId('gr-b') { Nota.withTransaction { tentativa(n, e) } } }, nome)
+            Nota banco = (Nota) Tenants.withoutId { Nota.get(n.id) }
+            assert banco?.texto == 'original' && banco.tenantId == 'gr-a' : nome
+        }
+        // o próprio tenant e withoutId continuam gravando uma instância destacada
+        Nota n = (Nota) Tenants.withId('gr-a') { new Nota(texto: 'original').save(failOnError: true, flush: true) }
+        n.texto = 'dono'
+        Tenants.withId('gr-a') { n.save(failOnError: true, flush: true) }
+        assert Tenants.withoutId { Nota.get(n.id).texto } == 'dono'
+        n = (Nota) Tenants.withId('gr-a') { Nota.get(n.id) }
+        n.texto = 'root'
+        Tenants.withoutId { n.save(failOnError: true, flush: true) }
+        assert Tenants.withId('gr-a') { Nota.get(n.id).texto } == 'root'
+    }
+
+    @Test
     void 'resolver, ausencia de tenant e tenant protegido no binding'() {
         System.setProperty(SystemPropertyTenantResolver.PROPERTY, 'initech')
         try {
