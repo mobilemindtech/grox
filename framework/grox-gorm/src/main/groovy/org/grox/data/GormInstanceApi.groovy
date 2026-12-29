@@ -69,7 +69,7 @@ class GormInstanceApi {
                     if (isNew) {
                         s.persist(entity)   // com id IDENTITY, o INSERT já sai aqui
                     } else {
-                        Object merged = s.merge(entity)
+                        Object merged = DetachedCopies.merge(s, d, entity)
                         DomainEventBridge.handled(s, merged)
                         stored = merged
                         if (!d.composite) d.identity.set(entity, d.identity.get(merged))
@@ -80,7 +80,10 @@ class GormInstanceApi {
                 }
             }
             if (d.tenantHasOne) HasOneCascade.afterSave(s, d, entity, stored)
-            if (opts?.flush) flush(s)
+            if (opts?.flush) {
+                flush(s)
+                DetachedCopies.flushed(s)
+            }
             GormEvents.fire(isNew ? new PostInsertEvent(entity) : new PostUpdateEvent(entity))
             entity
         }
@@ -131,8 +134,8 @@ class GormInstanceApi {
     static Object attach(Object entity) {
         Persistence.withSession { Session s ->
             if (!s.contains(entity)) {
-                Object managed = s.merge(entity)
                 DomainClass dc = Gorm.domain(entity.getClass())
+                Object managed = DetachedCopies.merge(s, dc, entity)
                 if (!dc.composite) dc.identity.set(entity, dc.identity.get(managed))
             }
         }

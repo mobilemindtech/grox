@@ -23,7 +23,7 @@ livro.save(failOnError: true)             // ValidationException se inválido
 livro.delete(flush: true)
 ```
 
-`save()` aplica os timestamps, chama `beforeInsert`/`beforeUpdate`, valida e faz `persist` (ou `merge`, se a entidade estiver destacada). Tudo dentro de `withTransaction`: participa da transação aberta ou abre uma e faz commit ao final.
+`save()` aplica os timestamps, chama `beforeInsert`/`beforeUpdate`, valida e faz `persist` (ou `merge`, se a entidade estiver destacada). Tudo dentro de `withTransaction`: participa da transação aberta ou abre uma e faz commit ao final. Uma instância destacada (carregada em outra sessão) recebe de volta a versão gravada, no flush e no commit: dá para salvá-la de novo, na mesma sessão ou em outra. No rollback, ela volta à versão que tinha.
 
 Violações de restrição do banco viram `DataIntegrityViolationException` (o nome do Spring) em todos os pontos onde o SQL sai: no `save` (com id `IDENTITY`, o `INSERT` sai na hora), no `delete`, no `flush`, no `executeUpdate` e no commit (alterações feitas só por dirty checking).
 

@@ -409,6 +409,8 @@ O bean é registrado no `resources.groovy`, ou o método fica em um service. Lis
 
 O dirty checking compara com o estado carregado do banco: `isDirty()`, `isDirty('prop')`, `getPersistentValue('prop')` e `getDirtyPropertyNames()`. Uma instância nova ou destacada conta como alterada.
 
+**Instância destacada:** o `save()` faz merge. Uma instância destacada (carregada em outra sessão) recebe de volta a versão gravada, no flush e no commit: dá para salvá-la de novo, na mesma sessão ou em outra. No rollback, ela volta à versão que tinha.
+
 ### Many-to-many
 
 ```groovy

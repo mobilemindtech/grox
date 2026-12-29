@@ -58,7 +58,7 @@ class HasOneCascade implements PersistEventListener, DeleteEventListener {
             Object child = p.get(entity)
             if (child == null || s.contains(child)) continue
             DomainClass cd = Gorm.domain(child.getClass())
-            Object stored = cd.identity.get(child) == null ? persisted(s, child) : s.merge(child)
+            Object stored = cd.identity.get(child) == null ? persisted(s, child) : DetachedCopies.merge(s, cd, child)
             if (managed != null && !managed.is(entity)) p.set(managed, stored)
         }
     }
