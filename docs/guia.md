@@ -246,7 +246,7 @@ class Usuario {
   - `hasMany` vira one-to-many, bidirecional quando o outro lado tem a propriedade de volta (ou `belongsTo`);
   - com `belongsTo`, save e delete propagam da dona para os filhos, e filhos removidos da coleção são apagados;
   - many-to-many ainda não é suportado.
-- **Esquema:** `dataSource.dbCreate` (`create-drop`, `create`, `update`, `validate`, `none`) gera o esquema. Tabelas e colunas ficam em snake_case (`dateCreated` → `date_created`), com a regra do GORM: só separa a maiúscula entre duas minúsculas (`valor10Meses` → `valor10meses_id`, `codigoERP` → `codigoerp`).
+- **Esquema:** `dataSource.dbCreate` (`create-drop`, `create`, `update`, `validate`, `none`) gera o esquema. Tabelas e colunas ficam em snake_case (`dateCreated` → `date_created`), com a regra do GORM: só separa a maiúscula entre duas minúsculas (`valor10Meses` → `valor10meses_id`, `codigoERP` → `codigoerp`). O nome escrito no `mapping` (`table`, `column`, `joinTable`) é o nome físico exato: `column: 'emailCco'` não vira `email_cco`.
 
 ### API
 
@@ -991,7 +991,7 @@ beans = {
 - `OncePerRequestFilter` (`doFilterInternal`, `shouldNotFilter`) roda uma vez por requisição.
 - Valem para actions de controllers e views; estáticos, assets e a continuação de actions assíncronas não passam por eles.
 
-Os beans recebem injeção por nome, como os services, e ficam disponíveis para injeção e em `Holders.applicationContext.getBean(...)`. O framework também oferece estes beans:
+Os beans recebem injeção por nome, como os services, e ficam disponíveis para injeção e em `Holders.applicationContext.getBean(...)` (ou como propriedade: `ctx.dataSource`). O framework também oferece estes beans:
 
 | Bean | O que é |
 |---|---|
@@ -1062,7 +1062,20 @@ rabbitMessagePublisher.send('fila', 'texto')
 
 - Sem o broker, a aplicação sobe e o envio falha. `rabbitmq.enabled: false` desliga.
 - `ssl: true` valida o certificado pelo truststore da JVM (`-Djavax.net.ssl.trustStore=...`) e o nome do host. O plugin original confiava em qualquer certificado.
-- Consumers (`grails-app/rabbit-consumers`, `static rabbitConfig`), RPC e confirms ainda não existem. `static rabbitQueue` em services é do plugin rabbitmq antigo: o rabbitmq-native o ignora, e o Grox também (com um aviso no log).
+- Consumers: classes `*Consumer` em `grails-app/rabbit-consumers` com `static rabbitConfig` (ou `rabbitmq.consumers.<Nome>` na configuração, que prevalece) e um ou mais `handleMessage(corpo)` ou `handleMessage(corpo, MessageContext)`. São beans, com injeção, e cada mensagem roda com uma sessão Hibernate disponível.
+
+  ```groovy
+  class PedidoConsumer {
+      static rabbitConfig = [queue: 'pedidos', consumers: 2]   // retry, prefetchCount, autoAck, transacted, convert, connection
+      def pedidoService
+
+      void handleMessage(Map pedido) { pedidoService.receber(pedido) }
+  }
+  ```
+
+  O handler é escolhido pelo tipo do corpo (`Map`/`List` do JSON, `Integer`, `Long`, `String`, `byte[]`). A mensagem é confirmada depois do handler; se ele lança exceção, ela é descartada, ou devolvida à fila com `retry: true`. O consumo começa depois do `BootStrap`, e ao parar a aplicação a mensagem em andamento termina (até 10 s). O retorno do handler responde ao `replyTo` da mensagem. `onReceive`, `onSuccess`, `onFailure` e `onComplete` são chamados se existirem.
+- Chamadas RPC (`rabbitMessagePublisher.rpc`) e confirms ainda não existem.
+- `static rabbitQueue` em services é do plugin rabbitmq antigo: o rabbitmq-native o ignora, e o Grox também (com um aviso no log).
 
 ## PDF (plugin rendering)
 
@@ -1159,7 +1172,8 @@ class ContadorService {
 - O `@org.springframework.transaction.annotation.Transactional` também vale. Nos dois, `propagation = Propagation.REQUIRES_NEW` roda em sessão e transação novas (`withNewTransaction`). SUPPORTS, NOT_SUPPORTED e NEVER não abrem transação, e MANDATORY exige uma em andamento. `isolation` e `timeout` são aceitos, sem efeito.
 - `TransactionAspectSupport.currentTransactionStatus()` devolve o status da transação corrente (`NoTransactionException` sem transação).
 - `@grails.gorm.transactions.NotTransactional` num método de um service `@Transactional` o deixa fora da transação, como no GORM.
-- `TransactionSynchronizationManager.getResource(sessionFactory)` (ou `hibernateDatastore`) devolve um `SessionHolder` com a sessão corrente (`holder.session`); `TransactionAwareDataSourceProxy`, `ConnectionHolder` e `ConnectionSource.DEFAULT` existem para o código que só os referencia.
+- `TransactionSynchronizationManager.getResource(sessionFactory)` (ou `hibernateDatastore`) devolve um `SessionHolder` com a sessão corrente (`holder.session`); `ConnectionHolder` e `ConnectionSource.DEFAULT` existem para o código que só os referencia.
+- O bean `dataSource` participa da transação corrente (é um `TransactionAwareDataSourceProxy`, como no Grails): dentro dela, `new Sql(dataSource)` usa a mesma conexão da sessão, então vê o que já foi gravado (depois do flush), não espera os bloqueios da própria transação e é desfeito no rollback. `close()` não fecha essa conexão; `commit()`/`rollback()` diretos nela agem sobre a transação inteira. Sem transação, cada `getConnection()` é uma conexão do pool.
 - `TransactionSynchronizationManager.isSynchronizationActive()`/`isActualTransactionActive()` dizem se há transação na sessão corrente, e `registerSynchronization(new TransactionSynchronization() { void afterCommit() { } })` registra callbacks do fim dela (`beforeCommit`, `beforeCompletion`, `afterCommit`, `afterCompletion(status)`), sobre a sincronização da transação do Hibernate; sem transação, `IllegalStateException`, como no Spring. No `afterCommit` a transação original já terminou: para gravar, abra uma nova (`withTransaction(propagationBehavior: PROPAGATION_REQUIRES_NEW)` ou `withNewTransaction`).
 - **Evite ciclos** entre services-ator: A → B → A trava.
 

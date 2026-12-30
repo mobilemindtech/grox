@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory
  * Plugin rabbitmq-native no Grox (subconjunto): com {@code rabbitmq.connections} (ou {@code rabbitmq.connection})
  * configurado e o amqp-client no classpath, abre as conexões, declara {@code rabbitmq.exchanges} e
  * {@code rabbitmq.queues} (com {@code exchange}/{@code binding}) e cria o bean {@code rabbitMessagePublisher}.
- * Consumers ({@code grails-app/rabbit-consumers}) e RPC ainda não são suportados. {@code rabbitmq.enabled: false}
+ * Os consumers ({@code grails-app/rabbit-consumers}) são do {@link RabbitModule}; chamadas RPC e confirms não são suportados. {@code rabbitmq.enabled: false}
  * desliga. Sem o broker, a aplicação sobe e o envio falha.
  */
 class RabbitPlugin {

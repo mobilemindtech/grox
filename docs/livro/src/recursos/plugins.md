@@ -127,7 +127,19 @@ rabbitMessagePublisher.send('fila', 'texto')
 - Sem o broker, a aplicação sobe e o envio falha. `rabbitmq.enabled: false` desliga.
 - Cada envio usa um canal só seu, emprestado de um pool pequeno por conexão (até 16 ociosos), sem abrir e fechar um canal por mensagem. Um canal com erro é descartado.
 - `ssl: true` valida o certificado pelo truststore da JVM (`-Djavax.net.ssl.trustStore=...`) e o nome do host. O plugin original confiava em qualquer certificado.
-- Não existem ainda: consumers (`grails-app/rabbit-consumers`, `static rabbitConfig`), RPC e confirms.
+- Consumers: classes `*Consumer` em `grails-app/rabbit-consumers` com `static rabbitConfig` (ou `rabbitmq.consumers.<Nome>` na configuração, que prevalece) e um ou mais `handleMessage(corpo)` ou `handleMessage(corpo, MessageContext)`. São beans, com injeção, e cada mensagem roda com uma sessão Hibernate disponível.
+
+  ```groovy
+  class PedidoConsumer {
+      static rabbitConfig = [queue: 'pedidos', consumers: 2]   // retry, prefetchCount, autoAck, transacted, convert, connection
+      def pedidoService
+
+      void handleMessage(Map pedido) { pedidoService.receber(pedido) }
+  }
+  ```
+
+  O handler é escolhido pelo tipo do corpo (`Map`/`List` do JSON, `Integer`, `Long`, `String`, `byte[]`). A mensagem é confirmada depois do handler; se ele lança exceção, ela é descartada, ou devolvida à fila com `retry: true`. O consumo começa depois do `BootStrap`, e ao parar a aplicação a mensagem em andamento termina (até 10 s). O retorno do handler responde ao `replyTo` da mensagem. `onReceive`, `onSuccess`, `onFailure` e `onComplete` são chamados se existirem.
+- Chamadas RPC (`rabbitMessagePublisher.rpc`) e confirms ainda não existem.
 - `static rabbitQueue` em services é do plugin rabbitmq antigo: o rabbitmq-native o ignora, e o Grox também (com aviso no log).
 
 ## PDF (plugin rendering)

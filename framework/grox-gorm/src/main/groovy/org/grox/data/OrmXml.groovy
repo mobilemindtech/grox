@@ -44,12 +44,12 @@ class OrmXml {
     private static void entity(StringBuilder sb, DomainClass d, Map<Class, DomainClass> byType) {
         sb << "  <entity class=\"${d.type.name}\" name=\"${d.name}\" access=\"FIELD\" metadata-complete=\"true\">\n"
         boolean child = d.parent != null
-        if (d.table && !(child && d.singleTable)) sb << "    <table name=\"${esc(d.table)}\"/>\n"
+        if (d.table && !(child && d.singleTable)) sb << "    <table name=\"${physical(d.table)}\"/>\n"
         // herança como no GORM: tabela única com a coluna class (nome da classe), ou uma tabela por subclasse
         if (d.hasSubclasses && !child) sb << "    <inheritance strategy=\"${d.singleTable ? 'SINGLE_TABLE' : 'JOINED'}\"/>\n"
         if (d.inHierarchy && d.singleTable) {
             sb << "    <discriminator-value>${esc(d.discriminatorValue)}</discriminator-value>\n"
-            if (!child) sb << "    <discriminator-column name=\"${esc(d.discriminatorColumn)}\" length=\"255\"/>\n"
+            if (!child) sb << "    <discriminator-column name=\"${physical(d.discriminatorColumn)}\" length=\"255\"/>\n"
         }
         d.hibernateFilters.each { HibernateFilters.Def f ->
             sb << "    <filter name=\"${esc(f.name)}\">" << (f.condition ? "<condition>${esc(f.condition)}</condition>" : '') << '</filter>\n'
@@ -97,7 +97,7 @@ class OrmXml {
         }
         Set<String> keyParts = (d.compositeId ?: []) as Set
         props.findAll { it.kind == DomainProperty.Kind.BASIC && !(it.name in keyParts) }.each { DomainProperty p ->
-            sb << "      <basic name=\"${p.name}\" optional=\"${p.nullable || p.formula != null}\">"
+            sb << "      <basic name=\"${p.name}\" optional=\"${p.nullable || p.formula != null}\"${ownGetter(owner, p) ? ' access="PROPERTY"' : ''}>"
             sb << (p.formula != null ? "<formula>${esc(p.formula)}</formula>" : column(p, true))
             if (p.type.enum) sb << '<enumerated>STRING</enumerated>'
             sb << '</basic>\n'
@@ -107,7 +107,7 @@ class OrmXml {
             boolean key = p.name in keyParts
             sb << "      <many-to-one name=\"${p.name}\" target-entity=\"${p.referencedType.name}\" fetch=\"LAZY\" optional=\"${p.nullable && !key}\"" <<
                     (key ? ' id="true"' : '') << '>'
-            if (p.column.name) sb << "<join-column name=\"${esc(p.column.name)}\"/>"
+            if (p.column.name) sb << "<join-column name=\"${physical(p.column.name)}\"/>"
             if (p.cascadeAll) sb << '<cascade><cascade-all/></cascade>'
             sb << '</many-to-one>\n'
         }
@@ -115,10 +115,10 @@ class OrmXml {
             sb << "      <one-to-many name=\"${p.name}\" target-entity=\"${p.referencedType.name}\" fetch=\"LAZY\""
             if (p.mappedBy) sb << " mapped-by=\"${p.mappedBy}\""
             if (p.cascadeAll) sb << ' orphan-removal="true"'
-            sb << '>'
+            sb << '>' << orderBy(d, p, byType)
             if (!p.mappedBy && p.joinTable) {
-                sb << "<join-table name=\"${esc(p.joinTable)}\"><join-column name=\"${esc(p.joinColumn)}\"/>" <<
-                        "<inverse-join-column name=\"${esc(p.inverseJoinColumn)}\"/></join-table>"
+                sb << "<join-table name=\"${physical(p.joinTable)}\"><join-column name=\"${physical(p.joinColumn)}\"/>" <<
+                        "<inverse-join-column name=\"${physical(p.inverseJoinColumn)}\"/></join-table>"
             }
             sb << (p.cascadeAll ? '<cascade><cascade-all/></cascade>' : '<cascade><cascade-persist/><cascade-merge/></cascade>')
             sb << '</one-to-many>\n'
@@ -138,26 +138,26 @@ class OrmXml {
                 sb << " mapped-by=\"${p.mappedBy}\" optional=\"true\"/>\n"
             } else {
                 sb << " optional=\"${p.nullable}\">"
-                if (p.column.name) sb << "<join-column name=\"${esc(p.column.name)}\"/>"
+                if (p.column.name) sb << "<join-column name=\"${physical(p.column.name)}\"/>"
                 sb << '</one-to-one>\n'
             }
         }
         props.findAll { it.kind == DomainProperty.Kind.MANY_TO_MANY }.each { DomainProperty p ->
             sb << "      <many-to-many name=\"${p.name}\" target-entity=\"${p.referencedType.name}\" fetch=\"LAZY\""
             if (p.mappedBy) {
-                sb << " mapped-by=\"${p.mappedBy}\"/>\n"
+                sb << " mapped-by=\"${p.mappedBy}\">" << orderBy(d, p, byType) << '</many-to-many>\n'
                 return
             }
-            sb << "><join-table name=\"${esc(p.joinTable)}\"><join-column name=\"${esc(p.joinColumn)}\"/>" <<
-                    "<inverse-join-column name=\"${esc(p.inverseJoinColumn)}\"/></join-table>" <<
+            sb << '>' << orderBy(d, p, byType) << "<join-table name=\"${physical(p.joinTable)}\"><join-column name=\"${physical(p.joinColumn)}\"/>" <<
+                    "<inverse-join-column name=\"${physical(p.inverseJoinColumn)}\"/></join-table>" <<
                     '<cascade><cascade-persist/><cascade-merge/></cascade></many-to-many>\n'
         }
         props.findAll { it.kind == DomainProperty.Kind.ELEMENT_COLLECTION }.each { DomainProperty p ->
             sb << "      <element-collection name=\"${p.name}\" target-class=\"${p.referencedType.name}\" fetch=\"LAZY\">"
-            if (p.orderColumn) sb << "<order-column name=\"${esc(p.orderColumn)}\"/>"
+            if (p.orderColumn) sb << "<order-column name=\"${physical(p.orderColumn)}\"/>"
             if (p.referencedType.enum) sb << '<enumerated>STRING</enumerated>'
-            sb << "<column name=\"${esc(p.elementColumn)}\"/>" <<
-                    "<collection-table name=\"${esc(p.joinTable)}\"><join-column name=\"${esc(p.joinColumn)}\"/></collection-table>" <<
+            sb << "<column name=\"${physical(p.elementColumn)}\"/>" <<
+                    "<collection-table name=\"${physical(p.joinTable)}\"><join-column name=\"${physical(p.joinColumn)}\"/></collection-table>" <<
                     '</element-collection>\n'
         }
         props.findAll { it.kind == DomainProperty.Kind.EMBEDDED }.each { DomainProperty p ->
@@ -186,20 +186,20 @@ class OrmXml {
 
     /**
      * {@code (select min(c.id) from filho c where c.pai_id = id)}: nomes físicos como os do {@code GroxNamingStrategy}
-     * (snake_case); o {@code id} sem qualificador é a coluna do dono, qualificada pelo Hibernate.
+     * (snake_case, e os explícitos como escritos); o {@code id} sem qualificador é a coluna do dono, qualificada pelo Hibernate.
      */
     static String hasOneFormula(DomainClass owner, DomainProperty p, DomainClass child) {
-        String ownerId = DomainClass.snake((String) owner.identity.column.name ?: owner.identity.name)
-        String childId = DomainClass.snake((String) child.identity.column.name ?: child.identity.name)
+        String ownerId = (String) owner.identity.column.name ?: DomainClass.snake(owner.identity.name)
+        String childId = (String) child.identity.column.name ?: DomainClass.snake(child.identity.name)
         DomainProperty back = child.persistentProperties[p.mappedBy]
-        String fk = DomainClass.snake((String) back.column.name ?: "${p.mappedBy}_${ownerId}".toString())
-        String table = DomainClass.snake(child.table ?: child.type.simpleName)
+        String fk = (String) back.column.name ?: DomainClass.snake("${p.mappedBy}_${ownerId}".toString())
+        String table = child.table ?: DomainClass.snake(child.type.simpleName)
         // dono também multi-tenant: só o filho do mesmo tenant (um filho de outro tenant, por dado inconsistente,
         // não deve esconder o filho certo nem escapar do cascade de delete)
         String sameTenant = ''
         if (owner.tenantProperty != null && child.tenantProperty != null) {
-            String ownerTenant = DomainClass.snake((String) owner.tenantProperty.column.name ?: owner.tenantProperty.name)
-            String childTenant = DomainClass.snake((String) child.tenantProperty.column.name ?: child.tenantProperty.name)
+            String ownerTenant = (String) owner.tenantProperty.column.name ?: DomainClass.snake(owner.tenantProperty.name)
+            String childTenant = (String) child.tenantProperty.column.name ?: DomainClass.snake(child.tenantProperty.name)
             sameTenant = " and grox_c.${childTenant} = ${ownerTenant}"
         }
         "(select min(grox_c.${childId}) from ${table} grox_c where grox_c.${fk} = ${ownerId}${sameTenant})"
@@ -209,7 +209,7 @@ class OrmXml {
         Map c = p.column
         if (!c && !withNullable) return ''
         StringBuilder sb = new StringBuilder('<column')
-        if (c.name) sb << " name=\"${esc(c.name)}\""
+        if (c.name) sb << " name=\"${physical(c.name)}\""
         if (withNullable) sb << " nullable=\"${p.nullable}\""
         if (c.unique) sb << ' unique="true"'
         if (c.length) sb << " length=\"${c.length}\""
@@ -218,7 +218,49 @@ class OrmXml {
         sb.toString()
     }
 
+    /**
+     * Nome de tabela ou coluna: o que a app escreveu no {@code mapping} é o nome físico exato, como no GORM
+     * ({@code emailCco column: 'emailCco'}), e vai marcado para a {@link GroxNamingStrategy} não o converter.
+     * Os nomes gerados já chegam aqui em snake_case.
+     */
+    private static String physical(Object name) {
+        esc(name.toString() == DomainClass.snake(name.toString()) ? name : GroxNamingStrategy.EXACT + name)
+    }
+
     private static String esc(Object v) {
         v.toString().replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+    }
+
+    /**
+     * Getter escrito na classe ({@code String getNome() { config ? config.toString() : nome }}): o valor gravado é o dele,
+     * como no GORM, que lê e grava pelas propriedades. Os gerados pelo Groovy são marcados com {@code @Generated}, e nas
+     * propriedades comuns o acesso continua pelo campo.
+     */
+    private static boolean ownGetter(Class owner, DomainProperty p) {
+        String suffix = p.name.length() > 1 && Character.isUpperCase(p.name.charAt(1)) ? p.name : p.name.capitalize()
+        Closure<Boolean> declared = { String name, Class... args ->
+            try {
+                def m = owner.getDeclaredMethod(name, args)
+                return !m.isAnnotationPresent(groovy.transform.Generated) && (args || m.returnType == p.type) &&
+                        java.lang.reflect.Modifier.isPublic(m.modifiers)
+            } catch (NoSuchMethodException ignored) {
+                return false
+            }
+        }
+        boolean own = declared("get${suffix}".toString()) || (p.type in [boolean, Boolean] && declared("is${suffix}".toString()))
+        // o Hibernate precisa do par: sem setter público, continua pelo campo
+        own && owner.methods.any { it.name == "set${suffix}".toString() && it.parameterCount == 1 && it.parameterTypes[0] == p.type }
+    }
+
+    /** {@code static mapping = { parcelas sort: 'dateVencimento', order: 'desc' }}: a ordem em que a coleção vem do banco. */
+    private static String orderBy(DomainClass d, DomainProperty p, Map<Class, DomainClass> byType) {
+        Map config = d.mapping.columns[p.name]
+        String sort = config?.sort?.toString()
+        if (!sort) return ''
+        DomainClass target = byType[p.referencedType]
+        if (!(sort in [target.identity?.name, target.version?.name]) && !target.persistentProperties.containsKey(sort)) {
+            throw new IllegalStateException("${d.type.name}: ${p.name} sort: '${sort}' não é uma propriedade persistente de ${target.type.simpleName}")
+        }
+        "<order-by>${sort} ${'desc'.equalsIgnoreCase(config.order?.toString()) ? 'DESC' : 'ASC'}</order-by>"
     }
 }

@@ -77,7 +77,8 @@ class GormModule extends GroxModule {
     @Override
     void contributeBeans(Map<String, Object> beans) {
         if (!datastore) return
-        beans.dataSource = datastore.dataSource
+        // SQL direto (groovy.sql.Sql) na conexão da transação corrente, como no Grails; o Hibernate usa o pool
+        beans.dataSource = new org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy(datastore.dataSource)
         beans.hibernateDatastore = datastore   // ref('hibernateDatastore') no resources.groovy
         beans.sessionFactory = new SessionFactoryBean(datastore)
         beans.transactionManager = new GroxTransactionManager()   // PlatformTransactionManager do Spring

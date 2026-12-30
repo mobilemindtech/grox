@@ -73,6 +73,7 @@ class Usuario {
 - **Tipos simples:** `String`, números (primitivos e wrappers, `BigDecimal`), `Boolean`/`boolean`, `Date` e `java.time`, `UUID`, `byte[]`, enums (gravados como texto).
 - **Obrigatórias por padrão:** toda propriedade persistente é `nullable: false`, exceto `dateCreated` e `lastUpdated`. Use `nullable: true` nas constraints para liberar.
 - **`transients`:** propriedades listadas em `static transients` não são gravadas. Getters sem campo (`getNomeCompleto()`) também não.
+- **Getter próprio:** se a classe define o getter de uma propriedade persistente (`Double getValor() { (a + b) / 2 }`), o valor gravado na coluna é o que ele devolve, como no GORM.
 - **Timestamps:** `dateCreated` é preenchido no insert e `lastUpdated` a cada `save()`. `autoTimestamp false` no mapping desliga.
 - **`byte[]`:** para arquivos, `maxSize` nas constraints define o tamanho da coluna.
 
@@ -213,7 +214,7 @@ Num `hasMany` de enum, a coluna do valor leva só o nome do enum: `hasMany = [di
 | `version false` | Sem coluna de versão (sem lock otimista) |
 | `id generator: 'identity'` | Padrão. Também `sequence`, `uuid` (id do tipo `UUID`) e `assigned` (a app atribui) |
 | `id composite: ['role', 'user']` | Chave composta, sem classe de id: a entidade é a chave (ver abaixo) |
-| `nome column: 'nm', length: 80, sqlType: 'varchar(80)'` | Coluna, tamanho e tipo SQL |
+| `nome column: 'nm', length: 80, sqlType: 'varchar(80)'` | Coluna, tamanho e tipo SQL. O nome escrito é o nome físico exato (`column: 'emailCco'` não vira `email_cco`), também em `table` e `joinTable` |
 | `descricao type: 'text'` | Coluna de texto longo |
 | `total formula: 'preco * quantidade'` | Propriedade calculada por SQL, só leitura |
 | `autoTimestamp false` | Não preenche `dateCreated`/`lastUpdated` |

@@ -17,6 +17,12 @@ class ApplicationContext implements org.springframework.context.ApplicationEvent
         b
     }
 
+    /** {@code ctx.dataSource}: o bean como propriedade, como no contexto do Grails (scripts do console e de jobs). */
+    Object propertyMissing(String name) {
+        if (!beans.containsKey(name)) throw new MissingPropertyException(name, ApplicationContext)
+        beans[name]
+    }
+
     public <T> T getBean(Class<T> type) {
         Object b = beans.values().find { type.isInstance(it) }
         // o bean sessionFactory do Grox delega ao SessionFactory do Hibernate (currentSession = sessão corrente)

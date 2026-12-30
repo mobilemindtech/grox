@@ -102,7 +102,8 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `org.springframework.validation.Errors`, `FieldError`, `ObjectError` | ✅ | Os erros de validação do Grox os implementam ou estendem |
 | Mensagem inexistente em `messageSource.getMessage(code, args, null, locale)` | ✅ | `null`, como no Spring (o `g:message` devolve o código) |
 | API de transação do Spring: `@Transactional(propagation)`, `PlatformTransactionManager`, `TransactionAspectSupport.currentTransactionStatus()`, `TransactionSynchronizationManager.registerSynchronization` (`afterCommit` etc.) | ✅ | Uso programático só REQUIRED/SUPPORTS/MANDATORY; `isolation`/`timeout` sem efeito |
-| `@NotTransactional`, `TransactionSynchronizationManager.getResource(sessionFactory)` (`SessionHolder`), `ConnectionSource.DEFAULT`, `TransactionAwareDataSourceProxy`, `ConnectionHolder` | ✅ | |
+| `@NotTransactional`, `TransactionSynchronizationManager.getResource(sessionFactory)` (`SessionHolder`), `ConnectionSource.DEFAULT`, `ConnectionHolder` | ✅ | |
+| Bean `dataSource` na transação corrente (`TransactionAwareDataSourceProxy`): `new Sql(dataSource)` usa a conexão da transação da sessão | ✅ | Sem transação, uma conexão do pool |
 | `CurrentTenantHolder.withoutTenant`/`withTenant`/`get` (API interna do GORM) | ✅ | Equivalem a `Tenants.withoutId`/`withId`/`currentId` |
 | `@Transactional(rollbackFor/noRollbackFor/timeout/...)` | 🟡 | Atributos aceitos, ainda sem efeito |
 
@@ -178,7 +179,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Herança de domain classes | ✅ | Tabela única com a coluna `class` (padrão) ou `tablePerHierarchy false`; `discriminator`; consultas polimórficas; raiz abstrata em `grails-app/domain`. `tablePerConcreteClass` ❌ |
 | `saveAll(a, b)`, `saveAll(lista)`, `Dominio.gormPersistentEntity`, `table name: 'x'` | ✅ | `saveAll` devolve os ids (`null` para a que não passou na validação). De `table` com Map, só o `name` |
 | Coleções de tipos básicos além de `hasMany` | ❌ | |
-| `static mapping` (table, version, sort, id generator, column/length/sqlType, autoTimestamp) | ✅ | Índices, cache, lazy/eager por propriedade ❌ |
+| `static mapping` (table, version, sort, id generator, column/length/sqlType, autoTimestamp) | ✅ | Também a ordem de uma coleção (`parcelas sort: 'vencimento', order: 'desc'`). Índices, cache, lazy/eager por propriedade ❌ |
 | `static mapping`: `formula`, `sqlType`, `type: 'text'`, `column`, `version false`; `static indexes` | ✅ | `static indexes` e `fetchMode` são ignorados |
 | `id composite: ['role', 'user']` (ex.: `UserRole`) | ✅ | Sem classe de id: a entidade é a chave. `save()` insere ou mescla (ou `insert: true`), e `ident()` devolve a instância. `idEq` ❌ |
 | Nomes de tabela e coluna do GORM (snake_case), inclusive palavras reservadas (`User` → `` `user` ``, `userCriado` → `user_criado_id`); dígito e sigla não separam (`valor10Meses` → `valor10meses_id`, `codigoERP` → `codigoerp`) | ✅ | |
@@ -265,7 +266,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | quartz (jobs em `grails-app/jobs`) | ✅ | `static triggers` com `cron` (sem `L`/`W`/`#`) e `simple`, `static concurrent`, `job.triggers()`, jobs como beans e `GrailsJobClass` em `getArtefacts(JobArtefactHandler.TYPE)`. Trigger `custom`, `JobExecutionContext` e clustering ❌ |
 | audit-logging (`Auditable`, `grails.plugin.auditLog.*`, `auditRequestResolver`, `AuditLogContext`, gravação depois do commit, `asyncWrite`) | ✅ | `Stampable` compila, mas não grava `createdBy`/`lastUpdatedBy`. Vários datasources ❌ |
 | redis (`redisService`: `withRedis`, `memoize*`, `memoizeObject`, `withPipeline`, `withTransaction`, conexões e sentinel) | ✅ | A app declara o jedis. Sem `grails.redis`, usa `localhost:6379`. `memoizeDomainList`/`memoizeDomainObject` e `@Memoize` ❌ |
-| rabbitmq-native (`rabbitMessagePublisher.send`, `rabbitmq.connections/exchanges/queues`) | 🟡 | A app declara o amqp-client. Consumers, RPC e confirms ❌ |
+| rabbitmq-native (`rabbitMessagePublisher.send`, `rabbitmq.connections/exchanges/queues`, consumers de `grails-app/rabbit-consumers`) | 🟡 | A app declara o amqp-client. Chamadas RPC e confirms ❌ |
 | rendering (`pdfRenderingService.render`, `renderPdf`, `rendering:inlinePng/Jpeg/Gif`) | ✅ | Sobre Flying Saucer. Saída em GIF/PNG/JPEG ❌. Recursos do template só do próprio servidor, de `data:` e de `grox.rendering.allowedUrls` *(extensão Grox)* |
 | excel-export (`XlsxExporter`, `WebXlsxExporter`, `fillHeader`, `fillRow`, `add(lista, propriedades)`) | ✅ | Sobre POI 5 (a app declara `poi-ooxml`). Estilos `bold`/`centre`/`thickBorder`/`left`/`right` |
 | hibernate-filter | ✅ | Ver Dados |

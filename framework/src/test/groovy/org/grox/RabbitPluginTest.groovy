@@ -1,9 +1,12 @@
 package org.grox
 
+import com.budjb.rabbitmq.consumer.MessageContext
 import com.budjb.rabbitmq.publisher.RabbitMessageProperties
 import com.rabbitmq.client.AMQP
 import com.rabbitmq.client.Channel
 import com.rabbitmq.client.ConnectionFactory
+import com.rabbitmq.client.Envelope
+import org.grox.plugins.rabbitmq.RabbitConsumer
 import org.grox.plugins.rabbitmq.RabbitPlugin
 import org.grox.plugins.rabbitmq.RabbitPublisher
 import org.junit.jupiter.api.Assumptions
@@ -79,6 +82,99 @@ class RabbitPluginTest {
             }
             assert msg != null && new String(msg.body, 'UTF-8') == '{"ok":true}' && msg.props.contentType == 'application/json'
             ch.close()
+        } finally {
+            plugin.close()
+        }
+    }
+
+    static class TextoConsumer {
+        static rabbitConfig = [queue: 'fila']
+        List recebidas = Collections.synchronizedList([])
+        List eventos = []
+
+        def handleMessage(String corpo) {
+            if (corpo == 'erro') throw new IllegalStateException('falhou')
+            recebidas << corpo
+            'resposta'
+        }
+
+        void onFailure(MessageContext c, Throwable e) { eventos << e.message }
+        void onComplete(MessageContext c) { eventos << 'fim' }
+    }
+
+    static class TiposConsumer {
+        List recebidas = []
+
+        void handleMessage(Map m, MessageContext c) { recebidas << [m, c.envelope.routingKey] }
+        void handleMessage(Integer n) { recebidas << n }
+        void handleMessage(byte[] b) { recebidas << b.length }
+    }
+
+    /** Canal que anota as operações, e a entrega de uma mensagem nele. */
+    private static void entrega(RabbitConsumer consumer, List ops, String corpo, Map props = [:]) {
+        def channel = [basicAck      : { long tag, boolean m -> ops << 'ack' },
+                       basicReject   : { long tag, boolean requeue -> ops << (requeue ? 'devolve' : 'descarta') },
+                       basicPublish  : { String ex, String rk, AMQP.BasicProperties p, byte[] b -> ops << [rk, new String(b, 'UTF-8'), p.correlationId] },
+                       txSelect      : { ops << 'tx'; null }, txCommit: { ops << 'commit'; null }, txRollback: { ops << 'rollback'; null }] as Channel
+        def p = new AMQP.BasicProperties.Builder().contentType((String) props.contentType).replyTo((String) props.replyTo).correlationId((String) props.correlationId).build()
+        consumer.deliver(new MessageContext(channel: channel, envelope: new Envelope(1L, false, 'ex', 'rk'), properties: p, body: corpo.getBytes('UTF-8')))
+    }
+
+    @Test
+    void 'consumer confirma depois do handler, rejeita no erro e responde ao replyTo'() {
+        def publisher = new RabbitPublisher([:], 'default')
+        def alvo = new TextoConsumer()
+        List ops = []
+        def consumer = new RabbitConsumer(alvo, TextoConsumer.rabbitConfig, publisher)
+        entrega(consumer, ops, 'olá')
+        entrega(consumer, ops, '{"a":1}', [contentType: 'application/json'])   // handler String recebe o texto do JSON
+        assert alvo.recebidas == ['olá', '{"a":1}'] && ops == ['ack', 'ack'] && alvo.eventos == ['fim', 'fim']
+        ops.clear(); alvo.eventos.clear()
+        entrega(consumer, ops, 'erro')
+        assert ops == ['descarta'] && alvo.eventos == ['falhou', 'fim']
+        ops.clear()
+        entrega(new RabbitConsumer(alvo, [queue: 'fila', retry: true], publisher), ops, 'erro')
+        entrega(new RabbitConsumer(alvo, [queue: 'fila', autoAck: 'manual'], publisher), ops, 'x')
+        entrega(new RabbitConsumer(alvo, [queue: 'fila', transacted: true], publisher), ops, 'x')
+        entrega(new RabbitConsumer(alvo, [queue: 'fila', transacted: true], publisher), ops, 'erro')
+        assert ops == ['devolve', 'tx', 'ack', 'commit', 'tx', 'rollback', 'descarta', 'commit']
+        ops.clear()
+        entrega(consumer, ops, 'x', [replyTo: 'volta', correlationId: '7'])
+        assert ops == ['ack', ['volta', 'resposta', '7']]
+    }
+
+    @Test
+    void 'consumer escolhe o handler pelo corpo e valida o rabbitConfig'() {
+        def alvo = new TiposConsumer()
+        def consumer = new RabbitConsumer(alvo, [queue: 'fila'], new RabbitPublisher([:], 'default'))
+        List ops = []
+        entrega(consumer, ops, '{"a":1}', [contentType: 'application/json'])
+        entrega(consumer, ops, '42')
+        entrega(consumer, ops, 'texto')
+        assert alvo.recebidas == [[[a: 1], 'rk'], 42, 5] && ops == ['ack'] * 3
+        [[:], [queue: 'a', exchange: 'b'], [exchange: 'b', binding: [x: 1]]].each { Map c ->
+            boolean recusou = false
+            try { new RabbitConsumer(alvo, c, null) } catch (IllegalStateException ignored) { recusou = true }
+            assert recusou
+        }
+    }
+
+    @Test
+    void 'contra um broker local: consome a fila, sobrevive a erro no handler e para'() {
+        Assumptions.assumeTrue(brokerDisponivel(), 'RabbitMQ local (guest) indisponível')
+        String fila = "grox.teste.${System.nanoTime()}"
+        def plugin = RabbitPlugin.start([connections: [[name: 'defaultConnection', host: 'localhost']],
+                                         queues     : [[name: fila, autoDelete: true]]], getClass().classLoader)
+        try {
+            def alvo = new TextoConsumer()
+            def consumer = new RabbitConsumer(alvo, [queue: fila, consumers: 2], plugin.publisher)
+            consumer.start(plugin.connections.defaultConnection)
+            plugin.publisher.send(fila, 'a')
+            plugin.publisher.send(fila, 'erro')
+            plugin.publisher.send(fila, 'b')
+            for (int i = 0; i < 100 && alvo.recebidas.size() < 2; i++) Thread.sleep(20)
+            assert alvo.recebidas.sort(false) == ['a', 'b']
+            consumer.stop()
         } finally {
             plugin.close()
         }

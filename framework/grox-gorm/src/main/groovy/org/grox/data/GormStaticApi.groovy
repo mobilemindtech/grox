@@ -27,7 +27,9 @@ class GormStaticApi {
         if (domain.composite) return type.isInstance(id) ? id : (id instanceof Map ? type.newInstance((Map) id) : id)
         Class idType = domain.identity.type
         if (idType.isInstance(id)) return id
-        if (id instanceof Number && Number.isAssignableFrom(idType)) return DataBinder.convert(id.toString(), idType)
+        // número de outro tipo (o Gson lê 12 como 12.0): só a parte inteira, como na conversão do GORM
+        if (id instanceof Number && idType in [Long, long]) return ((Number) id).longValue()
+        if (id instanceof Number && idType in [Integer, int]) return ((Number) id).intValue()
         DataBinder.convert(id.toString(), idType)
     }
 

@@ -14,22 +14,30 @@ import org.hibernate.engine.jdbc.env.spi.JdbcEnvironment
  */
 @CompileStatic
 class GroxNamingStrategy implements PhysicalNamingStrategy {
-    @Override
-    Identifier toPhysicalCatalogName(Identifier name, JdbcEnvironment env) { apply(name) }
+    /** Marca, no {@code orm.xml} gerado, o nome escrito pela app no {@code mapping}: fica como está. Só letras, para o
+     *  {@code auto_quote_keyword} não pôr o nome entre aspas (num banco como o H2, passaria a diferenciar maiúsculas). */
+    static final String EXACT = 'grox_exact_'
 
     @Override
-    Identifier toPhysicalSchemaName(Identifier name, JdbcEnvironment env) { apply(name) }
+    Identifier toPhysicalCatalogName(Identifier name, JdbcEnvironment env) { apply(name, env) }
 
     @Override
-    Identifier toPhysicalTableName(Identifier name, JdbcEnvironment env) { apply(name) }
+    Identifier toPhysicalSchemaName(Identifier name, JdbcEnvironment env) { apply(name, env) }
 
     @Override
-    Identifier toPhysicalSequenceName(Identifier name, JdbcEnvironment env) { apply(name) }
+    Identifier toPhysicalTableName(Identifier name, JdbcEnvironment env) { apply(name, env) }
 
     @Override
-    Identifier toPhysicalColumnName(Identifier name, JdbcEnvironment env) { apply(name) }
+    Identifier toPhysicalSequenceName(Identifier name, JdbcEnvironment env) { apply(name, env) }
 
-    private static Identifier apply(Identifier name) {
-        name == null ? null : new Identifier(DomainClass.snake(name.text), name.quoted)
+    @Override
+    Identifier toPhysicalColumnName(Identifier name, JdbcEnvironment env) { apply(name, env) }
+
+    private static Identifier apply(Identifier name, JdbcEnvironment env) {
+        if (name == null) return null
+        String text = name.text
+        if (!text.startsWith(EXACT)) return new Identifier(DomainClass.snake(text), name.quoted)
+        String exact = text.substring(EXACT.length())
+        new Identifier(exact, name.quoted || env.identifierHelper.isReservedWord(exact))
     }
 }

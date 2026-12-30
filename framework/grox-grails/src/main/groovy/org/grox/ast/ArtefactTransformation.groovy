@@ -38,7 +38,7 @@ import org.grox.web.taglib.GrailsTagLibApi
  *   <li>{@code controllers/*Interceptor}: trait {@link InterceptorApi}</li>
  *   <li>{@code services/*Service}: trait {@link ServiceApi}</li>
  *   <li>{@code taglib/*TagLib}: trait {@link GrailsTagLibApi}</li>
- *   <li>{@code init/*} (BootStrap...): trait {@link org.grox.core.LogApi} ({@code log})</li>
+ *   <li>{@code init/*} (BootStrap...) e {@code rabbit-consumers/*}: trait {@link org.grox.core.LogApi} ({@code log})</li>
  *   <li>os dos plugins ({@link ArtefactTrait}), como {@code jobs/*Job}: trait {@code JobApi}</li>
  *   <li>{@code domain/*}: trait {@link GormEntity}, id/version, associações e construtores</li>
  * </ul>
@@ -80,7 +80,7 @@ class ArtefactTransformation implements ASTTransformation {
                 addTrait(cn, SERVICE_API)
             } else if (dir == 'taglib' && n.endsWith('TagLib')) {
                 addTrait(cn, TAGLIB_API)
-            } else if (dir == 'init' && !cn.getMethods('getLog') && !cn.getField('log')) {
+            } else if (dir in ['init', 'rabbit-consumers'] && !cn.getMethods('getLog') && !cn.getField('log')) {
                 addTrait(cn, LOG_API)
             } else if (PLUGIN_TRAITS[dir] && n.endsWith(PLUGIN_TRAITS[dir].suffix)) {
                 addTrait(cn, ClassHelper.make(PLUGIN_TRAITS[dir].trait))

@@ -253,6 +253,8 @@ class CandidateCompatTest {
     void 'ApplicationListener recebe so o tipo de evento declarado'() {
         def ouve = new OuveA()
         def ctx = new grails.core.ApplicationContext([ouve: ouve, outro: 'x'])
+        assert ctx.outro == 'x'   // bean como propriedade
+        assertThrows(MissingPropertyException) { ctx.naoExiste }
         ctx.publishEvent(new EventoA())
         ctx.publishEvent(new EventoB())
         assert ouve.recebidos*.source == ['a']

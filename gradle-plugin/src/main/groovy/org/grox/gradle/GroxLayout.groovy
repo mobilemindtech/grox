@@ -20,7 +20,7 @@ import org.gradle.process.CommandLineArgumentProvider
  */
 class GroxLayout {
 
-    static final List<String> SOURCE_DIRS = ['controllers', 'services', 'domain', 'init', 'jobs', 'taglib', 'utils']
+    static final List<String> SOURCE_DIRS = ['controllers', 'services', 'domain', 'init', 'jobs', 'rabbit-consumers', 'taglib', 'utils']
     static final String GRAILS_APP = 'grails-app'
     static final String GROX_APP = 'grox-app'
 

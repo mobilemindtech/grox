@@ -71,7 +71,7 @@ Com o `jedis` declarado, o bean `redisService` tem a API do plugin: `withRedis`,
 
 ## rabbitmq-native
 
-Com `rabbitmq.connections` e o `amqp-client` declarado: conexão, declaração de `rabbitmq.exchanges` e `rabbitmq.queues`, bean `rabbitMessagePublisher` (`send` com `RabbitMessageProperties`, closure ou `send(fila, corpo)`; Map/List viram JSON). `ssl: true` valida o certificado e o host (o plugin original confiava em qualquer um). Faltam consumers (`grails-app/rabbit-consumers`), RPC e confirms. `static rabbitQueue` em services (do plugin rabbitmq antigo) é ignorado com aviso, como no rabbitmq-native.
+Com `rabbitmq.connections` e o `amqp-client` declarado: conexão, declaração de `rabbitmq.exchanges` e `rabbitmq.queues`, bean `rabbitMessagePublisher` (`send` com `RabbitMessageProperties`, closure ou `send(fila, corpo)`; Map/List viram JSON). `ssl: true` valida o certificado e o host (o plugin original confiava em qualquer um). Os consumers de `grails-app/rabbit-consumers` (`static rabbitConfig`, `handleMessage`) funcionam sem mudança. Faltam chamadas RPC e confirms. `static rabbitQueue` em services (do plugin rabbitmq antigo) é ignorado com aviso, como no rabbitmq-native.
 
 ## rendering
 

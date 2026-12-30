@@ -15,6 +15,7 @@ minha-app/
     domain/<pkg>/               domain classes (GORM)
     taglib/<pkg>/               *TagLib.groovy
     jobs/<pkg>/                 *Job.groovy
+    rabbit-consumers/<pkg>/     *Consumer.groovy (plugin rabbitmq-native)
     init/<pkg>/                 Application.groovy, BootStrap.groovy
     utils/<pkg>/                classes utilitárias
     views/                      <controller>/<action>.gsp, layouts/, templates _x.gsp
@@ -36,6 +37,7 @@ O nome `grails-app/` pode ser trocado por `grox-app/`, detectado sem configuraç
 | `grails-app/taglib/*TagLib` | Trait `TagLibApi` (`out`, `g`, `params`...) |
 | `grails-app/domain/*` | Trait `GormEntity`, `id`, `version`, associações, construtores `()` e `(Map)` |
 | `grails-app/jobs/*Job` | Trait dos jobs (`log`) |
+| `grails-app/rabbit-consumers/*` | `log` |
 
 Fora de `grails-app/` (por exemplo numa app sem o módulo Grails), uma domain class usa `@grails.gorm.annotation.Entity`. Veja [Dados com @Entity](../sem-grails/dados.md).
 

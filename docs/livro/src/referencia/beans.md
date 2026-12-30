@@ -1,6 +1,6 @@
 # Beans do framework
 
-Beans que o Grox e os plugins registram. Todos podem ser injetados por nome de propriedade (como no Grails), aparecem em `grailsApplication.mainContext.getBean(...)`, em `Holders.applicationContext` e no `ctx` do console web. Um service ou bean da aplicação com o mesmo nome prevalece sobre o do framework.
+Beans que o Grox e os plugins registram. Todos podem ser injetados por nome de propriedade (como no Grails), aparecem em `grailsApplication.mainContext.getBean(...)` (ou `mainContext.nomeDoBean`), em `Holders.applicationContext` e no `ctx` do console web. Um service ou bean da aplicação com o mesmo nome prevalece sobre o do framework.
 
 ## Sempre presentes
 
@@ -24,7 +24,7 @@ Beans que o Grox e os plugins registram. Todos podem ser injetados por nome de p
 
 | Bean | O que é |
 |---|---|
-| `dataSource` | O pool JDBC (HikariCP), para `groovy.sql.Sql` |
+| `dataSource` | O pool JDBC (HikariCP), para `groovy.sql.Sql`. Com uma transação em andamento, devolve a conexão dela |
 | `sessionFactory` | `currentSession` é a sessão corrente; também por `getBean(org.hibernate.SessionFactory)` |
 | `hibernateDatastore` | Implementa o `HibernateDatastore` do GORM. `mappingContext.getPersistentEntity(nome)` dá o modelo de mapeamento, somente leitura. Usado como `ref('hibernateDatastore')` por listeners `AbstractPersistenceEventListener` |
 | `transactionManager` | `PlatformTransactionManager` do Spring sobre a sessão corrente (REQUIRED, SUPPORTS, MANDATORY) |

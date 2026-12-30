@@ -68,6 +68,11 @@ class Validator {
             reject('blank')
             return
         }
+        // texto vazio é assunto só do blank (e do validator), como no Grails: size: 1..100 aceita ''
+        if (value instanceof String && ((String) value).isEmpty()) {
+            if (rules.validator instanceof Closure) customValidator((Closure) rules.validator)
+            return
+        }
         Integer length = lengthOf(value)
         if (rules.size instanceof Range && length != null) {
             Range r = (Range) rules.size

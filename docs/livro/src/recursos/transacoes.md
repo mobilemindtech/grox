@@ -116,6 +116,19 @@ Livro.withTransaction(propagationBehavior: TransactionDefinition.PROPAGATION_REQ
 Livro.withTransaction(readOnly: true) { ... }
 ```
 
+## SQL direto na transação
+
+O bean `dataSource` participa da transação corrente, como no Grails: dentro dela, `new Sql(dataSource)` usa a mesma conexão da sessão. O SQL direto vê o que a transação já gravou (depois do flush), não espera os bloqueios dela e é desfeito no rollback.
+
+```groovy
+Conta.withTransaction {
+    conta.save(flush: true)
+    new Sql(dataSource).executeUpdate('update conta set saldo = saldo + ? where id = ?', [10, conta.id])
+}
+```
+
+`close()` não fecha essa conexão. `commit()` e `rollback()` chamados nela agem sobre a transação inteira. Sem transação em andamento, cada `getConnection()` devolve uma conexão do pool.
+
 ## Depois do commit: `TransactionSynchronizationManager`
 
 Para rodar algo só depois que a transação corrente fizer commit, como no Spring:

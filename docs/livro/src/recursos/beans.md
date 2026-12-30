@@ -149,7 +149,7 @@ A entrega é síncrona e filtrada pelo tipo genérico do listener. Uma falha num
 | `sessionFactory` | `currentSession` é a sessão corrente |
 | `hibernateDatastore` | `HibernateDatastore` do GORM; `mappingContext` dá o modelo de mapeamento (somente leitura) |
 | `transactionManager` | `PlatformTransactionManager` do Spring sobre a sessão corrente |
-| `dataSource` | O pool JDBC (HikariCP), para `groovy.sql.Sql` |
+| `dataSource` | O pool JDBC (HikariCP), para `groovy.sql.Sql`. Com uma transação em andamento, devolve a conexão dela |
 | `localeResolver` | `SessionLocaleResolver`: `resolveLocale(request)` |
 | `springSecurityService` | Com segurança ativa e o módulo `grox-grails-plugins` |
 | `jwtService` | Com JWT ativo (também do `grox-grails-plugins`) |
