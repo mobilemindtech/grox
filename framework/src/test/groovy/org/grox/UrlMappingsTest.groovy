@@ -205,5 +205,31 @@ class UrlMappingsTest {
         assert links.link(controller: 'livro', action: 'index', params: [format: 'json', q: ['a b', 'c']]) == '/livros.json?q=a%20b&q=c'
         assert links.link(controller: 'x', action: 'lista', params: [p: 1], fragment: 'topo') == '/x/lista?p=1#topo'
         assert links.link(controller: 'outro') == '/outro'
+        // params da requisição atual repassados: o controller e a action dela não viram query string
+        assert links.link(controller: 'x', action: 'lista', params: [controller: 'y', action: 'z', p: 1]) == '/x/lista?p=1'
+    }
+
+    static class Nomeados {
+        static mappings = {
+            "/$controller/$action?/$id?" {}
+            name cliente: "/cliente/$action/$id?/$op?/$entId?" {
+                controller = 'cliente'
+            }
+        }
+    }
+
+    @Test
+    void 'mapeamento nomeado: o link com mapping nao depende do controller corrente'() {
+        def holder = UrlMappingsHolder.build([Nomeados])
+        assert holder.mappings.size() == 2
+        def links = new org.grox.routing.LinkGenerator(holder, [:], null)
+        assert links.link([mapping: 'cliente', action: 'show', id: 7], 'treinamento') == '/cliente/show/7'
+        assert links.link([mapping: 'cliente', action: 'pendencias', id: 7, params: [op: 'list', entId: 3, x: 'a b']], 'treinamento') ==
+                '/cliente/pendencias/7/list/3?x=a%20b'
+        // sem o valor obrigatório (action) ou sem o nome, vale o link comum
+        assert links.link([mapping: 'cliente'], 'treinamento') == '/treinamento'
+        assert links.link([mapping: 'outro', action: 'x'], 'treinamento') == '/treinamento/x'
+        def m = holder.mappings.find { it.name == 'cliente' }
+        assert m.match('/cliente/show/7') == [action: 'show', id: '7'] && m.attrs.controller == 'cliente'
     }
 }

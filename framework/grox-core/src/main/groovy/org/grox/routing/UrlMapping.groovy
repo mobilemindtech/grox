@@ -28,6 +28,8 @@ class UrlMapping {
     /** controller, action (String ou Map verbo→ação), view, redirect, params... */
     Map<String, Object> attrs = [:]
     String httpMethod
+    /** Nome dado com {@code name cliente: "/cliente/$action/$id?"}, usado pelos links com {@code mapping: 'cliente'}. */
+    String name
     Map<String, Map> constraints = [:]
     /** {@code matches} das constraints, compiladas no primeiro casamento (o match roda em todos os mapeamentos). */
     private volatile Map<String, Pattern> constraintPatterns

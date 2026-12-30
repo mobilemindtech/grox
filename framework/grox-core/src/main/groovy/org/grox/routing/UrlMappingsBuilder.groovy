@@ -8,7 +8,7 @@ import static org.grox.routing.UrlMapping.MARK
  * Suporta: padrões com variáveis ({@code "/$controller/$action?/$id?(.$format)?"}),
  * atributos ({@code controller, action, view, redirect}), corpo com
  * {@code constraints { }} e parâmetros extras, verbos ({@code get "/x"(...)}),
- * {@code method:}, {@code resources:}, {@code group} e códigos de erro ({@code "404"(...)}).
+ * {@code method:}, {@code resources:}, {@code name}, {@code group} e códigos de erro ({@code "404"(...)}).
  */
 class UrlMappingsBuilder {
 
@@ -44,6 +44,11 @@ class UrlMappingsBuilder {
             String p = args.find { it instanceof CharSequence }?.toString()
             Closure body = (Closure) args.find { it instanceof Closure }
             return add(p, attrs + [method: verb], body)
+        }
+        // name cliente: "/cliente/$action/$id?" { ... }: o padrão já foi registrado ao avaliar o argumento
+        if (name == 'name' && args.length == 1 && args[0] instanceof Map && ((Map) args[0]).values().every { it instanceof UrlMapping }) {
+            ((Map) args[0]).each { k, v -> ((UrlMapping) v).name = k.toString() }
+            return null
         }
         if (name == 'group' && args.length == 2 && args[1] instanceof Closure) {
             String previous = prefix

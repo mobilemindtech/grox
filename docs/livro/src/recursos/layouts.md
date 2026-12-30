@@ -61,7 +61,7 @@ grails:
 | `g:layoutBody` | O `<body>` da página |
 | `g:pageProperty name="page.x"` | Conteúdo de `<content tag="x">`; também `meta.x` (metas) e `body.onload` (atributos do body) |
 | `g:ifPageProperty name="page.x"` | Corpo só se a propriedade existe |
-| `g:applyLayout name="x"` / `template=` | Aplica um layout a um trecho |
+| `g:applyLayout name="x"` / `template=` | Aplica um layout a um trecho; `params="[cor: 'azul']"` são lidos no layout com `${pageProperty(name: 'cor')}` |
 
 - Nomes com ponto funcionam: `<content tag="include.bottom">` e `pageProperty(name: 'page.include.bottom')`.
 - O `<sitemesh:write property="body"/>` nativo do SiteMesh também funciona no layout.

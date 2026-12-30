@@ -31,6 +31,8 @@ grox { precompileGsp = true; precompileProxies = false } // padrões
 
 **Nome do diretório** *(extensão Grox)*: em vez de `grails-app/`, o projeto pode usar `grox-app/`, que é detectado sem configuração, ou qualquer outro nome com `grox { appDir = 'app' }` (vale para os plugins `org.grox.app` e `org.grox.lib`). O plugin passa o nome (`-Dgrox.appDir`) à compilação, para a AST reconhecer os artefatos, ao `run` (views e assets com reload) e aos testes. Fora do Gradle, a chave `grox.appDir` faz o mesmo. O `sample-lib/` usa `grox-app/`.
 
+**Nome e versão na configuração:** `@info.app.name@` e `@info.app.version@` em `application*.yml`, `.properties` e `.groovy` viram o nome e a `version` do projeto Gradle, como no Grails.
+
 **Build paralelo: código de outro diretório** *(extensão Grox)*: `grox { source(dir) }` compila também o `grails-app/` e o `src/main/` de outro diretório, sem copiá-lo. É assim que uma app Grails ganha, no próprio repositório, um segundo build (num subdiretório `grox/` que o build do Grails ignora) que compila o mesmo código sobre o Grox. Os padrões de cada raiz são relativos a ela; um arquivo de mesmo caminho numa raiz declarada depois (e aceito pelos padrões dela), ou no próprio projeto, substitui o da raiz (é onde ficam os overrides, como um `BootStrap` só do Grox). `patches` lista diffs unificados (`--- a/grails-app/services/X.groovy`) aplicados com `patch -p1` a cópias em `build/grox-patched` (tarefa `groxPatch`): o original não muda, e um patch que não se aplica mais falha o build com a saída do `patch`. Com raízes externas, o `compileGsp` compila as views já reunidas pelo `processResources`, os assets vêm do projeto ou da última raiz que os tem, e o `run` serve os assets do diretório original (`-Dgrox.assets.dir`).
 
 ```groovy
@@ -322,6 +324,8 @@ Livro.createCriteria().list {
 - **Combinações:** `and`, `or`, `not`.
 - **Controle:** `order`, `maxResults`, `firstResult`.
 - **Projeções:** `property`, `distinct`, `groupProperty`, `count`, `rowCount`, `countDistinct`, `sum`, `avg`, `min`, `max`. Com uma projeção, `list` devolve os valores; com várias, listas. Associações valem dentro de `projections` (`projections { autor { groupProperty('nome') } }` equivale a `groupProperty('autor.nome')`).
+
+`eq('x', null)` e `ne('x', null)` não trazem nada, como no GORM: para nulos, `isNull`/`isNotNull`. `list(params) { }` sempre tem `totalCount`. `fetchMode 'autor', FetchMode.JOIN` traz a associação "um" na mesma consulta. `sqlRestriction "year({alias}.publicado_em) = ?", [2026]` aceita SQL nativo: `{alias}.coluna` é uma coluna mapeada, e cada `?`, um valor da lista (nunca ponha dados da requisição no texto).
 
 ### Sessões e transações
 
@@ -1265,7 +1269,7 @@ Variáveis implícitas: `params`, `request`, `response`, `session`, `flash`, `co
 | Formulários | `form` (action/controller/url, method; PUT/PATCH/DELETE usam `_method`), `uploadForm` (multipart), `textField`, `passwordField`, `hiddenField`, `emailField`, `numberField`, `dateField`, `field` (type), `textArea`, `checkBox` (gera `_nome` para o desmarcado virar `false` no binding), `radio`, `select` (from, optionKey, optionValue, value, noSelection), `submitButton`, `actionSubmit` (action, value), `formActionSubmit` (action/controller/id/params/url: `<input type="submit" formaction="...">`) |
 | Templates | `render` (template, model, bean, collection, var) |
 | Listas | `paginate` (total, max, offset, maxsteps, params, prev/next, omitPrev/Next/First/Last; classes `prevLink`, `step`, `currentStep`, `nextLink`), `sortableColumn` (property, title/titleKey, defaultOrder, params; `<th class="sortable sorted asc">`) |
-| Layouts | `layoutTitle` (default), `layoutHead`, `layoutBody`, `pageProperty` (name: `page.x`, `meta.x`, `body.onload`), `ifPageProperty`, `applyLayout` (name, template) |
+| Layouts | `layoutTitle` (default), `layoutHead`, `layoutBody`, `pageProperty` (name: `page.x`, `meta.x`, `body.onload`), `ifPageProperty`, `applyLayout` (name, template, model, params: lidos no layout com `pageProperty`) |
 | i18n e formatação | `message` (code, args, default), `formatDate` (date, format, timeZone; Date ou java.time, com `Instant` no fuso do sistema se não houver `timeZone`), `formatNumber` (number, type: currency/percent/number, format, currencyCode, min/maxFractionDigits), `join` (in, delimiter) |
 
 Codecs disponíveis em qualquer objeto: `encodeAsHTML()`, `encodeAsURL()`, `encodeAsJSON()`, `encodeAsJavaScript()`, `encodeAsRaw()`, e os de digest e codificação: `encodeAsMD5()`, `encodeAsSHA1()`, `encodeAsSHA256()` (hex; `...Bytes()` devolve `byte[]`), `encodeAsBase64()`, `encodeAsHex()`. Texto é lido em UTF-8.

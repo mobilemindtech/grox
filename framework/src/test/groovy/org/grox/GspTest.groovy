@@ -67,6 +67,13 @@ class GspTest {
             if (!attrs.valor) throwTagError('Tag [exige] precisa do atributo [valor]')
             out << attrs.valor
         }
+        // chamam outras tags desta TagLib
+        def kg = { attrs, body -> out << "${attrs.n} kg" }
+        def formatDate = { attrs, body -> out << 'minha' }
+        def irmas = { attrs, body ->
+            def texto = kg(n: 1)                       // sem o corpo, e nada sai em out
+            out << "[${kg(n: 2)}]" << caixa([titulo: 'x'], body) << texto << soma(a: 1, b: 2) << formatDate(date: null)
+        }
     }
 
     /** Tags como métodos (Grails 3+), misturadas com closure na mesma TagLib. */
@@ -86,7 +93,7 @@ class GspTest {
             attrs.itens.each { v -> item([:]) { v } }
             out << estrela([:])
         }
-        def estrela = { attrs -> '*' }
+        def estrela = { attrs -> out << '*' }
         def falha(Map attrs) { throw new IllegalStateException('falhou') }
         // não são tags: auxiliar com outra assinatura, estático e privado
         String ajuda(String s) { s }
@@ -149,6 +156,12 @@ class GspTest {
         }
         // fora de uma requisição, nada é registrado: o ${} codifica normalmente
         assert render('/enc1', null, [x: '<b>']) == '&amp;lt;b&amp;gt;|&lt;b&gt;'
+    }
+
+    @Test
+    void 'tag que chama outra da mesma TagLib recebe a saida dela'() {
+        assert render('/irmas', '<t:irmas>oi</t:irmas>') == '[2 kg]<div title="x">oi</div>1 kg3minha'
+        assert render('/irmas2', '${t.kg(n: 5)}|<t:kg n="6"/>') == '5 kg|6 kg'
     }
 
     @Test
@@ -270,11 +283,34 @@ class GspTest {
         def sw = new StringWriter()
         def rc = new GspRenderContext(null, new GspViews(eng, tags, null), sw)
         rc.bind { eng.render(eng.find('/campos'), [u: 'a"b'], rc) }
-        assert sw.toString().tokenize('|') == ['<input type="hidden" name="id" value="7" />', '<input type="password" name="senha" id="senha" />',
+        assert sw.toString().tokenize('|') == ['<input type="hidden" name="id" value="7" id="id" />', '<input type="password" name="senha" id="senha" />',
                 '<input type="email" name="e" value="a&quot;b" id="e" />', '<input type="number" name="n" id="x" />',
-                '<input type="date" name="d" id="d" />', '<input type="color" name="c" id="c" />', '<input type="submit" name="ok" value="ok" />',
+                '<input type="date" name="d" id="d" />', '<input type="color" name="c" id="c" />', '<input type="submit" name="ok" value="ok" id="ok" />',
                 '<img src="/assets/logo.png" alt="L"/>', '<script src="/assets/app.js"></script>', '<link rel="stylesheet" href="/assets/app.css"/>',
                 '<link href="/assets/f.ico" rel="icon"/>']
+    }
+
+    @Test
+    void 'textField ignora type, checkBox de grupo gera o _campo do grupo e datePicker nao preenche o dia com zero'() {
+        def tags = new TagLibRegistry()
+        tags.register(new org.grox.view.taglib.FormTagLib())
+        def eng = new GspTemplateEngine(new ViewLocator(dir, GspTest.classLoader), true, tags, GspTest.classLoader)
+        write('/campos2', '<g:textField name="e" type="email"/>|<g:checkBox name="venda.ativo"/>|<g:checkBox name="ativo"/>|<g:datePicker name="d" precision="day" value="${null}"/>')
+        def sw = new StringWriter()
+        def rc = new GspRenderContext(null, new GspViews(eng, tags, null), sw)
+        rc.bind { eng.render(eng.find('/campos2'), [:], rc) }
+        List<String> v = sw.toString().tokenize('|')
+        assert v[0] == '<input type="text" name="e" id="e" />'
+        assert v[1].startsWith('<input type="hidden" name="venda._ativo" />') && v[1].contains('name="venda.ativo"')
+        assert v[2] == '<input type="hidden" name="_ativo" /><input type="checkbox" name="ativo" id="ativo" />'
+        write('/campos3', '<g:checkBox name="ids" value="${12}" checked="${false}"/>|<g:checkBox name="ids" value="${12}"/>|<g:checkBox name="b" value="${true}"/>|<g:checkBox name="b" value="${false}"/>')
+        def sw3 = new StringWriter()
+        def rc3 = new GspRenderContext(null, new GspViews(eng, tags, null), sw3)
+        rc3.bind { eng.render(eng.find('/campos3'), [:], rc3) }
+        assert sw3.toString().tokenize('|')*.replaceAll('<input type="hidden"[^>]*>', '') == [
+                '<input type="checkbox" name="ids" value="12" id="ids" />', '<input type="checkbox" name="ids" value="12" checked="checked" id="ids" />',
+                '<input type="checkbox" name="b" checked="checked" id="b" />', '<input type="checkbox" name="b" id="b" />']
+        assert v[3].contains('<option value="1">1</option>') && !v[3].contains('>01<')
     }
 
     @Test
@@ -378,6 +414,18 @@ class GspTest {
         assert html == '<!DOCTYPE html><html><head><meta charset="utf-8" /><script src="/app.js"></script></head>' +
                 '<body><h1>Livros &amp; &lt;Cia&gt;</h1><p id="x"><b>já seguro</b></p><input name="q" value="&quot;aspas&quot;" />' +
                 '<br /><div class="vazio"></div></body></html>'
+    }
+
+    @Test
+    void 'applyLayout: params lidos no layout com pageProperty'() {
+        write('/layouts/caixa', """<div class="${'${'}pageProperty(name: 'cor') ?: 'azul'}" id="${'${'}pageProperty(name: 'id')}"><h1><g:pageProperty name="page.titulo"/></h1><g:ifPageProperty name="fechada">[F]</g:ifPageProperty><g:layoutBody/></div>""")
+        String conteudo = '<content tag="titulo">T</content><p>x</p></g:applyLayout>'
+        assert render('/cx1', """<g:applyLayout name="caixa" params="[cor: 'vermelho', id: 'tab', fechada: true]">""" + conteudo) ==
+                '<div class="vermelho" id="tab"><h1>T</h1>[F]<p>x</p></div>'
+        assert render('/cx2', """<g:applyLayout name="caixa" params="[cor: null, id: 7]">""" + conteudo) ==
+                '<div class="azul" id="7"><h1>T</h1><p>x</p></div>'
+        // um applyLayout não deixa params para o seguinte
+        assert render('/cx3', '<g:applyLayout name="caixa">' + conteudo) == '<div class="azul" id=""><h1>T</h1><p>x</p></div>'
     }
 
     @Test

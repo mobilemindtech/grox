@@ -19,6 +19,7 @@ A configuração vem destes lugares, do que vence para o que perde:
 
 - **Onde ficam os arquivos:** em `grails-app/conf/` nas apps com o layout do Grails; no classpath (`src/main/resources/`) nas apps sem `grails-app/`.
 - **Groovy antes do YAML:** a ordem segue a do Grails, que registra o carregador do `application.groovy` antes do do YAML. Os arquivos `.groovy` usam a sintaxe do `ConfigSlurper`, com `environments { }`, e o `runtime.groovy` pode referenciar classes da aplicação.
+- **`@info.app.name@` e `@info.app.version@`:** como no Grails, o build troca esses marcadores em `application*.yml`, `.properties` e `.groovy` pelo nome e pela `version` do projeto Gradle.
 - **Arquivos importados (`spring.config.import`):** como no Spring Boot e no Grails 8, um arquivo de configuração importa outros, por exemplo a configuração compartilhada por várias apps que fica numa biblioteca (`org.grox.lib`, com o `grails-app/conf` no classpath). O valor é uma string separada por vírgula ou uma lista; os prefixos são `classpath:` (o padrão), `file:` e `optional:` (pode faltar; sem ele, um arquivo ausente impede a subida). O importado vence o arquivo que o importou e é lido no formato da extensão (`.yml` com `environments:`, `.groovy` pelo `ConfigSlurper`); um importado pode importar outros. Na tabela acima, os importados pelo `application.yml` ficam entre ele e o `application.groovy`, e os importados pelos arquivos `.groovy`, logo acima de quem os importou.
 
   ```yaml

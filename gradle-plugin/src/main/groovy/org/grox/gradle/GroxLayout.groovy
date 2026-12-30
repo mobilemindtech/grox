@@ -1,5 +1,6 @@
 package org.grox.gradle
 
+import org.apache.tools.ant.filters.ReplaceTokens
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
 import org.gradle.api.file.DuplicatesStrategy
@@ -47,6 +48,12 @@ class GroxLayout {
             // templates de scaffold no lugar do Grails (src/main/templates/scaffolding/*.gsp)
             task.from(project.layout.projectDirectory.dir('src/main/templates')) { it.into('templates') }
             task.duplicatesStrategy = DuplicatesStrategy.INCLUDE
+            // @info.app.name@ e @info.app.version@ na configuração, como o plugin Gradle do Grails
+            Map<String, String> tokens = ['info.app.name': project.name, 'info.app.version': project.version.toString()]
+            task.inputs.property('infoApp', tokens)
+            task.filesMatching(['application*.yml', 'application*.yaml', 'application*.properties', 'application*.groovy']) {
+                it.filter(ReplaceTokens, tokens: tokens)
+            }
         }
 
         def indexOutput = project.layout.buildDirectory.dir('grox-index')

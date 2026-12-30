@@ -43,12 +43,19 @@ class SiteMeshLayouts {
         layout ? apply(ctx, layout, content, html) : html
     }
 
-    /** {@code <g:applyLayout name="x">}. */
-    String applyLayout(String name, String html, Map model, GspRenderContext rc) {
+    /** {@code <g:applyLayout name="x" params="[cor: 'azul']">}: os params são lidos no layout com {@code pageProperty(name: 'cor')}. */
+    String applyLayout(String name, String html, Map model, GspRenderContext rc, Map params = [:]) {
         String layout = "/layouts/${name}"
         if (views.engine.find(layout) == null) return html
         def ctx = new LayoutContext(this, rc, model)
-        apply(ctx, layout, processor.build(CharBuffer.wrap(html), ctx), html)
+        Content content = processor.build(CharBuffer.wrap(html), ctx)
+        params?.each { k, v ->
+            if (v == null) return
+            ContentProperty p = content.extractedProperties
+            k.toString().tokenize('.').each { p = p.getChild(it) }
+            p.setValue(v.toString())
+        }
+        apply(ctx, layout, content, html)
     }
 
     private static String apply(LayoutContext ctx, String layout, Content content, String original) {

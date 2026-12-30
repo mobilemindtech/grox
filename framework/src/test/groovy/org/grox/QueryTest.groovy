@@ -208,6 +208,54 @@ class QueryTest {
     }
 
     @Test
+    void 'criteria: eq e ne com null nao trazem nada, como no GORM'() {
+        assert Autor.createCriteria().list { eq('email', null) } == []
+        assert Autor.createCriteria().list { ne('email', null) } == []
+        assert Autor.createCriteria().list { not { eq('email', null) } } == []
+        assert Livro.createCriteria().list { eq('autor', null) } == []
+        assert Autor.createCriteria().get { eq('email', null); projections { count() } } == 0
+        assert Autor.createCriteria().list { isNull('email') }.size() == 2
+        assertThrows(IllegalArgumentException) { Autor.createCriteria().list { eq('naoExiste', null) } }
+    }
+
+    @Test
+    void 'criteria: list com Map tem totalCount mesmo sem max'() {
+        def todos = Autor.createCriteria().list([readOnly: true]) { gt('idade', 1); order('nome') }
+        assert todos*.nome == ['Ana', 'Bruno', 'Carla'] && todos.totalCount == 3
+        assert todos.totalCount == 3 && Autor.createCriteria().list([:]) { eq('nome', 'x') }.totalCount == 0
+    }
+
+    @Test
+    void 'criteria: sqlRestriction com alias, valores, associacao, not, contagem e projecao'() {
+        String temLivro = 'exists (select l.id from livro l where l.autor_id = {alias}.id)'
+        def esperado = Livro.executeQuery('select distinct l.autor.nome from Livro l order by l.autor.nome')
+        assert Autor.createCriteria().list { sqlRestriction temLivro; order('nome') }*.nome == esperado
+        assert Autor.createCriteria().list(max: 1) { sqlRestriction temLivro }.totalCount == esperado.size()
+        assert Autor.createCriteria().list { not { sqlRestriction temLivro } }*.nome.every { !(it in esperado) }
+        assert Autor.createCriteria().get { sqlRestriction temLivro; projections { count() } } == esperado.size()
+        assert Autor.createCriteria().list { sqlRestriction "upper({alias}.nome) = ? and {alias}.idade > ?", ['ANA', 18] }*.nome == ['Ana']
+        assert Livro.createCriteria().list { autor { sqlRestriction "{alias}.nome = 'Ana'" }; order('titulo') }*.titulo == ['Gradle', 'Groovy']
+        def ana = Autor.findByNome('Ana')
+        assert Livro.createCriteria().list { sqlRestriction "{alias}.autor_id = ?", [ana.id] }.size() == 2
+        def malicia = "x' or '1'='1"
+        assert Autor.createCriteria().list { sqlRestriction "{alias}.nome = ?", [malicia] } == []
+        assertThrows(IllegalArgumentException) { Autor.createCriteria().list { sqlRestriction '{alias}.naoexiste = 1' } }
+        assertThrows(IllegalArgumentException) { Autor.createCriteria().list { sqlRestriction '{alias}.nome = ?' } }
+    }
+
+    @Test
+    void 'criteria: fetchMode JOIN traz a associacao na mesma consulta'() {
+        Livro.withNewSession {
+            def livros = Livro.createCriteria().list { fetchMode 'autor', org.hibernate.FetchMode.JOIN; order('titulo') }
+            assert livros.size() == Livro.count()
+            assert livros.every { it.autor == null || org.hibernate.Hibernate.isInitialized(it.autor) }
+        }
+        assert Capitulo.createCriteria().list(max: 2) { fetchMode 'livro.autor', org.hibernate.FetchMode.JOIN; livro { eq('titulo', 'Groovy') } }.totalCount >= 0
+        assert Autor.createCriteria().list { fetchMode 'livros', org.hibernate.FetchMode.JOIN }.size() == 3
+        assertThrows(IllegalArgumentException) { Livro.createCriteria().list { fetchMode 'naoExiste', org.hibernate.FetchMode.JOIN } }
+    }
+
+    @Test
     void 'expressao invalida em where gera erro de compilacao'() {
         def e = assertThrows(MultipleCompilationErrorsException) {
             new GroovyShell(QueryTest.classLoader).parse('org.grox.testdomain.Autor.where { nome.size() > 3 }')

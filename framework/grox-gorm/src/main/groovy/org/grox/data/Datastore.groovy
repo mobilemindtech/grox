@@ -86,7 +86,7 @@ class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateData
             try {
                 def sources = new MetadataSources(registry)
                 sources.addInputStream(new ByteArrayInputStream(ormXml.getBytes('UTF-8')))
-                def metadata = sources.buildMetadata()
+                def metadata = sources.metadataBuilder.applyFunctions(org.grox.data.query.SqlRestrictionFunction.CONTRIBUTOR).build()
                 int semProxy = skipUnneededProxies(metadata, proxies)
                 if (multiTenancy) TenantAssociations.relax(metadata)
                 SessionFactory sf = metadata.buildSessionFactory()

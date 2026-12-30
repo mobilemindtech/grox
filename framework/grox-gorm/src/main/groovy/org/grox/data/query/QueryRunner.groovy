@@ -25,6 +25,8 @@ class QueryRunner {
     Integer offset
     List<Projection> projections = []
     boolean distinct
+    /** Associações "um" trazidas na mesma consulta ({@code fetchMode}). */
+    Collection<String> fetches = []
 
     QueryRunner(GormStaticApi api) {
         this.api = api
@@ -57,7 +59,7 @@ class QueryRunner {
         String where = whereHql(h)
         String order = orderHql(h)
         String hql = 'select ' + (distinct ? 'distinct ' : '') + HqlQuery.ROOT + ' from ' + entityName(s) + ' ' + HqlQuery.ROOT +
-                h.joinClause + (where ? ' where ' + where : '') + (order ? ' order by ' + order : '')
+                h.joinClause + h.fetchClause(fetches) + (where ? ' where ' + where : '') + (order ? ' order by ' + order : '')
         def q = s.createSelectionQuery(hql, api.type)
         h.bind(q)
         if (offset != null && offset > 0) q.firstResult = offset    // negativo: 0, como no GORM

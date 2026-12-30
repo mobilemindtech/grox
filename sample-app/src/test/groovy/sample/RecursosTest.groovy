@@ -33,7 +33,7 @@ class RecursosTest {
     void 'paginate e sortableColumn'() {
         String html = admin.page('/usuario/index?max=5&offset=5&sort=idade&order=desc').body()
         assert html.contains('<span class="currentStep">2</span>')
-        assert html.contains('class="prevLink">Anterior</a>') && html.contains('class="nextLink">Próxima</a>')
+        assert html.contains('class="prevLink">Anterior</a>') && html.contains('class="nextLink">Próximo</a>')
         assert html.contains('href="/usuario/index?sort=idade&amp;order=desc&amp;offset=10&amp;max=5" class="nextLink"')
         assert html.contains('<th class="sortable sorted desc"><a href="/usuario/index?max=5&amp;sort=idade&amp;order=asc">Idade</a></th>')
         List<String> nomes = (html =~ /show\/\d+">(Pessoa \d+)</).collect { it[1] }

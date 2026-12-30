@@ -141,11 +141,11 @@ class RenderTagLib implements TagLibApi {
         if (SiteMeshLayouts.property(renderContext.layoutContent, attrs.get('name').toString())) ApplicationTagLib.writeBody(out, body)
     }
 
-    /** {@code <g:applyLayout name="bloco">conteúdo</g:applyLayout>} */
+    /** {@code <g:applyLayout name="bloco" params="[cor: 'azul']">conteúdo</g:applyLayout>} */
     def applyLayout = { Map attrs, body ->
         String html = attrs.template ?
                 renderContext.views.renderTemplate(GspViews.templatePath(attrs.template.toString(), renderContext), attrs, renderContext).toString() :
                 body().toString()
-        out << renderContext.views.layouts.applyLayout(attrs.name.toString(), html, (Map) (attrs.model ?: [:]), renderContext)
+        out << renderContext.views.layouts.applyLayout(attrs.name.toString(), html, (Map) (attrs.model ?: [:]), renderContext, (Map) attrs.params)
     }
 }

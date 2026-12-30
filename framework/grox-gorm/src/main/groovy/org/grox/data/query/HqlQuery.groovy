@@ -68,6 +68,32 @@ class HqlQuery {
         from + '.' + last
     }
 
+    /** {@code left join fetch} das associações "um" pedidas; o caminho para na primeira que é coleção. */
+    String fetchClause(Collection<String> paths) {
+        Map<String, String> done = new LinkedHashMap<>()
+        StringBuilder sb = new StringBuilder()
+        for (String path : paths) {
+            String from = ROOT
+            DomainClass d = domain
+            String prefix = ''
+            for (String name : path.tokenize('.')) {
+                DomainProperty prop = d?.getAt(name)
+                if (prop == null) throw new IllegalArgumentException("propriedade desconhecida em ${d?.name}: ${name} (caminho ${path})")
+                if (prop.kind != DomainProperty.Kind.MANY_TO_ONE && prop.kind != DomainProperty.Kind.ONE_TO_ONE) break
+                prefix += '.' + name
+                String alias = done.get(prefix)
+                if (alias == null) {
+                    alias = 'f' + (done.size() + 1)
+                    sb.append(' left join fetch ').append(from).append('.').append(name).append(' ').append(alias)
+                    done.put(prefix, alias)
+                }
+                from = alias
+                d = Gorm.domain(prop.referencedType)
+            }
+        }
+        sb.toString()
+    }
+
     /** Um parâmetro nomeado com o valor já convertido para o tipo da propriedade. */
     String param(String dotted, Object value) {
         param(qc.convert(dotted, value))

@@ -67,6 +67,17 @@ def nome = { attrs -> out << '<b>' << attrs.valor.encodeAsHTML() << '</b>' }
 
 Dentro da TagLib: `out`, `params`, `request`, `session`, `flash`, `pageScope`, `controllerName`, `actionName`, `grailsApplication`, `grailsAttributes`, `log`, `g.<tag>(...)` e `<tag>(...)` direto para tags `g:`. Services são injetados por nome. TagLibs são singletons: não guarde estado em campos. `throwTagError('mensagem')` interrompe a tag com `org.grails.taglib.GrailsTagException`, como no Grails.
 
+## Uma tag chamando outra
+
+Dentro da TagLib, as outras tags dela são chamadas pelo nome, com ou sem corpo, e devolvem a saída (ou o objeto, com `returnObjectForTags`) sem escrever em `out`, como no Grails. Uma tag da própria TagLib vale antes da `g:` de mesmo nome:
+
+```groovy
+def kg = { attrs, body -> out << g.formatNumber(number: attrs.valor) << ' kg' }
+def peso = { attrs, body -> out << '<b>' << kg(valor: attrs.avaliacao.peso) << '</b>' }
+```
+
+Isso vale para as tags em closure. Uma tag escrita como **método** é um método comum quando chamada dentro da própria classe: escreve direto em `out`.
+
 ## Namespaces como propriedades
 
 Qualquer namespace é uma propriedade, nas TagLibs e nos controllers, como no Grails:

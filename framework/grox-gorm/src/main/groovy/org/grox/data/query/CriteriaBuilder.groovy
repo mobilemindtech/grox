@@ -16,9 +16,14 @@ class CriteriaBuilder {
         this.type = type
     }
 
-    List list(Closure body) { list([:], body) }
+    List list(Closure body) { run([:], body).list() }
 
-    List list(Map params, Closure body) { run(params, body).list(params) }
+    /** Com o Map de paginação o resultado sempre tem {@code totalCount}, mesmo sem {@code max}, como no GORM. */
+    List list(Map params, Closure body) {
+        QueryRunner r = run(params, body)
+        List page = r.list(params)
+        page instanceof grails.gorm.PagedResultList || r.projections ? page : new grails.gorm.PagedResultList(page, { r.count() })
+    }
 
     List listDistinct(Closure body) {
         QueryRunner r = run([:], body)
@@ -42,6 +47,7 @@ class CriteriaBuilder {
         r.criteria = delegate.criteria
         r.orders = delegate.orders
         r.projections = delegate.projections
+        r.fetches = delegate.fetches
         r.max = delegate.maxResults
         r.offset = delegate.firstResult
         r.params(params)
@@ -57,6 +63,8 @@ class CriteriaBuilder {
         List<Projection> projections = []
         Integer maxResults
         Integer firstResult
+        /** Associações de {@code fetchMode(..., JOIN)} (compartilhadas com os blocos aninhados). */
+        Set<String> fetches = new LinkedHashSet<>()
         /** {@code createAlias('cliente', '_cliente')}: alias → caminho (compartilhado com os blocos aninhados). */
         Map<String, String> aliases = [:]
 
@@ -94,9 +102,21 @@ class CriteriaBuilder {
 
         private void add(Criterion c) { criteria << c }
 
-        void eq(String prop, Object v) { add(Where.eq(p(prop), v)) }
+        /** {@code eq('x', null)} vira {@code x = null}, que não traz nada, como no GORM (para nulos, {@code isNull}). */
+        void eq(String prop, Object v) { add(v == null ? Where.none(p(prop)) : Where.eq(p(prop), v)) }
 
-        void ne(String prop, Object v) { add(Where.ne(p(prop), v)) }
+        void ne(String prop, Object v) { add(v == null ? Where.none(p(prop)) : Where.ne(p(prop), v)) }
+
+        /**
+         * SQL nativo como restrição: {@code sqlRestriction "date({alias}.criado_em) = ?", [dia]}. {@code {alias}.coluna}
+         * é uma coluna mapeada da domain (a do bloco, numa associação aninhada) e cada {@code ?}, um valor da lista.
+         */
+        void sqlRestriction(CharSequence sql, List values = []) { add(new SqlRestriction(domain, prefix, sql.toString(), values)) }
+
+        /** {@code fetchMode 'autor', FetchMode.JOIN}: traz a associação "um" na mesma consulta; os demais modos não mudam nada. */
+        void fetchMode(String associationPath, Object mode) {
+            if (mode?.toString()?.toUpperCase() in ['JOIN', 'EAGER']) fetches << p(associationPath)
+        }
 
         void gt(String prop, Object v) { add(Where.gt(p(prop), v)) }
 
@@ -172,6 +192,7 @@ class CriteriaBuilder {
         private List<Criterion> nested(Closure body) {
             def d = new Delegate(domain, prefix)
             d.aliases = aliases
+            d.fetches = fetches
             Closure c = (Closure) body.clone()
             c.delegate = d
             c.resolveStrategy = Closure.DELEGATE_FIRST
@@ -187,6 +208,7 @@ class CriteriaBuilder {
             if (a.length == 1 && a[0] instanceof Closure && prop?.association) {
                 def d = new Delegate(Gorm.domain(prop.referencedType), prefix + name + '.')
                 d.aliases = aliases
+                d.fetches = fetches
                 Closure c = (Closure) ((Closure) a[0]).clone()
                 c.delegate = d
                 c.resolveStrategy = Closure.DELEGATE_FIRST

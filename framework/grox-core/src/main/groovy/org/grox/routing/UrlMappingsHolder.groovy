@@ -21,6 +21,7 @@ class UrlMappingsHolder {
     private final Map<String, List<UrlMapping>> porController = new HashMap<>()
     /** Os que têm {@code $controller} no caminho (o reverso genérico). */
     private final List<UrlMapping> comVarController = []
+    private final Map<String, UrlMapping> porNome = new HashMap<>()
 
     UrlMappingsHolder(List<UrlMapping> all) {
         errorMappings = all.findAll { it.statusCode != null }.collectEntries { [(it.statusCode): it] }
@@ -49,6 +50,7 @@ class UrlMappingsHolder {
                 lista.add(m)
             }
             if (m.varNames.contains('controller')) comVarController.add(m)
+            if (m.name != null) porNome.putIfAbsent(m.name, m)
         }
     }
 
@@ -175,6 +177,18 @@ class UrlMappingsHolder {
         Object id = params.get('id')
         if (id != null) url.append((char) '/').append(UrlMapping.encode(id.toString()))
         new Reverso(url.toString(), Collections.singleton('id'))
+    }
+
+    /** Caminho do mapeamento nomeado; null se não há esse nome ou falta um valor obrigatório (o link segue sem ele). */
+    Reverso reverseNamed(String name, String controller, String action, Map<String, Object> params) {
+        UrlMapping m = porNome.get(name)
+        if (m == null) return null
+        Map<String, Object> values = new LinkedHashMap<>(params)
+        if (controller != null) values.put('controller', controller)
+        if (action != null && !action.isEmpty()) values.put('action', action)
+        Set<String> used = new HashSet<>()
+        String url = m.reverse(values, used)
+        url == null ? null : new Reverso(url, used)
     }
 
     /** O mapeamento estático serve para o link: mesmos parâmetros fixos e a action pedida. */

@@ -92,6 +92,7 @@ class FormTagLib implements TagLibApi {
     @groovy.transform.CompileStatic
     void submitButton(Map attrs) {
         attrs.put('value', attrs.get('value') ?: attrs.get('name') ?: 'Submit')
+        if (!attrs.get('id') && attrs.get('name') != null) attrs.put('id', attrs.get('name'))
         out.write('<input type="submit"' + Html.attributes(attrs) + ' />')
     }
 
@@ -135,7 +136,7 @@ class FormTagLib implements TagLibApi {
         Map noSelection = attrs.noSelection instanceof Map ? (Map) attrs.noSelection : null
         int year = Calendar.instance.get(Calendar.YEAR)
         Iterable years = (Iterable) (attrs.years ?: ((year - 100)..(year + 100)))
-        List<String> months = new java.text.DateFormatSymbols(webRequest?.locale ?: Locale.default).months.findAll { it } as List<String>
+        List<String> months = java.text.DateFormatSymbols.getInstance(webRequest?.locale ?: Locale.default).months.findAll { it } as List<String>
         String id = attrs.id ?: name
         Closure sel = { String part, Iterable options, Integer selected, Closure<String> label ->
             out << '<select name="' << Html.escape(name) << '_' << part << '" id="' << Html.escape(id) << '_' << part << '">'
@@ -147,7 +148,7 @@ class FormTagLib implements TagLibApi {
             out << '</select>'
         }
         out << '<input type="hidden" name="' << Html.escape(name) << '" value="date.struct" />'
-        sel('day', 1..31, c?.get(Calendar.DAY_OF_MONTH), { it.toString().padLeft(2, '0') })
+        sel('day', 1..31, c?.get(Calendar.DAY_OF_MONTH), { it.toString() })
         sel('month', 1..12, c ? c.get(Calendar.MONTH) + 1 : null, { months[it - 1] })
         sel('year', years, c?.get(Calendar.YEAR), { it.toString() })
         if (precision in ['hour', 'minute']) sel('hour', 0..23, c?.get(Calendar.HOUR_OF_DAY), { it.toString().padLeft(2, '0') })
@@ -164,11 +165,15 @@ class FormTagLib implements TagLibApi {
     /** Gera também {@code _nome} para que o binding saiba que o checkbox desmarcado é false. */
     def checkBox = { Map attrs ->
         String name = required(attrs, 'name', 'checkBox')
-        boolean checked = attrs.containsKey('checked') ? truthy(attrs.remove('checked')) : truthy(attrs.remove('value'))
-        attrs.remove('value')
+        // como no Grails: sem checked, um value verdadeiro marca; o value só sai quando não é boolean (sem ele o navegador envia "on")
+        Object value = attrs.remove('value')
+        boolean checked = attrs.containsKey('checked') ? truthy(attrs.remove('checked')) : value as boolean
+        String valor = value == null || value instanceof Boolean ? '' : ' value="' + Html.escape(value) + '"'
         if (!attrs.id) attrs.id = name
-        out << '<input type="hidden" name="_' << Html.escape(name) << '" />'
-        out << '<input type="checkbox" name="' << Html.escape(name) << '" value="true"' << (checked ? ' checked="checked"' : '') << Html.attributes(attrs) << ' />'
+        // campo de um grupo: a._b, como no Grails (o binding de a procura _b)
+        int ponto = name.lastIndexOf('.') + 1
+        out << '<input type="hidden" name="' << Html.escape(name.substring(0, ponto) + '_' + name.substring(ponto)) << '" />'
+        out << '<input type="checkbox" name="' << Html.escape(name) << '"' << valor << (checked ? ' checked="checked"' : '') << Html.attributes(attrs) << ' />'
     }
 
     def radio = { Map attrs ->
@@ -215,8 +220,9 @@ class FormTagLib implements TagLibApi {
     @groovy.transform.CompileStatic
     private void input(String type, Map attrs) {
         String name = required(attrs, 'name', type + 'Field')
-        if (!attrs.get('id') && type != 'hidden') attrs.put('id', name)
+        if (!attrs.get('id')) attrs.put('id', name)   // também no hiddenField, como no Grails
         Object value = attrs.remove('value')
+        attrs.remove('type')   // o tipo é o da tag (no Grails, o g:textField sempre sai text)
         out.write('<input type="' + type + '" name="' + Html.escape(name) + '"' +
                 (value != null ? ' value="' + Html.escape(value) + '"' : '') + Html.attributes(attrs) + ' />')
     }

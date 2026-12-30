@@ -190,7 +190,20 @@ Livro.createCriteria().get { projections { max('preco') } }
 - Projeções: `property`, `distinct`, `groupProperty`, `count`, `rowCount`, `countDistinct`, `sum`, `avg`, `min`, `max`.
 - Com uma projeção, `list` devolve os valores; com várias, uma lista por linha.
 - Como no GORM, projeções também funcionam fora do bloco `projections { }` (`groupProperty('autor')` direto no closure).
-- Ainda não há `fetchMode`, `sqlRestriction` nem `scroll`.
+- `eq('email', null)` e `ne('email', null)` não trazem nada, como no GORM (é a comparação com `null` do SQL). Para nulos,
+  use `isNull`/`isNotNull`. Em `where { email == null }` vale o contrário: vira `is null`.
+- `list(params) { }` sempre devolve um resultado com `totalCount`, mesmo sem `max` em `params`.
+- `fetchMode 'autor', FetchMode.JOIN` traz a associação na mesma consulta (só associações "um"; em coleções não muda nada).
+- `sqlRestriction` aceita SQL nativo. `{alias}.coluna` é uma coluna mapeada da classe, e cada `?`, um valor da lista:
+
+  ```groovy
+  Livro.createCriteria().list {
+      sqlRestriction "year({alias}.publicado_em) = ?", [2026]
+  }
+  ```
+
+  Passe valores vindos da requisição sempre pela lista, nunca dentro do texto do SQL.
+- Ainda não há `scroll`.
 
 ## SQL nativo
 
@@ -209,7 +222,8 @@ sql.rows('select * from tarefa where tenant_id = ?', [Tenants.currentId()])
 |---|---|
 | Named queries | ❌ |
 | `where { }` com funções, subqueries ou `property.size()` | ❌ (erro de compilação) |
-| `fetchMode`, `sqlRestriction`, `scroll` na Criteria | ❌ |
+| `fetchMode`, `sqlRestriction` na Criteria | ✅ |
+| `scroll` na Criteria | ❌ |
 | HQL com `?0` ou `?` | Aceito e renumerado (o Hibernate 7 do Grails 8 recusa) |
 | Opções do `executeQuery` (`lock`, `readOnly`...) | Aplicadas |
 

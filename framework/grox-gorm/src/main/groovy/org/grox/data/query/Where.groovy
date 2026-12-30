@@ -41,6 +41,9 @@ class Where {
 
     static Criterion isNull(String p) { restriction('isNull', p, null) }
 
+    /** Nenhum registro, também dentro de {@code not}: a comparação com null do SQL (o caminho é validado). */
+    static Criterion none(String p) { restriction('none', p, null) }
+
     static Criterion isNotNull(String p) { restriction('isNotNull', p, null) }
 
     static Criterion isEmpty(String p) { restriction('isEmpty', p, null) }
@@ -147,6 +150,7 @@ class Where {
                 case 'ilike' -> cb.like(cb.lower((Expression<String>) p), v.toString().toLowerCase())
                 case 'in' -> ((Collection) v) ? p.in((Collection) v) : cb.disjunction()
                 case 'between' -> cb.between(c, (Comparable) v, (Comparable) qc.convert(path, value2))
+                case 'none' -> cb.equal(p, cb.nullLiteral((Class) p.javaType))
                 case 'isNull' -> cb.isNull(p)
                 case 'isNotNull' -> cb.isNotNull(p)
                 case 'isEmpty' -> cb.isEmpty((Expression<Collection>) p)
@@ -173,6 +177,7 @@ class Where {
                     yield (v instanceof Collection && !((Collection) v).isEmpty()) ? p + ' in (' + h.param(v) + ')' : '1=0'
                 }
                 case 'between' -> p + ' between ' + h.param(path, value) + ' and ' + h.param(path, value2)
+                case 'none' -> p + ' = null'
                 case 'isNull' -> p + ' is null'
                 case 'isNotNull' -> p + ' is not null'
                 case 'isEmpty' -> p + ' is empty'

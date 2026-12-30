@@ -40,7 +40,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 | `g:textField`, `g:passwordField`, `g:hiddenField`, `g:emailField`, `g:numberField`, `g:dateField` | `name`, `value`; os demais vão para o `<input>` |
 | `g:field` | `type`, `name`, `value` |
 | `g:textArea` | `name`, `value`, `id` |
-| `g:checkBox` | `name`, `value`, `checked`. Gera `_nome` para o desmarcado virar `false` no binding |
+| `g:checkBox` | `name`, `value`, `checked`. O `value` que não é boolean é o valor enviado; sem `checked`, um `value` verdadeiro marca. Gera `_nome` (`grupo._nome` em `grupo.nome`) para o desmarcado virar `false` no binding |
 | `g:radio` | `name`, `value`, `checked` |
 | `g:select` | `name`, `from`, `optionKey`, `optionValue`, `value`, `noSelection`, `id` |
 | `g:submitButton` | `name`, `value` |
@@ -70,7 +70,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 | `g:layoutBody` | |
 | `g:pageProperty` | `name` (`page.x`, `meta.x`, `body.onload`), `default` |
 | `g:ifPageProperty` | `name` |
-| `g:applyLayout` | `name`, `template`, `model` |
+| `g:applyLayout` | `name`, `template`, `model`, `params` (lidos no layout com `pageProperty(name: 'chave')`) |
 
 Caminhos de template: `template="form"` é `views/<controller>/_form.gsp`; `template="/shared/menu"` é `views/shared/_menu.gsp`; fora de um controller, é relativo ao diretório da view atual.
 

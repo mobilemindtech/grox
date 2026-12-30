@@ -42,6 +42,33 @@ class TagLibRegistry {
         Object call(Object owner, Map attrs, Closure body)
     }
 
+    /**
+     * Fica no lugar da closure da tag, no campo da TagLib: {@code outraTag(valor: 1)} dentro da própria TagLib devolve a
+     * saída (ou o objeto, em returnObjectForTags) e aceita chamada sem o corpo, como os métodos que o Grails registra.
+     */
+    @groovy.transform.CompileStatic
+    static class TagCall extends Closure<Object> {
+        private final TagLibRegistry registry
+        private final String ns
+        private final String name
+
+        TagCall(Object owner, TagLibRegistry registry, String ns, String name) {
+            super(owner, owner)
+            this.registry = registry
+            this.ns = ns
+            this.name = name
+        }
+
+        Object doCall(Object... args) {
+            registry.namespace(ns).methodMissing(name, args)
+        }
+
+        @Override
+        Object call(Object... args) {
+            registry.namespace(ns).methodMissing(name, args)
+        }
+    }
+
     private final Map<String, Map<String, TagDef>> namespaces = [:]
 
     void register(Object tagLib) {
@@ -60,6 +87,7 @@ class TagLibRegistry {
                 Object value = f.get(tagLib)
                 if (value instanceof Closure) {
                     tags[f.name] = new TagDef(owner: tagLib, name: f.name, closure: (Closure) value, returnsObject: f.name in returning)
+                    if (!java.lang.reflect.Modifier.isFinal(f.modifiers)) f.set(tagLib, new TagCall(tagLib, this, ns, f.name))
                 }
             }
             // métodos de tag: (Map attrs) ou (Map attrs, body); com sobrecarga, vale a que recebe o corpo

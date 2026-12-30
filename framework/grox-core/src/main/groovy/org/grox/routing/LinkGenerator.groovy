@@ -34,6 +34,9 @@ class LinkGenerator {
         Map<String, Object> params = new LinkedHashMap<>()
         Object p = attrs.get('params')
         if (p instanceof Map) params.putAll((Map<String, Object>) p)
+        // params: params leva o controller e a action da requisição atual; como no Grails, não vão para a query string
+        params.remove('controller')
+        params.remove('action')
         if (attrs.get('id') != null) params.put('id', attrs.get('id'))
         // resource: 'livro' ou uma instância (controller pelo nome da classe e id da instância), como no Grails
         Object resource = attrs.get('resource')
@@ -46,7 +49,9 @@ class LinkGenerator {
         }
 
         RouteTarget alvo = controller != null ? controllers.get(controller) : null
-        UrlMappingsHolder.Reverso r = holder.reverse(controller, action, params, alvo?.defaultAction)
+        Object nome = attrs.get('mapping')
+        UrlMappingsHolder.Reverso r = nome == null ? null : holder.reverseNamed(nome.toString(), controller, action, params)
+        if (r == null) r = holder.reverse(controller, action, params, alvo?.defaultAction)
         StringBuilder sb = new StringBuilder(base).append(r.path)
         boolean primeiro = true
         for (Map.Entry<String, Object> e : params.entrySet()) {

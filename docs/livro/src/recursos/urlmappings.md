@@ -110,7 +110,8 @@ Caminhos com segmentos `.` ou `..` recebem `400` antes de qualquer roteamento. `
 
 | Grails | Grox |
 |---|---|
-| Mapeamentos nomeados (`name x: ...`), `uri:` | Ausentes |
+| Mapeamentos nomeados (`name cliente: "/cliente/$action/$id?"`), nos links com `mapping: 'cliente'` | Sim |
+| `uri:` | Ausente |
 | `resource:` singular, aninhamento | Ausentes |
 | `exception:` | Ausente |
 | Constraints além de `matches` | Ausentes |

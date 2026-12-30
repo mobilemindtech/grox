@@ -111,13 +111,14 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 
 | Recurso | | Observação |
 |---|---|---|
+| Mapeamentos nomeados (`name cliente: "/cliente/$action/$id?"`) e links com `mapping: 'cliente'` | ✅ | O link não depende do controller corrente |
 | Variáveis, opcionais, `(.$format)?`, `**`, `$path**` | ✅ | |
 | `constraints { x(matches:) }`, params extras, `action = [GET:, POST:]` | ✅ | Outras constraints ❌ |
 | Verbos (`get`, `post`, ...), `method:`, `group`, `redirect:`, `view:` | ✅ | Outro verbo dá 405 só se o mapeamento levaria a um destino |
 | `resources:` | ✅ | `resource:` (singular), aninhamento ❌ |
 | Códigos de erro (`"404"`, `"500"`) | ✅ | `exception:` ❌ |
 | UrlMappings chamando métodos da própria classe (`findControllersInPackage`) | ✅ | |
-| Mapeamentos nomeados (`name x: ...`), `uri:` | ❌ | |
+| `uri:` | ❌ | |
 
 ## Services
 
@@ -153,7 +154,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `<content tag="include.bottom">` (nome com ponto) e `pageProperty(name: 'page.include.bottom')` | ✅ | |
 | Tag GSP sem `>` antes do próximo `<` | 🟡 | Aceita com aviso (o Grails aceita em silêncio) |
 | Vírgula entre atributos de tag GSP | 🟡 | Tolerada com aviso |
-| TagLibs da aplicação, `namespace`, `returnObjectForTags`, `body(args)`; tags como closure ou como método (`def tag(Map attrs, Closure body)`); namespace como propriedade | ✅ | `defaultEncodeAs`, `encodeAsForTags` ❌ |
+| TagLibs da aplicação, `namespace`, `returnObjectForTags`, `body(args)`; tags como closure ou como método (`def tag(Map attrs, Closure body)`); namespace como propriedade; tag em closure que chama outra da mesma TagLib recebe a saída dela | ✅ | `defaultEncodeAs`, `encodeAsForTags` ❌ |
 | Métodos de `String` em valores `raw()`/codificados (`SafeHtml`) | ✅ | |
 | Layouts SiteMesh (meta, convenção, `pageProperty`, `<content tag>`, `applyLayout`) | ✅ | SiteMesh 3 em vez do 2 do Grails. `<sitemesh:write>` também funciona |
 | Codecs `encodeAsHTML/URL/JSON/JavaScript/Raw`, `encodeAsMD5/SHA1/SHA256` (e `...Bytes`), `encodeAsBase64/Hex` | ✅ | Configuração de codec padrão ❌ |
@@ -194,7 +195,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `grails.gorm.DetachedCriteria` (`new DetachedCriteria(D).distinct('id').list()`) | ✅ | |
 | `load(id)` devolve proxy lazy | 🟡 | Só em entidades alvo de many-to-one (`grox.data.proxies: auto`); `all` restaura o comportamento do GORM |
 | `where { }` / `whereAny` / `find { }` / `findAll { }` (AST), `DetachedCriteria` (list, find, count, exists, deleteAll, updateAll, sort, max, encadeamento), caminhos de associação com vários níveis (`livro.autor.nome`), conferidos nível a nível na compilação | ✅ | Funções (`year(data)`), subqueries, `property.size()` ❌ (erro de compilação) |
-| `createCriteria()` / `withCriteria` (restrições, and/or/not, associações, order, paginação, projeções) | ✅ | `createAlias`, projeções fora de `projections {}`, associação dentro de `projections {}`, `gte`/`lte` ✅. `fetchMode`, `sqlRestriction`, `scroll` ❌ |
+| `createCriteria()` / `withCriteria` (restrições, and/or/not, associações, order, paginação, projeções) | ✅ | `createAlias`, projeções fora de `projections {}`, associação dentro de `projections {}`, `gte`/`lte` ✅, `sqlRestriction` (com `{alias}.coluna` e `?`) ✅, `fetchMode` JOIN em associações "um" ✅, `list(params) { }` com `totalCount` mesmo sem `max` ✅, `eq('x', null)` não traz nada (use `isNull`) ✅. `scroll` ❌ |
 | `PagedResultList` (`totalCount`) em `list(max: n)`, `createCriteria().list(max: n) { }` e `where { }.list(max: n)` | ✅ | Só com `max`; o `count` roda na primeira leitura de `totalCount` |
 | `first(Map)`/`last(Map)`, opções (`max`, `offset`, `readOnly`...) no mapa de parâmetros do `executeQuery`/`findAll` | ✅ | Separadas dos parâmetros nomeados |
 | HQL com `?0` (base zero) ou `?` | ✅ | Renumerados para `?1...`; parâmetro solto ou array também valem; `GString` vira `String` em parâmetros, finders, criteria e `where` |

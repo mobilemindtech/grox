@@ -62,12 +62,13 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 
 | Recurso | | Observação |
 |---|---|---|
+| Mapeamentos nomeados (`name cliente: "/cliente/$action/$id?"`) e links com `mapping: 'cliente'` | ✅ | O link não depende do controller corrente |
 | Variáveis, opcionais, `(.$format)?`, `**`, `$path**` | ✅ | |
 | `constraints { x(matches:) }`, params extras, `action = [GET:, POST:]` | ✅ | Outras constraints ❌ |
 | Verbos (`get`, `post`, ...), `method:`, `group`, `redirect:`, `view:` | ✅ | Outro verbo dá 405 só se o mapeamento levaria a um destino; 404 se nenhum leva a um controller e action existentes |
 | `resources:` | ✅ | `resource:` (singular), aninhamento ❌ |
 | Códigos de erro (`"404"`, `"500"`) | ✅ | `exception:` ❌ |
-| Mapeamentos nomeados (`name x: ...`), `uri:` | ❌ | |
+| `uri:` | ❌ | |
 
 ## Services
 
@@ -89,7 +90,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `g:paginate`, `g:sortableColumn`, `g:uploadForm` | ✅ | |
 | `g:remoteLink`, `g:javascript`, `g:img` | ❌ | |
 | `g:hasErrors`, `g:eachError`, `g:renderErrors`, `g:fieldValue`, `g:message error=` | ✅ | |
-| TagLibs da aplicação, `namespace`, `returnObjectForTags`, `body(args)`; tags como closure ou como método (`def tag(Map attrs, Closure body)`, Grails 3+); namespace como propriedade no controller e na TagLib (`auth.isAdmin()`) | ✅ | `defaultEncodeAs`, `encodeAsForTags` ❌ |
+| TagLibs da aplicação, `namespace`, `returnObjectForTags`, `body(args)`; tags como closure ou como método (`def tag(Map attrs, Closure body)`, Grails 3+); namespace como propriedade no controller e na TagLib (`auth.isAdmin()`); tag em closure que chama outra da mesma TagLib recebe a saída dela | ✅ | `defaultEncodeAs`, `encodeAsForTags` ❌ |
 | Layouts SiteMesh (meta, convenção, `pageProperty`, `<content tag>`, `applyLayout`) | ✅ | SiteMesh 3 em vez do 2 do Grails. `<sitemesh:write>` também funciona |
 | Codecs `encodeAsHTML/URL/JSON/JavaScript/Raw`, `encodeAsMD5/SHA1/SHA256` (e `...Bytes`), `encodeAsBase64/Hex` | ✅ | Configuração de codec padrão ❌. Como no Grails, o que `encodeAsHTML/JavaScript/URL` devolveu não é codificado de novo pelo `${}` nem pelas tags (registro por requisição) |
 | Asset pipeline: `grails-app/assets`, `require`/`require_tree`/`require_self`, `url()` e `@import` no CSS, digest e manifest no build, tags `asset:javascript/stylesheet/image/link/assetPath/assetPathExists` | ✅ | Implementação própria: o asset-pipeline-core 5.0.9 não roda no Groovy 6 e a 5.2.0-RC exige o GraalVM. Sem Babel/ES6, SASS, LESS, minificação, gzip nem modo "bundle=false" |
@@ -119,7 +120,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `dbCreate: update` | 🟡 | Por padrão só adiciona (`grox.schema.update: safe`), como o GORM sobre Hibernate 5. O Hibernate 7 puro também altera colunas existentes |
 | `dataSource.properties` com chaves de outro pool (`jmxEnabled`, `maxActive`, `maxIdle`...) | ✅ | Ignoradas como no `RelaxedDataBinder` do Grails (aviso no log); as do HikariCP valem com nome relaxado e conversão de tipo |
 | `where { }` / `whereAny` / `find { }` / `findAll { }` (AST), `DetachedCriteria` (list, find, count, exists, deleteAll, updateAll, sort, max, encadeamento), caminhos de associação com vários níveis (`livro.autor.nome`), conferidos nível a nível na compilação | ✅ | Funções (`year(data)`), subqueries, `property.size()` ❌ (erro de compilação) |
-| `createCriteria()` / `withCriteria` (restrições, and/or/not, associações, order, paginação, projeções) | ✅ | `createAlias` ✅, projeções fora de `projections {}` ✅ (como no GORM), associação dentro de `projections {}` ✅, `gte`/`lte` ✅. `fetchMode`, `sqlRestriction`, `scroll` ❌ |
+| `createCriteria()` / `withCriteria` (restrições, and/or/not, associações, order, paginação, projeções) | ✅ | `createAlias` ✅, projeções fora de `projections {}` ✅ (como no GORM), associação dentro de `projections {}` ✅, `gte`/`lte` ✅, `sqlRestriction` (com `{alias}.coluna` e `?`) ✅, `fetchMode` JOIN em associações "um" ✅, `list(params) { }` com `totalCount` mesmo sem `max` ✅, `eq('x', null)` não traz nada (use `isNull`) ✅. `scroll` ❌ |
 | `PagedResultList` (`totalCount`) em `list(max: n)`, `createCriteria().list(max: n) { }` e `where { }.list(max: n)` | ✅ | Como no GORM: só com `max` nos parâmetros; o `count` roda na primeira leitura de `totalCount` |
 | Named queries | ❌ | |
 | Multi-datasource, MongoDB e outros datastores | ❌ | |
