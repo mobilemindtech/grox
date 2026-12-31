@@ -45,25 +45,27 @@ class GormInstanceApi {
                 // chave composta: nova se não está na sessão e não existe no banco (ou save(insert: true))
                 isNew = !managed && (opts?.insert == true || s.find(d.type, entity) == null)
             }
-            event(entity, isNew ? 'beforeInsert' : 'beforeUpdate')
-            if (!GormEvents.fire(isNew ? new PreInsertEvent(entity) : new PreUpdateEvent(entity))) return null
-            timestamps(d, entity, isNew)
+            // save() sem alteração não é update: o beforeUpdate e o lastUpdated sujariam a entidade, com um UPDATE (e a
+            // versão) a mais. O que mudar depois, o flush vê (DomainEventBridge)
+            // lida com read(), ou com uma validação que falhou antes: volta a ser modificável, e como no GORM o save() conta
+            // como alteração se ela tiver versão
+            boolean wasReadOnly = managed && !isNew && !saving && s.isReadOnly(entity)
+            if (wasReadOnly) writable(s, entity)
+            boolean unchanged = managed && !isNew && !saving && !(wasReadOnly && d.version) && !changed(s, entity)
+            if (!unchanged) {
+                event(entity, isNew ? 'beforeInsert' : 'beforeUpdate')
+                if (!GormEvents.fire(isNew ? new PreInsertEvent(entity) : new PreUpdateEvent(entity))) return null
+                timestamps(d, entity, isNew)
+            }
             if (opts?.validate != false && !entity.validate()) {
                 // como o GORM: a entidade inválida não pode ser gravada pelo flush/commit
                 if (managed && !saving) s.setReadOnly(entity, true)
                 if (opts?.failOnError) throw new ValidationException("Validação falhou para ${d.name}", entity.errors)
                 return null
             }
-            if (managed && !saving && s.isReadOnly(entity)) {
-                // foi marcada somente leitura por uma validação que falhou: ao voltar a modificável o
-                // Hibernate tira um novo snapshot e não veria as alterações; destaca e faz merge
-                s.setReadOnly(entity, false)
-                s.detach(entity)
-                managed = false
-            }
             Object stored = entity
             // os eventos before* já rodaram: o flush não os dispara de novo (DomainEventBridge)
-            DomainEventBridge.handled(s, entity)
+            if (!unchanged) DomainEventBridge.handled(s, entity)
             if (!managed) {
                 try {
                     if (isNew) {
@@ -87,6 +89,57 @@ class GormInstanceApi {
             GormEvents.fire(isNew ? new PostInsertEvent(entity) : new PostUpdateEvent(entity))
             entity
         }
+    }
+
+    /**
+     * Tira a entidade do modo somente leitura. O Hibernate não guarda os valores originais de uma entidade assim, e ao
+     * voltar toma os atuais como originais: não veria o que já mudou. Os originais vêm do banco.
+     */
+    private static void writable(Session s, Object entity) {
+        s.setReadOnly(entity, false)
+        EntityEntry e = entry(entity)
+        SessionImplementor si = s.unwrap(SessionImplementor)
+        Object[] stored = e?.loadedState == null ? null : e.persister.getDatabaseSnapshot(e.id, si)
+        if (stored == null) return
+        Object[] values = e.persister.getValues(entity)
+        int[] modified = e.persister.findModified(stored, values, entity, si)
+        for (int i : modified) {
+            def type = e.persister.propertyTypes[i]
+            Object old = stored[i]
+            if (type instanceof org.hibernate.type.EntityType) {
+                // no snapshot do banco, a associação é só o id
+                old = old == null || Gorm.isDomain(old.getClass()) ? old : s.getReference(((org.hibernate.type.EntityType) type).associatedEntityName, old)
+            } else if (!(type instanceof org.hibernate.type.BasicType) && values[i] != null) {
+                old = null
+            }
+            e.loadedState[i] = old
+        }
+    }
+
+    /** Se alguma coluna mudou desde a carga, pela comparação do próprio Hibernate ({@code 1.0} e {@code 1.00} são iguais). */
+    private static boolean changed(Session s, Object entity) {
+        EntityEntry e = entry(entity)
+        if (e?.loadedState == null) return true
+        try {
+            int[] dirty = e.persister.findDirty(e.persister.getValues(entity), e.loadedState, entity, s.unwrap(SessionImplementor))
+            return (dirty != null && dirty.length > 0) || (e.persister.versioned && collectionChanged(e, entity))
+        } catch (org.hibernate.TransientObjectException ignored) {
+            return true   // associada a uma entidade ainda não gravada
+        }
+    }
+
+    /** Item a mais ou a menos numa coleção: para o Hibernate, altera o dono só se ele tiver versão. */
+    private static boolean collectionChanged(EntityEntry e, Object entity) {
+        Object[] values = e.persister.getValues(entity)
+        org.hibernate.type.Type[] types = e.persister.propertyTypes
+        for (int i = 0; i < types.length; i++) {
+            if (!types[i].collectionType || values[i] == null) continue
+            if (values[i] instanceof org.hibernate.collection.spi.PersistentCollection) {
+                def c = (org.hibernate.collection.spi.PersistentCollection) values[i]
+                if (c.dirty || c.hasQueuedOperations()) return true
+            } else if (values[i] instanceof Collection && !((Collection) values[i]).isEmpty()) return true
+        }
+        false
     }
 
     /** O INSERT da entidade está em andamento nesta sessão. */

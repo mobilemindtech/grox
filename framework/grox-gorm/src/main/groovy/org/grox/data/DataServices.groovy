@@ -40,7 +40,7 @@ class DataServices {
         switch (n) {
             case 'get':
             case 'read':
-                return InvokerHelper.invokeStaticMethod(domain, 'get', args[0])
+                return InvokerHelper.invokeStaticMethod(domain, n, args[0])
             case 'count':
                 if (args.length == 0) return convert(InvokerHelper.invokeStaticMethod(domain, 'count', null), m.returnType)
                 break

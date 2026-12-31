@@ -8,4 +8,16 @@ package grails.web.servlet.mvc
 @groovy.transform.CompileStatic
 @groovy.transform.stc.POJO
 class GrailsParameterMap extends LinkedHashMap<String, Object> {
+
+    // params["itens[${i}].id"] = x: a chave GString vira String, como no Grails (senão ninguém mais a encontra)
+
+    void putAt(Object key, Object value) { put(String.valueOf(key), value) }
+
+    Object getAt(Object key) { get(key) }
+
+    @Override
+    boolean containsKey(Object key) { super.containsKey(key instanceof GString ? key.toString() : key) }
+
+    @Override
+    Object remove(Object key) { super.remove(key instanceof GString ? key.toString() : key) }
 }

@@ -7,7 +7,7 @@ Este capítulo mostra todas as formas de ler dados: os métodos estáticos, os d
 | Método | Retorno |
 |---|---|
 | `get(id)` | A entidade ou `null` |
-| `read(id)` | Como `get`, para leitura |
+| `read(id)` | Como `get`, somente leitura: o que mudar só é gravado com `save()`. A que já estava na sessão fica como está |
 | `load(id)` | Proxy lazy (só em entidades alvo de many-to-one; nas demais carrega na hora, ver [Domain classes](domain.md#proxies-e-carga-em-lote)) |
 | `exists(id)` | `true`/`false` |
 | `getAll([1, 2, 3])` | Lista na ordem dos ids |

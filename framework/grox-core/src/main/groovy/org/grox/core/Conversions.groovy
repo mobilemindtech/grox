@@ -82,6 +82,13 @@ class Conversions {
         if (value == null) return primitiveDefault(type)
         if (type.isInstance(value)) return value
         if (type.primitive && PRIMITIVE_DEFAULTS[type]?.getClass()?.isInstance(value)) return value
+        // um número já convertido (params.total = params.double('total')) vira inteiro sem passar pelo texto "6.0"
+        if (value instanceof Number) {
+            if (type == Integer || type == int) return ((Number) value).intValue()
+            if (type == Long || type == long) return ((Number) value).longValue()
+            if (type == Short || type == short) return ((Number) value).shortValue()
+            if (type == Byte || type == byte) return ((Number) value).byteValue()
+        }
         String s = value.toString().trim()
         // vazio vira null/padrão antes dos editores, como no Grails (um CustomDateEditor sem allowEmpty lançaria exceção a cada campo vazio)
         if (s.empty && type != String) return primitiveDefault(type)

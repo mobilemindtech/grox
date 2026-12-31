@@ -80,7 +80,8 @@ class GroxRequest implements jakarta.servlet.http.HttpServletRequest, org.spring
     synchronized Object getJSON() {
         if (!jsonParsed) {
             jsonParsed = true
-            Object parsed = body.length ? new JsonSlurper().parseText(text) : null
+            // sem corpo, um objeto vazio nas apps Grails (request.JSON.campo dá null, e não erro)
+            Object parsed = body.length ? new JsonSlurper().parseText(text) : jsonView != null ? [:] : null
             parsedJson = parsed != null && jsonView != null ? jsonView.apply(parsed) : parsed
         }
         parsedJson

@@ -55,6 +55,9 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Actions como propriedades closure (`def list = { }`) | ✅ | Sem parâmetros. Campo `private` com closure não é action, como no Grails |
 | `params` (conversões, aninhado), `request.JSON`, `session`, `flash` | ✅ | `request.json` também (extensão Grox) |
 | `request.JSON` e `JSON.parse` devolvem `JSONObject`/`JSONArray` | ✅ | São `Map`/`List`; `opt*`/`get*` do org.json (`optInt`, `optLong`, `optDouble`, `optBoolean`, `optString`, `optJSONObject`, `getInt`...), com `JSONException` |
+| `params` com chave GString, `params.int` de um número já convertido e grupos com Map no `params.each` | ✅ | Os grupos só aparecem no `each` |
+| Binding de campos indexados (`itens[0].nome`), em `hasMany` e em `List<X>` de command objects | ✅ | Índice até 255 |
+| `hibernate.flush.mode: AUTO` (flush da sessão no fim da action, sem `save()`) | ✅ | Sem a configuração, só `save()` e transações gravam |
 | `GrailsParameterMap`, `SessionLocaleResolver`, `SecurityRequestHolder` | ✅ | |
 | Upload multipart: `request.getFile`, `MultipartFile` (nome do Spring), `g:uploadForm`, binding em `byte[]` | ✅ | Em memória (limite `grox.http.maxContentLength`); streaming para disco ❌ |
 | `MultipartHttpServletRequest`, `g:cookie` | ✅ | |

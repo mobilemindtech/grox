@@ -26,7 +26,7 @@ class GormTest {
     @BeforeAll
     static void start() {
         def config = new Config([dataSource: [url: 'jdbc:h2:mem:gormTest;DB_CLOSE_DELAY=-1', dbCreate: 'create-drop'],
-                                 hibernate : [generate_statistics: true]])
+                                 hibernate : [generate_statistics: true, flush: [mode: 'AUTO'], allow_update_outside_transaction: true]])
         datastore = new Datastore(config, [Autor, Livro, org.grox.testdomain.Etiquetado, org.grox.testdomain.Pasta, org.grox.testdomain.Rosto, org.grox.testdomain.Nariz, org.grox.testdomain.Produto, org.grox.testdomain.Carro, org.grox.testdomain.Motor, org.grox.testdomain.Evento,
                 org.grox.testdomain.Pessoa, org.grox.testdomain.Endereco], GormTest.classLoader)
         Gorm.init(datastore)
@@ -80,6 +80,8 @@ class GormTest {
     @Test
     void 'binding de hasMany por ids resolve as entidades e ajusta o belongsTo'() {
         def ana = new Autor(nome: 'Ana').save(failOnError: true, flush: true)
+        // coleção vazia no construtor: pronta para o <<, e não null
+        assert new Autor(nome: 'Vazio', livros: []).livros?.isEmpty()
         def ids = ['A', 'B', 'C'].collect { new Livro(titulo: it, autor: ana).save(failOnError: true, flush: true).id }
         def bia = new Autor(nome: 'Bia').save(failOnError: true, flush: true)
         // <g:select multiple name="livros">: lista de ids em texto (antes: Strings dentro do Set e o save quebrava)
@@ -145,6 +147,127 @@ class GormTest {
             assert livro.autor.errors.getFieldError('idade') != null
             status.setRollbackOnly()
         }
+    }
+
+    @Test
+    void 'save so com a colecao alterada conta como alteracao, e sem alteracao nao'() {
+        Long id = new Autor(nome: 'Ana').save(failOnError: true, flush: true).id
+        Closure versao = { Persistence.withNewSession { Autor.get(id).version } }
+        def v0 = versao()
+        Autor.withTransaction { Autor.get(id).save(failOnError: true) }
+        assert versao() == v0
+        Autor.withTransaction {
+            def a = Autor.get(id)
+            a.addToLivros(new Livro(titulo: 'A'))
+            assert org.grox.data.GormInstanceApi.changed(Persistence.currentSession(), a)
+            a.save(failOnError: true)
+        }
+        Autor.withTransaction {
+            def a = Autor.get(id)
+            a.livros.size()   // só carregar a coleção não conta
+            assert !org.grox.data.GormInstanceApi.changed(Persistence.currentSession(), a)
+        }
+    }
+
+    @Test
+    void 'read e somente leitura ate o save'() {
+        def ana = new Autor(nome: 'Ana').save(failOnError: true, flush: true)
+        def bia = new Autor(nome: 'Bia').save(failOnError: true, flush: true)
+        Long id = new Livro(titulo: 'A', autor: ana).save(failOnError: true, flush: true).id
+        Closure noBanco = { Persistence.withNewSession { Livro.get(id).with { [it.titulo, it.autor.nome] } } }
+        // sem save(): nem o commit nem o fim da requisição gravam
+        Livro.withTransaction { Livro.read(id).titulo = 'perdido' }
+        Persistence.withRequestSession { Livro.read(id).titulo = 'perdido'; Persistence.flushRequest() }
+        assert noBanco() == ['A', 'Ana']
+        // com save(), grava, sabe o que mudou e a instância continua na sessão
+        Persistence.withRequestSession {
+            def l = Livro.read(id)
+            l.titulo = 'B'
+            l.autor = Autor.get(bia.id)
+            assert l.save(failOnError: true).is(l) && l.attached
+            l.titulo = 'C'
+            assert l.getPersistentValue('titulo') == 'B'
+            Persistence.flushRequest()
+        }
+        assert noBanco() == ['C', 'Bia']
+        // a coleção de quem foi lido com read() aceita item novo: só os campos são somente leitura
+        Persistence.withRequestSession {
+            def a = Autor.read(ana.id)
+            a.nome = 'perdido'
+            a.livros.size()
+            def novo = new Livro(titulo: 'Novo')
+            a.addToLivros(novo)
+            novo.save(failOnError: true)
+            Persistence.flushRequest()
+        }
+        assert Persistence.withNewSession { [Autor.get(ana.id).nome, Livro.findByTitulo('Novo')?.autor?.id] } == ['Ana', ana.id]
+        // já carregada para alteração, continua modificável
+        Livro.withTransaction { def l = Livro.get(id); assert Livro.read(id).is(l); l.titulo = 'D' }
+        assert noBanco() == ['D', 'Bia']
+        // read() e save() sem alteração contam como alteração, como no GORM
+        Long ev = org.grox.testdomain.Evento.withTransaction { new org.grox.testdomain.Evento(nome: 'a').save(failOnError: true).id }
+        org.grox.testdomain.Evento.chamadas.clear()
+        org.grox.testdomain.Evento.withTransaction { org.grox.testdomain.Evento.read(ev).save(failOnError: true) }
+        assert org.grox.testdomain.Evento.chamadas.count('beforeUpdate') == 1 && org.grox.testdomain.Evento.chamadas.contains('afterUpdate')
+        org.grox.testdomain.Evento.withTransaction { org.grox.testdomain.Evento.get(ev).delete() }
+        assert Livro.read(-1L) == null && Livro.read(null) == null
+    }
+
+    static class Filtro {
+        List<Integer> numeros
+        List<FiltroItem> itens
+    }
+
+    static class FiltroItem {
+        String nome
+    }
+
+    @Test
+    void 'binding de campos indexados'() {
+        def ana = new Autor(nome: 'Ana').save(failOnError: true, flush: true)
+        def ids = ['A', 'B'].collect { new Livro(titulo: it, autor: ana).save(failOnError: true, flush: true).id }
+        // <g:textField name="livros[${i}].titulo">: com id atualiza, sem id cria, e o que não veio fica
+        def params = new org.grox.http.GroxParams()
+        int i = 1
+        params["livros[${i}].titulo"] = 'Novo'
+        params['livros[0].id'] = ids[0].toString()
+        params['livros[0].titulo'] = 'A2'
+        params['livros[99999].titulo'] = 'índice do cliente fora do limite'
+        Autor.withTransaction {
+            def a = Autor.get(ana.id)
+            a.properties = params
+            assert a.livros*.titulo.sort() == ['A2', 'B', 'Novo'] && a.livros.every { it.autor.is(a) }
+            a.save(failOnError: true, flush: true)
+        }
+        assert Persistence.withNewSession { Livro.findAllByAutor(Autor.get(ana.id))*.titulo.sort() } == ['A2', 'B', 'Novo']
+        assert new Autor(['nome': 'Bia', 'livros[0].titulo': 'X']).livros*.titulo == ['X']
+        // objeto comum (command object): o tipo do item vem do genérico
+        def f = org.grox.data.binding.DataBinder.bind(new Filtro(), ['numeros[1]': '8', 'numeros[0]': '7', 'itens[0].nome': 'n'])
+        assert f.numeros == [7, 8] && f.itens*.nome == ['n']
+    }
+
+    @Test
+    void 'hibernate flush mode AUTO: o fim da requisicao grava o que mudou sem save'() {
+        Long id = new Autor(nome: 'Ana').save(failOnError: true, flush: true).id
+        Persistence.withRequestSession {
+            def a = Autor.get(id)
+            a.nome = 'Ana 2'
+            a.save(failOnError: true)
+            a.nome = 'Ana 3'
+            a.addToLivros(new Livro(titulo: 'depois do save'))   // sem outro save()
+            Persistence.flushRequest()
+        }
+        assert Persistence.withNewSession { Autor.get(id).with { [it.nome, it.livros*.titulo] } } == ['Ana 3', ['depois do save']]
+        // a entidade que não passou na validação continua fora
+        Persistence.withRequestSession {
+            def a = Autor.get(id)
+            a.nome = null
+            assert !a.save()
+            Persistence.flushRequest()
+        }
+        // sem o flush (action que lançou exceção), nada é gravado
+        Persistence.withRequestSession { Autor.get(id).nome = 'perdido' }
+        assert Persistence.withNewSession { Autor.get(id).nome } == 'Ana 3'
     }
 
     @Test
@@ -616,6 +739,15 @@ class GormTest {
             e.save(failOnError: true)
         }
         assert E.chamadas.count('beforeUpdate') == 1 && E.chamadas.contains('afterUpdate')
+
+        // save() sem alteração: nenhum evento de update, e nem lastUpdated nem versão mudam
+        def antes = Persistence.withNewSession { E.get(id) }
+        E.chamadas.clear()
+        Thread.sleep(5)
+        E.withTransaction { E.get(id).save(failOnError: true, flush: true) }
+        def depois = Persistence.withNewSession { E.get(id) }
+        assert !E.chamadas.contains('beforeUpdate') && !E.chamadas.contains('afterUpdate')
+        assert depois.lastUpdated == antes.lastUpdated && depois.version == antes.version
 
         E.chamadas.clear()
         E.withTransaction { E.get(id).delete() }

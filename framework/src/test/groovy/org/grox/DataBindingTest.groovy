@@ -21,6 +21,26 @@ class DataBindingTest {
     }
 
     @Test
+    void 'params: chave GString, numero ja convertido e grupos no each'() {
+        def params = new GroxParams()
+        int i = 0
+        params["itens[${i}].quantidade"] = 2
+        params["itens[${i}].produto.id"] = '7'
+        params['desconto'] = 6.0d
+        params.nome = 'x'
+        assert params.keySet().every { it instanceof String }
+        assert params['itens[0].quantidade'] == 2 && params["itens[${i}].quantidade"] == 2 && params.containsKey("itens[${i}].quantidade")
+        assert params['itens[0]'].produto.id == '7'
+        assert params.int('desconto') == 6 && params.long('desconto') == 6L
+        def grupos = [:], entradas = []
+        params.each { k, v -> if (v instanceof Map) grupos[k] = v }
+        params.each { entradas << it.key }
+        assert grupos.keySet() == ['itens[0]'] as Set && grupos['itens[0]']['produto.id'] == '7'
+        assert entradas == ['itens[0].quantidade', 'itens[0].produto.id', 'desconto', 'nome', 'itens[0]'] && params.size() == 4
+        assert params.remove("itens[${i}].quantidade") == 2
+    }
+
+    @Test
     void 'datePicker: partes validas viram data, invalidas viram typeMismatch sem excecao'() {
         def ok = DataBinder.bind(new Agenda(), [inicio: 'date.struct', inicio_year: '2026', inicio_month: '2', inicio_day: '28',
                                                 dia_year: '2026', dia_month: '12', dia_day: '25',

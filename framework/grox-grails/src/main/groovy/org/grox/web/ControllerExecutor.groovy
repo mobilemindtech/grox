@@ -144,6 +144,7 @@ class ControllerExecutor {
             }
             Object result = action.invoke(controller, action.bindArguments(wr, autowirer))
             if (GroxPromise.isAsync(result)) {
+                Persistence.flushRequest()   // a sessão da action fecha antes de a promessa completar
                 async = true   // o afterView roda quando a promessa completar
                 return [GroxPromise.toFuture(result), interceptors, passed]
             }
@@ -159,6 +160,7 @@ class ControllerExecutor {
 
     /** View padrão (Map → modelo), interceptors after, view adiada e afterView. */
     private void complete(WebRequest wr, Object result, List<InterceptorApi> interceptors) {
+        Persistence.flushRequest()
         // como no Grails: corpo já escrito pela action (response.outputStream, pdfRenderingService...) dispensa a view
         if (!wr.response.committed && !wr.response.hasBody()) {
             Map model = result instanceof Map ? (Map) result : [:]

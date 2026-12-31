@@ -16,6 +16,7 @@ class GroxParams extends grails.web.servlet.mvc.GrailsParameterMap {
 
     @Override
     Object get(Object key) {
+        if (key instanceof GString) key = key.toString()
         if (containsKey(key)) return super.get(key)
         String prefix = String.valueOf(key) + '.'
         GroxParams nested = null
@@ -26,6 +27,26 @@ class GroxParams extends grails.web.servlet.mvc.GrailsParameterMap {
             }
         }
         nested
+    }
+
+    /**
+     * {@code params.each { k, v -> }}: depois das entradas, os grupos ({@code item[0]} de {@code item[0].id}) com um Map no
+     * valor, como no Grails, onde eles são entradas do mapa. Só no {@code each} da aplicação: links, binding e
+     * {@code size()} continuam a ver cada parâmetro uma vez.
+     */
+    GroxParams each(Closure closure) {
+        List<Map.Entry<String, Object>> all = new ArrayList<Map.Entry<String, Object>>(entrySet())
+        Set<String> groups = new LinkedHashSet<String>()
+        for (Map.Entry<String, Object> e : all) {
+            int dot = e.key.indexOf('.')
+            if (dot > 0) groups.add(e.key.substring(0, dot))
+        }
+        for (String g : groups) if (!containsKey(g)) all.add(new AbstractMap.SimpleEntry<String, Object>(g, get(g)))
+        for (Map.Entry<String, Object> e : all) {
+            if (closure.maximumNumberOfParameters == 2) closure.call(e.key, e.value)
+            else closure.call(e)
+        }
+        this
     }
 
     private Object first(String name) {

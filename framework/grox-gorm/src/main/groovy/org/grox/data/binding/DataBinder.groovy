@@ -89,10 +89,92 @@ class DataBinder {
         if (current != null) {
             new ArrayList(current).findAll { Object c -> !seen.contains(c) }.each { InvokerHelper.invokeMethod(target, 'removeFrom' + suffix, it) }
         }
+        // new Pedido(itens: []): a coleção fica vazia, e não null, para o pedido.itens << item que vem depois
+        if (current == null && raw instanceof Collection && wanted.isEmpty()) mp.setProperty(target, emptyFor(mp.type))
         wanted.each { Object item ->
             if (current == null || !current.any { it.is(item) }) InvokerHelper.invokeMethod(target, 'addTo' + suffix, item)
             current = (Collection) mp.getProperty(target)
         }
+    }
+
+    /** Maior índice aceito em {@code itens[n]}, como o {@code autoGrowCollectionLimit} do Grails: o índice vem do cliente. */
+    private static final int INDEX_LIMIT = 256
+
+    /** {@code itens[0].id=1&itens[0].nome=x&itens[1]=y} → {@code [0: [id: 1, nome: 'x'], 1: 'y']}, na ordem dos índices. */
+    private static Map<Integer, Object> indexed(Map src, String name) {
+        String prefix = name + '['
+        Map<Integer, Object> items = null
+        for (Object o : src.entrySet()) {
+            Map.Entry e = (Map.Entry) o
+            String key = String.valueOf(e.key)
+            if (!key.startsWith(prefix)) continue
+            int end = key.indexOf(']', prefix.length())
+            String index = end > 0 ? key.substring(prefix.length(), end) : ''
+            if (!(index ==~ /\d{1,4}/) || (index as int) >= INDEX_LIMIT) continue
+            String rest = key.substring(end + 1)
+            if (items == null) items = new TreeMap<Integer, Object>()
+            if (rest.isEmpty()) {
+                if (!(items[index as int] instanceof Map)) items.put(index as int, e.value)
+            } else if (rest.startsWith('.') && rest.length() > 1) {
+                Object item = items[index as int]
+                if (!(item instanceof org.grox.http.GroxParams)) items.put(index as int, item = new org.grox.http.GroxParams())
+                ((Map) item).put(rest.substring(1), e.value)
+            }
+        }
+        items
+    }
+
+    /**
+     * Itens indexados ({@code itens[0].nome}), como no Grails: ao contrário da coleção enviada inteira, os que não vieram
+     * ficam. Numa associação, com {@code id} o item é a entidade (as demais chaves são vinculadas nela), e sem ele, o da
+     * mesma posição numa lista ou um novo. Nas demais coleções, o tipo do item vem do genérico ({@code List<Item>}).
+     */
+    private static void bindIndexed(Object target, String name, MetaProperty mp, boolean entity, Map<Integer, Object> items, Map nested) {
+        DomainProperty dp = entity ? Gorm.domain(ClassUtils.userClass(target.getClass())).persistentProperties[name] : null
+        Class<?> type = dp?.referencedType ?: itemType(target.getClass(), name)
+        boolean association = dp != null && (dp.kind == DomainProperty.Kind.ONE_TO_MANY || dp.kind == DomainProperty.Kind.MANY_TO_MANY)
+        for (Map.Entry<Integer, Object> e : items.entrySet()) {
+            Collection current = (Collection) mp.getProperty(target)
+            List list = current instanceof List ? (List) current : null
+            Object old = list != null && e.key < list.size() ? list[e.key] : null
+            Object item
+            if (e.value instanceof Map && type != null && !isSimple(type)) {
+                Map m = (Map) e.value
+                Object id = Gorm.isDomain(type) ? idOf(m) : null
+                item = id != null ? Gorm.api(type).get(id) : old
+                if (item == null) item = type.getDeclaredConstructor().newInstance()
+                bind(item, m, nested)
+            } else if (type != null && Gorm.isDomain(type)) {
+                item = resolveAssociation(type, e.value)
+                if (item == null) continue
+            } else {
+                item = type != null ? bindValue(e.value, type) : e.value
+            }
+            if (item.is(old) && old != null) continue
+            if (association) {
+                if (current == null || !current.any { it.is(item) }) InvokerHelper.invokeMethod(target, 'addTo' + name.capitalize(), item)
+                continue
+            }
+            if (current == null) mp.setProperty(target, current = emptyFor(mp.type))
+            if (current instanceof List && e.key < current.size()) ((List) current).set(e.key, item)
+            else current.add(item)
+        }
+    }
+
+    /** O {@code X} de um campo {@code List<X>}, ou null se a coleção não for tipada. */
+    private static Class<?> itemType(Class<?> type, String property) {
+        for (Class<?> k = type; k != null && k != Object; k = k.superclass) {
+            java.lang.reflect.Field f = k.declaredFields.find { it.name == property }
+            if (f == null) continue
+            def g = f.genericType
+            def arg = g instanceof java.lang.reflect.ParameterizedType ? ((java.lang.reflect.ParameterizedType) g).actualTypeArguments[0] : null
+            return arg instanceof Class ? (Class<?>) arg : null
+        }
+        null
+    }
+
+    private static Collection emptyFor(Class<?> type) {
+        SortedSet.isAssignableFrom(type) ? new TreeSet() : List.isAssignableFrom(type) ? [] : new LinkedHashSet()
     }
 
     /**
@@ -203,6 +285,13 @@ class DataBinder {
                     mp.setProperty(target, date)
                 }
                 continue
+            }
+            if (raw == null && !src.containsKey(n) && Collection.isAssignableFrom(mp.type)) {
+                Map<Integer, Object> items = indexed(src, n)
+                if (items) {
+                    bindIndexed(target, n, mp, entity, items, nestedOptions(n, include, exclude))
+                    continue
+                }
             }
             if (raw == null && !src.containsKey(n)) {
                 // <g:checkBox> desmarcado envia apenas "_campo"
@@ -333,6 +422,7 @@ class DataBinder {
     static boolean mismatch(Object raw, Class<?> type) {
         Object v = raw instanceof Collection ? (((Collection) raw) ? ((Collection) raw).iterator().next() : null) : raw
         if (v == null || type.isInstance(v) || Collection.isAssignableFrom(type)) return false
+        if (v instanceof Number && Number.isAssignableFrom(WRAPPERS[type] ?: type)) return false
         String s = v.toString().trim()
         if (s.isEmpty()) return false
         s = Conversions.localNumber(s, type, org.grox.http.CurrentRequest.orNull()?.locale)

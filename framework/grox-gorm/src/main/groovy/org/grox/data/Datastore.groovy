@@ -17,6 +17,11 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder
 @Slf4j
 class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateDatastore {
 
+    /** {@code hibernate.flush.mode: AUTO}: o que a action mudou sem {@code save()} é gravado no fim dela, como no OSIV do Grails. */
+    final boolean flushRequests
+    /** {@code hibernate.allow_update_outside_transaction}: esse flush sai em autocommit, sem abrir transação. */
+    final boolean writeOutsideTransaction
+
     static final Map<String, String> DB_CREATE = ['create-drop': 'create-drop', create: 'create', update: 'update',
                                                   validate: 'validate', none: 'none']
 
@@ -65,6 +70,8 @@ class Datastore implements AutoCloseable, org.grails.orm.hibernate.HibernateData
         }
         configureMultiTenancy(config, settings)
         flatten('hibernate', config.get('hibernate')).each { k, v -> settings[k] = v }
+        this.flushRequests = config.getProperty('hibernate.flush.mode', String, 'COMMIT').toUpperCase() in ['AUTO', 'ALWAYS']
+        this.writeOutsideTransaction = config.getProperty('hibernate.allow_update_outside_transaction', Boolean, false)
         // depois do yml: um hibernate.dialect explícito (o app C declara MySQLDialect) desligava o modo safe em silêncio,
         // e o update fazia alter table ... modify em toda coluna diferente do mapeamento
         if (config.getProperty('grox.schema.update', String, 'safe') == 'safe') {

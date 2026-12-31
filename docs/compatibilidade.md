@@ -108,7 +108,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (ver [roadmap](roadmap.md)
 | `static mapping` (table, version, sort, id generator, column/length/sqlType, autoTimestamp) | ✅ | Também a ordem de uma coleção (`parcelas sort: 'vencimento', order: 'desc'`). Índices, cache, lazy/eager por propriedade ❌ |
 | `withTransaction`, `withTransaction(Map)` (`propagationBehavior`, `readOnly`), `withNewTransaction`, `withSession`, `withNewSession` | ✅ | |
 | `session.createSQLQuery(sql)` (Hibernate 5) | ✅ | Sinônimo de `createNativeQuery`: `setParameter`, `list()`, `uniqueResult()`, `executeUpdate()`; `addScalar`/`setResultTransformer` ❌ |
-| Eventos `beforeInsert`/`beforeUpdate`/`beforeDelete`/`beforeValidate`, `afterInsert`/`afterUpdate`/`afterDelete`/`afterLoad`, `dateCreated`/`lastUpdated` | ✅ | `before*` e `Pre*` também no flush de alterações sem `save()`. Consultas dentro dos eventos do flush não fazem auto flush, como no GORM. `onLoad` ❌ |
+| Eventos `beforeInsert`/`beforeUpdate`/`beforeDelete`/`beforeValidate`, `afterInsert`/`afterUpdate`/`afterDelete`/`afterLoad`, `dateCreated`/`lastUpdated` | ✅ | `before*` e `Pre*` também no flush de alterações sem `save()`; o `save()` de uma entidade sem alterações não dispara `beforeUpdate` nem muda o `lastUpdated`. Consultas dentro dos eventos do flush não fazem auto flush, como no GORM. `onLoad` ❌ |
 | Listeners `@Listener(Dominio)` com `PreInsertEvent`, `PreUpdateEvent`, `PreDeleteEvent` e `Post*` (em beans do `resources.groovy` e services); subclasses de `AbstractPersistenceEventListener` (bean `hibernateDatastore`) | ✅ | Disparados pelo `save()`/`delete()` do Grox; alterações só por flush automático não disparam `PreUpdate` |
 | `isDirty()`, `isDirty('p')`, `getPersistentValue`, `getDirtyPropertyNames`, `merge`, `attach` | ✅ | Instância destacada ou nova conta como alterada. O `save()` devolve a versão gravada à instância destacada |
 | GORM Data Services (`@Service(Dominio) interface XService`) | ✅ | Por convenção: `get`, `read`, `list`, `count`, `save` (com `failOnError`), `delete`, `find*`/`findAll*`/`count*`. Classes abstratas ❌ |
@@ -240,6 +240,10 @@ Na web e nas views, estes itens entraram:
 | `PasswordEncoder` do Spring Security (`DelegatingPasswordEncoder`, `BCryptPasswordEncoder`, `MessageDigestPasswordEncoder`), `UserDetailsPasswordService` (upgrade do hash no login), `DaoAuthenticationProvider`/`ProviderManager` como configuração | ✅ | pbkdf2, scrypt, argon2 ❌ |
 | Modelo de mapeamento do GORM (`PersistentEntity`, `PersistentProperty`, `OneToMany`, `ManyToOne`, `ManyToMany`), `HibernateDatastore.mappingContext`, `GrailsHibernateUtil.unwrapIfProxy` | 🟡 | Somente leitura; one-to-one aparece como `ManyToOne` |
 | `PropertyEditorRegistrar`, `CustomDateEditor`, `StructuredDateEditor` | ✅ | Editor por tipo (o caminho da propriedade é ignorado) |
+| `params` com chave GString (`params["itens[${i}].id"] = x`), `params.int` de um número já convertido e grupos com Map no `params.each` | ✅ | Os grupos só aparecem no `each`; `keySet()`, `collect` e `findAll` veem cada parâmetro uma vez |
+| Binding de campos indexados (`itens[0].nome`), em `hasMany` e em `List<X>` de command objects | ✅ | Índice até 255 |
+| `read(id)` somente leitura até o `save()` | ✅ | |
+| `hibernate.flush.mode: AUTO` (flush da sessão no fim da action, sem `save()`) | ✅ | Sem a configuração, só `save()` e transações gravam. Com `allow_update_outside_transaction: true`, em autocommit |
 | `GrailsParameterMap`, `grails.util.Holder`, `SessionLocaleResolver`, `SecurityRequestHolder` | ✅ | |
 | GPars: `GParsPool.withPool { collectParallel/eachParallel/findAllParallel }`, `DefaultPGroup.task` | 🟡 | Sobre o `groovy.concurrent` do Groovy 6 (`ParallelScope.withPool` e as extensões `*Parallel` nativas; o jar do GPars não roda no Groovy 6). Atores e dataflow do GPars ❌: use os do `groovy.concurrent` |
 | Actions como propriedades closure (`def list = { }`) | ✅ | Sem parâmetros |

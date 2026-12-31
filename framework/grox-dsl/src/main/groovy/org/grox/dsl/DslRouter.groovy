@@ -85,7 +85,11 @@ class DslRouter implements Router, AutoCloseable {
         Authentication auth = (Authentication) ctx.request.getAttribute(SecurityContextHolder.REQUEST_ATTR)
         CurrentRequest.with(ctx) {
             SecurityContextHolder.with(auth) {
-                Persistence.withRequestSession { ctx.complete(route.execute(instance, ctx)) }
+                Persistence.withRequestSession {
+                    Object result = route.execute(instance, ctx)
+                    Persistence.flushRequest()
+                    ctx.complete(result)
+                }
             }
         }
     }

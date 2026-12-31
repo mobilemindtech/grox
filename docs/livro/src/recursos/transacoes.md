@@ -29,7 +29,7 @@ Violações de restrição do banco viram `DataIntegrityViolationException` (o n
 
 ### Alterações sem `save()`
 
-Uma entidade carregada e alterada **só é gravada por `save()`** ou dentro de uma transação que faça commit. No fim da requisição não há flush automático fora de transação.
+Uma entidade carregada e alterada **só é gravada por `save()`** ou dentro de uma transação que faça commit. No fim da requisição não há flush automático fora de transação, a não ser com `hibernate.flush.mode: AUTO` (como no Grails): aí o que a action mudou é gravado quando ela termina, antes da view, se ela não lançou exceção. Com `hibernate.allow_update_outside_transaction: true`, esse flush sai em autocommit; sem ela, numa transação.
 
 ```groovy
 def l = Livro.get(1)

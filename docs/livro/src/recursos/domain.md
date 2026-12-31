@@ -40,7 +40,7 @@ class Usuario {
     Status status = Status.ATIVO     // enum, gravado como texto
     Grupo grupo                      // many-to-one (lazy)
     Date dateCreated                 // preenchido no insert (autoTimestamp)
-    Date lastUpdated                 // preenchido a cada save
+    Date lastUpdated                 // preenchido quando algo muda
 
     static hasMany = [enderecos: Endereco]           // Set<Endereco> enderecos (one-to-many)
     static belongsTo = [empresa: Empresa]            // propriedade + cascata a partir da dona
@@ -74,7 +74,7 @@ class Usuario {
 - **Obrigatórias por padrão:** toda propriedade persistente é `nullable: false`, exceto `dateCreated` e `lastUpdated`. Use `nullable: true` nas constraints para liberar.
 - **`transients`:** propriedades listadas em `static transients` não são gravadas. Getters sem campo (`getNomeCompleto()`) também não.
 - **Getter próprio:** se a classe define o getter de uma propriedade persistente (`Double getValor() { (a + b) / 2 }`), o valor gravado na coluna é o que ele devolve, como no GORM.
-- **Timestamps:** `dateCreated` é preenchido no insert e `lastUpdated` a cada `save()`. `autoTimestamp false` no mapping desliga.
+- **Timestamps:** `dateCreated` é preenchido no insert e `lastUpdated` quando a entidade muda (um `save()` sem alterações não conta). `autoTimestamp false` no mapping desliga.
 - **`byte[]`:** para arquivos, `maxSize` nas constraints define o tamanho da coluna.
 
 ## Associações

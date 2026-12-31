@@ -18,7 +18,7 @@ trait GormEntity<D> implements ValidationSupport {
 
     static D get(Object id) { Gorm.api(this).get(id) }
 
-    static D read(Object id) { Gorm.api(this).get(id) }
+    static D read(Object id) { Gorm.api(this).read(id) }
 
     static D load(Object id) { Gorm.api(this).load(id) }
 

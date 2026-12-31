@@ -122,7 +122,7 @@ class LivroController {
 
 | Membro | Descrição |
 |---|---|
-| `params` | `GroxParams`: query + form + variáveis da rota. Oferece `params.int('max', 10)`, `long`, `double`, `boolean`, `list('ids')`, `date('d', 'dd/MM/yyyy')` e acesso aninhado (`params.endereco.cidade` para a chave `endereco.cidade`) |
+| `params` | `GroxParams`: query + form + variáveis da rota. Oferece `params.int('max', 10)`, `long`, `double`, `boolean`, `list('ids')`, `date('d', 'dd/MM/yyyy')` e acesso aninhado (`params.endereco.cidade` para a chave `endereco.cidade`). No `params.each`, os grupos (`item[0]` de `item[0].id`) vêm depois das entradas, com um Map no valor |
 | `request` | `GroxRequest`: `method`, `getHeader()`, `JSON` (corpo parseado; `json` também, extensão Grox), `jsonRequest`, `xhr`, `forwardURI`, `get/setAttribute`, `cookies`, `getFile('campo')`, `getFiles('campo')`, `fileNames`, `multipart` |
 | `response` | `GroxResponse`: `status`, `setHeader()`, `contentType`, `writer`, `outputStream`, `sendError()`, `sendRedirect()` |
 | `session`, `flash` | Sessão em memória (cookie `GROXSESSIONID`) e escopo flash (dura até a próxima requisição; `flash.remove('chave')` e `flash.clear()` descartam antes) |
@@ -395,7 +395,7 @@ Command objects que não são domain classes podem usar `implements grails.valid
 
 ### Eventos, listeners e dirty checking
 
-Métodos `beforeInsert`, `beforeUpdate` e `beforeDelete` da domain class são chamados pelo `save()`/`delete()`; `beforeInsert`/`beforeUpdate` (e os listeners `Pre*`) também no flush de alterações sem `save()`, com o `lastUpdated` e o que o evento mudar indo para o SQL (`DomainEventBridge`). `beforeValidate` roda no `validate()`; `afterInsert`, `afterUpdate`, `afterDelete` e `afterLoad`, depois do SQL. Os eventos disparados pelo Hibernate rodam com a sessão em `FlushMode.MANUAL`, como no GORM: uma consulta dentro deles não faz auto flush. Para lógica fora da entidade (o `UserPasswordEncoderListener` gerado pelo spring-security, por exemplo), use um bean com métodos `@Listener`:
+Métodos `beforeInsert`, `beforeUpdate` e `beforeDelete` da domain class são chamados pelo `save()`/`delete()`; `beforeInsert`/`beforeUpdate` (e os listeners `Pre*`) também no flush de alterações sem `save()`, e nenhum deles no `save()` de uma entidade sem alterações, com o `lastUpdated` e o que o evento mudar indo para o SQL (`DomainEventBridge`). `beforeValidate` roda no `validate()`; `afterInsert`, `afterUpdate`, `afterDelete` e `afterLoad`, depois do SQL. Os eventos disparados pelo Hibernate rodam com a sessão em `FlushMode.MANUAL`, como no GORM: uma consulta dentro deles não faz auto flush. Para lógica fora da entidade (o `UserPasswordEncoderListener` gerado pelo spring-security, por exemplo), use um bean com métodos `@Listener`:
 
 ```groovy
 class UserPasswordEncoderListener {

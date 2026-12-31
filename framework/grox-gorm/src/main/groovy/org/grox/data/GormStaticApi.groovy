@@ -48,6 +48,31 @@ class GormStaticApi {
         }
     }
 
+    /**
+     * Somente leitura, como no GORM: o que mudar nela só é gravado se ela passar por {@code save()}. A que já estava na
+     * sessão fica como está.
+     */
+    Object read(Object id) {
+        Object key = convertId(id)
+        key == null ? null : Persistence.withSession { Session s ->
+            boolean loaded = false
+            if (!domain.composite) {
+                def si = (org.hibernate.engine.spi.SessionImplementor) s
+                def persister = si.factory.mappingMetamodel.getEntityDescriptor(type)
+                loaded = si.persistenceContextInternal.getEntity(si.generateEntityKey(key, persister)) != null
+            }
+            Object found = get(key)
+            if (found != null && !loaded && s.contains(found)) {
+                // só a entidade: session.setReadOnly travaria também as coleções, e o commit recusaria um item novo nelas
+                def context = ((org.hibernate.engine.spi.SessionImplementor) s).persistenceContextInternal
+                def entity = org.hibernate.Hibernate.unproxy(found)
+                def entry = context.getEntry(entity)
+                if (entry?.persister?.mutable) entry.setReadOnly(true, entity)
+            }
+            found
+        }
+    }
+
     /** Classe multi-tenant é carregada na hora: um proxy não teria como recusar, depois, o registro de outro tenant. */
     Object load(Object id) {
         Object key = convertId(id)

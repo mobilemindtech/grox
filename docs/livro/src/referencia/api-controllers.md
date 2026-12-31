@@ -19,7 +19,7 @@ Resumo de tudo o que está disponível dentro de controllers, interceptors e Tag
 
 | Membro | Tipo | Descrição |
 |---|---|---|
-| `params` | `GroxParams` | Query, formulário e variáveis da rota. Conversões: `params.int('max', 10)`, `long`, `double`, `float`, `short`, `byte`, `boolean`, `bigDecimal`, `list('ids')`, `date('d', 'dd/MM/yyyy')`. Acesso aninhado: `params.endereco.cidade` para a chave `endereco.cidade` |
+| `params` | `GroxParams` | Query, formulário e variáveis da rota. Conversões: `params.int('max', 10)`, `long`, `double`, `float`, `short`, `byte`, `boolean`, `bigDecimal`, `list('ids')`, `date('d', 'dd/MM/yyyy')`. Acesso aninhado: `params.endereco.cidade` para a chave `endereco.cidade`. No `params.each`, os grupos (`item[0]` de `item[0].id`) vêm depois das entradas, com um Map no valor |
 | `request` | `GroxRequest` (`HttpServletRequest`) | Veja a tabela abaixo |
 | `response` | `GroxResponse` (`HttpServletResponse`) | `status`, `setHeader()`, `contentType`, `writer`, `outputStream`, `sendError()`, `sendRedirect()`, `addCookie()` |
 | `session` | `GroxSession` (`HttpSession`) | `session.x = v`, `getAttribute`, `invalidate()` |

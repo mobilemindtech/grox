@@ -120,6 +120,19 @@ class Persistence {
         sessionIfAvailable(true, body)
     }
 
+    /**
+     * Fim da action (antes da view): com {@code hibernate.flush.mode: AUTO}, grava o que mudou sem {@code save()}, como o
+     * {@code GrailsOpenSessionInViewInterceptor}. Quem chama só o faz se a action não lançou exceção.
+     */
+    static void flushRequest() {
+        SessionHolder holder = currentHolder()
+        if (holder == null || !holder.opened || !datastore?.flushRequests) return
+        Session s = holder.session
+        if (!s.open || s.hibernateFlushMode == org.hibernate.FlushMode.MANUAL) return
+        if (datastore.writeOutsideTransaction) GormInstanceApi.flush(s)
+        else withTransaction { }
+    }
+
     private static <T> T sessionIfAvailable(boolean request, Closure<T> body) {
         if (!available || CURRENT.bound) return body.call()
         def holder = new SessionHolder({ -> requireDatastore().sessionFactory.openSession() }, request)
