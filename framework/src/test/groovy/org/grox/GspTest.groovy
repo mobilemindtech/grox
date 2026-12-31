@@ -227,6 +227,11 @@ class GspTest {
     void 'set em pageScope, com valor e com corpo'() {
         String gsp = '''<g:set var="total" value="${2 + 3}"/><g:set var="bloco">b${total}</g:set>${total}-${bloco}-${pageScope.total}'''
         assert render('/set1', gsp) == '5-b5-5'
+        // variável do mesmo nome no modelo (até nula): vale a do g:set, também no corpo de uma tag e num template
+        assert render('/set2', '<g:set var="x" value="novo"/>${x}<t:repetir vezes="${2}"><g:set var="x" value="n${it}"/>${x}</t:repetir>${x}',
+                [x: null]) == 'novon1n2n2'
+        write('/parts/_set', '<g:set var="x" value="t"/>${x}')
+        assert render('/set3', '${x}<g:render template="/parts/set"/>${x}', [x: 'a']) == 'att'
     }
 
     @Test
@@ -311,6 +316,13 @@ class GspTest {
                 '<input type="checkbox" name="ids" value="12" id="ids" />', '<input type="checkbox" name="ids" value="12" checked="checked" id="ids" />',
                 '<input type="checkbox" name="b" checked="checked" id="b" />', '<input type="checkbox" name="b" id="b" />']
         assert v[3].contains('<option value="1">1</option>') && !v[3].contains('>01<')
+        write('/campos4', '<g:datePicker name="d" value="${d}"/>')
+        def sw4 = new StringWriter()
+        def rc4 = new GspRenderContext(null, new GspViews(eng, tags, null), sw4)
+        rc4.bind { eng.render(eng.find('/campos4'), [d: new java.text.SimpleDateFormat('yyyy-MM-dd HH:mm').parse('2026-12-30 08:05')], rc4) }
+        def hora = sw4.toString()
+        assert hora.contains('<option value="08" selected="selected">08</option>') && hora.contains('<option value="05" selected="selected">05</option>')
+        assert hora.indexOf('value="2027"') < hora.indexOf('value="2026"')   // anos do maior para o menor
     }
 
     @Test
@@ -493,6 +505,26 @@ class GspTest {
         def req = new RequisicaoSimples(views: v, links: new org.grox.routing.LinkGenerator(org.grox.routing.UrlMappingsHolder.build([]), [:], null))
         v.render('/instante/show', [d: instante, u: utc], req)
         assert req.response.text == '23/12/2026 10:00|22/12 22:30'
+    }
+
+    @Test
+    void 'formatDate e fieldValue sem format usam o formato das mensagens, e sortableColumn junta a class e mantem o id'() {
+        def tags = new TagLibRegistry()
+        [new org.grox.view.taglib.ApplicationTagLib(), new org.grox.view.taglib.ValidationTagLib(), new org.grox.view.taglib.RenderTagLib()].each { tags.register(it) }
+        def eng = new GspTemplateEngine(new ViewLocator(dir, GspTest.classLoader), true, tags, GspTest.classLoader)
+        def v = new GspViews(eng, tags, null)
+        def i18n = new File(dir, 'i18n-datas'); i18n.mkdirs()
+        new File(i18n, 'messages.properties').text = 'default.date.format=dd/MM/yyyy\ncurto=dd/MM\n'
+        def loader = new URLClassLoader([i18n.toURI().toURL()] as URL[], (ClassLoader) null)
+        write('/datas/show', '<g:formatDate date="${d}"/>|<g:formatDate date="${d}" formatName="curto"/>|<g:fieldValue bean="${b}" field="quando"/>|' +
+                '<g:sortableColumn property="nome" title="Nome" class="centro"/>')
+        def req = new RequisicaoSimples(views: v, links: new org.grox.routing.LinkGenerator(org.grox.routing.UrlMappingsHolder.build([]), [:], null),
+                messages: new org.grox.i18n.MessageSource(loader, 'messages', Locale.forLanguageTag('pt-BR')))
+        req.params.id = 'sistema'
+        Date d = new java.text.SimpleDateFormat('yyyy-MM-dd').parse('2004-08-20')
+        v.render('/datas/show', [d: d, b: [quando: d]], req)
+        assert req.response.text == '20/08/2004|20/08|20/08/2004|' +
+                '<th class="centro sortable"><a href="/livro/show/sistema?sort=nome&amp;order=asc">Nome</a></th>'
     }
 
     @Test

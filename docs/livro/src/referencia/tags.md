@@ -20,7 +20,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 | `g:unless` | `test` | |
 | `g:while` | `test` | |
 | `g:each` | `in`, `var`, `status` | `var="${x}"` e `in="${lista?}"` também aceitos; sem `var`, o item é `it` |
-| `g:set` | `var`, `value` (ou corpo) | Grava no `pageScope` |
+| `g:set` | `var`, `value` (ou corpo) | Grava no `pageScope`. Se o modelo já tem a variável, o valor novo a substitui, como no Grails |
 
 ## Links e recursos
 
@@ -46,7 +46,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 | `g:submitButton` | `name`, `value` |
 | `g:actionSubmit` | `action`, `value`: o botão escolhe a action (`_action_x`) |
 | `g:formActionSubmit` | `value`, `action`, `controller`, `id`, `params`, `url`: `<input type="submit" formaction="...">` (HTML5) |
-| `g:datePicker` | `name`, `value`, `precision` (`year`...`minute`), `years`, `noSelection`, `id`. Binding por `nome_day`, `nome_month`, `nome_year`... |
+| `g:datePicker` | `name`, `value`, `precision` (`year`...`minute`), `years`, `noSelection`, `id`. Hora e minuto têm dois dígitos no `value`. Binding por `nome_day`, `nome_month`, `nome_year`... |
 
 ## Erros de validação
 
@@ -55,7 +55,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 | `g:hasErrors` | `bean` ou `model`, `field`: renderiza o corpo se houver erros. Como método: `hasErrors(bean: u, field: 'nome', 'classe-css')` |
 | `g:eachError` | `bean`, `field`, `var` |
 | `g:renderErrors` | `bean`, `field`: `<ul class="errors">` |
-| `g:fieldValue` | `bean`, `field`: valor da propriedade, inclusive o valor rejeitado |
+| `g:fieldValue` | `bean`, `field`: valor da propriedade, inclusive o valor rejeitado. Datas saem no formato de `default.date.format` |
 | `g:message` | `error` (um `FieldError`), ou `code` |
 
 ## Templates, listas e layouts
@@ -64,7 +64,7 @@ Compiladas como estruturas de controle Groovy, não como chamadas de tag.
 |---|---|
 | `g:render` | `template`, `model`, `bean`, `collection`, `var` |
 | `g:paginate` | `total`, `max`, `offset`, `maxsteps`, `params`, `controller`, `action`, `id`, `prev`, `next`, `omitPrev`, `omitNext`, `omitFirst`, `omitLast`. Classes `prevLink`, `step`, `currentStep`, `nextLink` |
-| `g:sortableColumn` | `property`, `title` ou `titleKey`, `defaultOrder`, `params`, `controller`, `action`. Gera `<th class="sortable sorted asc">` |
+| `g:sortableColumn` | `property`, `title` ou `titleKey`, `defaultOrder`, `params`, `controller`, `action`. Gera `<th class="sortable sorted asc">`, somada à `class` informada, e o link mantém o `id` da URL |
 | `g:layoutTitle` | `default` |
 | `g:layoutHead` | |
 | `g:layoutBody` | |
@@ -79,7 +79,7 @@ Caminhos de template: `template="form"` é `views/<controller>/_form.gsp`; `temp
 | Tag | Atributos |
 |---|---|
 | `g:message` | `code`, `args`, `default`, `error`, `encodeAs` |
-| `g:formatDate` | `date` (`Date` ou `java.time`), `format`, `locale`, `timeZone`. `Instant` sem `timeZone` usa o fuso do sistema |
+| `g:formatDate` | `date` (`Date` ou `java.time`), `format`, `formatName` (código da mensagem com o formato), `locale`, `timeZone`. Sem formato, vale a mensagem `default.date.format`, como no Grails. `Instant` sem `timeZone` usa o fuso do sistema |
 | `g:formatNumber` | `number`, `type` (`currency`, `percent`, `number`), `format`, `currencyCode`, `minFractionDigits`, `maxFractionDigits`, `locale` |
 | `g:formatBoolean` | `boolean`, `true`, `false` (textos; padrão: mensagens `boolean.true`/`boolean.false`) |
 | `g:join` | `in`, `delimiter` |

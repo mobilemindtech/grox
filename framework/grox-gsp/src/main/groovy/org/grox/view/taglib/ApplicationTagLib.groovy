@@ -25,6 +25,8 @@ class ApplicationTagLib implements TagLibApi {
     }
 
 
+    private static final String DEFAULT_DATE_FORMAT = 'yyyy-MM-dd HH:mm:ss'
+
     static returnObjectForTags = ['createLink', 'resource', 'cookie']
 
     static final List<String> LINK_ATTRS = ['controller', 'action', 'id', 'params', 'url', 'uri', 'absolute', 'base', 'fragment', 'mapping', 'resource']
@@ -115,9 +117,11 @@ class ApplicationTagLib implements TagLibApi {
     void formatDate(Map attrs) {
         Object date = attrs.get('date')
         if (date == null) return
-        String format = attrs.get('format')?.toString() ?: 'yyyy-MM-dd HH:mm:ss'
         Object loc = attrs.get('locale')
         Locale locale = loc instanceof Locale ? (Locale) loc : (webRequest?.locale ?: Locale.default)
+        // sem format: a mensagem formatName ou default.date.format, como no Grails
+        String format = attrs.get('format')?.toString() ?:
+                (webRequest?.messages?.getMessage(attrs.get('formatName')?.toString() ?: 'default.date.format', null, DEFAULT_DATE_FORMAT, locale) ?: DEFAULT_DATE_FORMAT)
         // timeZone: TimeZone ou id ("UTC", "America/Sao_Paulo"), como no Grails
         // TimeZone.getTimeZone(String) é synchronized no JDK: cache por id
         Object zone = attrs.get('timeZone')

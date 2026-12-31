@@ -42,7 +42,7 @@ Depois do login pelo formulário, o Grox publica `InteractiveAuthenticationSucce
 class LoginListener implements ApplicationListener<InteractiveAuthenticationSuccessEvent> {
     void onApplicationEvent(InteractiveAuthenticationSuccessEvent e) {
         // e.authentication; o usuário já está no SecurityContextHolder
-        // SecurityRequestHolder.request é a requisição do login
+        // SecurityRequestHolder.request é a requisição do login; request.getSession(), a sessão dela
     }
 }
 ```

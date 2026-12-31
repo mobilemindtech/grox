@@ -12,11 +12,14 @@ class UltimoLoginListener implements ApplicationListener<InteractiveAuthenticati
     volatile String autenticado
     /** Caminho da requisição do login, por SecurityRequestHolder. */
     volatile String caminho
+    /** {@code request.getSession()} durante o evento é a sessão do login. */
+    volatile boolean comSessao
 
     @Override
     void onApplicationEvent(InteractiveAuthenticationSuccessEvent event) {
         username = event.authentication.name
         autenticado = SecurityContextHolder.context.authentication?.name
         caminho = SecurityRequestHolder.request?.requestURI
+        comSessao = SecurityRequestHolder.request?.getSession() != null
     }
 }

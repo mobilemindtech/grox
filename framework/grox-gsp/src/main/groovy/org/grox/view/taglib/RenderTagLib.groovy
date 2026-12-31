@@ -98,7 +98,8 @@ class RenderTagLib implements TagLibApi {
                 (titleKey ? wr.messages.getMessage(titleKey.toString(), null, property, wr.locale) : property)
         String defaultOrder = attrs.remove('defaultOrder')?.toString() == 'desc' ? 'desc' : 'asc'
         String order = p.get('order') == 'desc' ? 'desc' : 'asc'
-        String css = 'sortable'
+        Object given = attrs.remove('class')
+        String css = given ? given.toString() + ' sortable' : 'sortable'
         String newOrder = defaultOrder
         if (p.get('sort') == property) {
             css += ' sorted ' + order
@@ -110,7 +111,9 @@ class RenderTagLib implements TagLibApi {
         linkParams.put('order', newOrder)
         Object controller = attrs.remove('controller') ?: controllerName
         Object action = attrs.remove('action') ?: actionName
-        String href = wr.links.link([controller: controller, action: action, params: linkParams], controllerName)
+        Map link = [controller: controller, action: action, params: linkParams]
+        if (p.get('id') && !linkParams.containsKey('id')) link.put('id', p.get('id'))   // a mesma página, como no Grails
+        String href = wr.links.link(link, controllerName)
         out.write('<th class="' + css + '"' + Html.attributes(attrs) + '><a href="' + Html.escape(href) + '">' + Html.escape(title) + '</a></th>')
     }
 

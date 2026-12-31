@@ -400,6 +400,8 @@ class SecurityFilter {
         def (Authentication auth, String error) = authenticate(req.getParameter(cfg.usernameParameter)?.trim(),
                 req.getParameter(cfg.passwordParameter), 'form', req)
         GroxSession s = session(req, true)
+        // os listeners do login recebem a requisição antes de ela chegar ao controller, que instala o seu provider
+        if (req.sessionProvider == null) req.sessionProvider = (Boolean create) -> session(req, create)
         if (auth == null) {
             log.debug("Login recusado para '${req.getParameter(cfg.usernameParameter)}': ${error}")
             s.setAttribute(LAST_ERROR, error)

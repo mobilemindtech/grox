@@ -107,7 +107,11 @@ class GormInstanceApi {
     static void delete(Object entity, Map opts) {
         Persistence.withTransaction {
             Session s = Persistence.currentSession()
-            if (Gorm.domain(entity.getClass()).multiTenant) TenantSupport.requireTenant(s)
+            DomainClass d = Gorm.domain(entity.getClass())
+            if (d.multiTenant) TenantSupport.requireTenant(s)
+            // já apagada nesta sessão: tirar o filho da coleção e salvar o dono apaga o filho (orphan-removal), e o
+            // delete() que as apps fazem em seguida (preciso no Grails) não tem mais linha
+            if (!d.composite && !s.contains(entity) && DomainEventBridge.deleted(s, d.type, d.identity.get(entity))) return
             event(entity, 'beforeDelete')
             if (!GormEvents.fire(new PreDeleteEvent(entity))) return
             try {

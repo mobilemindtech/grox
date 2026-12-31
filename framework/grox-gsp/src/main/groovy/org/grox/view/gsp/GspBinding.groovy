@@ -24,6 +24,15 @@ class GspBinding extends Binding {
         super.hasVariable(name) || name in IMPLICIT || parent?.hasVariable(name)
     }
 
+    /**
+     * {@code <g:set>} sobre uma variável do modelo: troca o valor onde ela está (nesta página ou na que a renderizou),
+     * como no Grails. Sem isso, o modelo, lido antes do {@code pageScope}, esconderia o valor novo.
+     */
+    void replaceVariable(String name, Object value) {
+        if (super.hasVariable(name)) super.setVariable(name, value)
+        else parent?.replaceVariable(name, value)
+    }
+
     @Override
     Object getVariable(String name) {
         if (super.hasVariable(name)) return super.getVariable(name)

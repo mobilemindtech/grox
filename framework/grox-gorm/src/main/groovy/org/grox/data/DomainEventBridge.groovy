@@ -49,6 +49,17 @@ class DomainEventBridge implements PreInsertEventListener, PreUpdateEventListene
     /** Entidades cujos eventos {@code before*} o {@code save()} já disparou, por sessão (até o fim do flush). */
     private static final Map<Object, Set<Object>> HANDLED = Collections.synchronizedMap(new WeakHashMap<Object, Set<Object>>())
 
+    /**
+     * {@code [classe, id]} das linhas apagadas em cada sessão, para o {@link GormInstanceApi#delete} saber que não há
+     * mais o que apagar. Só a chave: a entidade seguraria a sessão, e ela não sairia do mapa fraco.
+     */
+    private static final Map<Object, Set<List<Object>>> DELETED = Collections.synchronizedMap(new WeakHashMap<Object, Set<List<Object>>>())
+
+    static boolean deleted(Object session, Class type, Object id) {
+        Set<List<Object>> keys = DELETED.get(session)
+        keys != null && keys.contains([type, id])
+    }
+
     static void register(SessionFactory sf) {
         def bridge = new DomainEventBridge()
         def registry = ((SessionFactoryImplementor) sf).serviceRegistry.requireService(EventListenerRegistry)
@@ -110,13 +121,20 @@ class DomainEventBridge implements PreInsertEventListener, PreUpdateEventListene
     }
 
     @Override
-    void onPostInsert(PostInsertEvent event) { after(event.entity, event.session, 'afterInsert') }
+    void onPostInsert(PostInsertEvent event) {
+        DELETED.get(event.session)?.remove([event.persister.mappedClass, event.id])
+        after(event.entity, event.session, 'afterInsert')
+    }
 
     @Override
     void onPostUpdate(PostUpdateEvent event) { after(event.entity, event.session, 'afterUpdate') }
 
     @Override
-    void onPostDelete(PostDeleteEvent event) { after(event.entity, event.session, 'afterDelete') }
+    void onPostDelete(PostDeleteEvent event) {
+        DELETED.computeIfAbsent(event.session) { Object k -> Collections.synchronizedSet(new HashSet<List<Object>>()) }
+                .add([event.persister.mappedClass, event.id])
+        after(event.entity, event.session, 'afterDelete')
+    }
 
     @Override
     void onPostLoad(PostLoadEvent event) { after(event.entity, event.session, 'afterLoad') }

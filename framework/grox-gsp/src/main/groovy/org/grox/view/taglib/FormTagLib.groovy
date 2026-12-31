@@ -135,7 +135,7 @@ class FormTagLib implements TagLibApi {
         }
         Map noSelection = attrs.noSelection instanceof Map ? (Map) attrs.noSelection : null
         int year = Calendar.instance.get(Calendar.YEAR)
-        Iterable years = (Iterable) (attrs.years ?: ((year - 100)..(year + 100)))
+        Iterable years = (Iterable) (attrs.years ?: ((year + 100)..(year - 100)))
         List<String> months = java.text.DateFormatSymbols.getInstance(webRequest?.locale ?: Locale.default).months.findAll { it } as List<String>
         String id = attrs.id ?: name
         Closure sel = { String part, Iterable options, Integer selected, Closure<String> label ->
@@ -143,7 +143,9 @@ class FormTagLib implements TagLibApi {
             if (noSelection) out << '<option value="' << Html.escape(noSelection.keySet().first()) << '">' << Html.escape(noSelection.values().first()) << '</option>'
             options.each { o ->
                 int v = o as int
-                out << '<option value="' << v << '"' << (selected == v ? ' selected="selected"' : '') << '>' << Html.escape(label(v)) << '</option>'
+                // hora e minuto com dois dígitos também no value, como no Grails (scripts procuram a opção "08")
+                String valor = part in ['hour', 'minute'] ? v.toString().padLeft(2, '0') : v.toString()
+                out << '<option value="' << valor << '"' << (selected == v ? ' selected="selected"' : '') << '>' << Html.escape(label(v)) << '</option>'
             }
             out << '</select>'
         }

@@ -112,10 +112,17 @@ class OperacaoTest {
     }
 
     @Test
+    void 'TagLib da aplicacao e um bean com o nome completo da classe, usavel fora de uma requisicao'() {
+        def fmt = app.grailsApplication.mainContext.getBean('sample.FormatacaoTagLib')
+        assert fmt.idade(valor: null).toString() == '—'
+    }
+
+    @Test
     void 'InteractiveAuthenticationSuccessEvent no login por formulario'() {
         new TestClient(base).loggedIn('joao', 'joao')
         def listener = app.grailsApplication.mainContext.getBean('ultimoLogin')
         assert listener.username == 'joao' && listener.autenticado == 'joao' && listener.caminho == '/login/authenticate'
+        assert listener.comSessao   // request.getSession() já é a sessão do login
     }
 
     @Test

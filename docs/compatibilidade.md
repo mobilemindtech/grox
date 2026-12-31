@@ -251,6 +251,7 @@ Na web e nas views, estes itens entraram:
 | `org.springframework.validation.Errors`, `FieldError`, `ObjectError` | ✅ | Os erros de validação do Grox os implementam/estendem |
 | `hasMany` de valores simples (`hasMany = [tags: String]`) | ✅ | Tabelas e colunas com os nomes do GORM (enum: a coluna leva só o nome do enum) |
 | Namespace de TagLib como propriedade (`auth.isAdmin()`) em controllers e TagLibs | ✅ | |
+| TagLib da aplicação como bean (`getBean('pacote.MinhaTagLib')`) | ✅ | As nativas do Grails (`org.grails.plugins.web.taglib.*`) não |
 | Finders booleanos (`findAllEnabled()`, `findNotEnabled()`, `findEnabledByNome`) | ✅ | |
 | Vírgula entre atributos de tag GSP | 🟡 | Tolerada com aviso |
 | `assetPath`/`assetPathExists` no namespace `g` | ✅ | Como no asset-pipeline |
@@ -280,7 +281,7 @@ Na web e nas views, estes itens entraram:
 | `MultipartHttpServletRequest`, `g:cookie` | ✅ | |
 | Interceptor: `modelAndView` e `throwable` | ✅ | |
 | Tags `g:` chamadas como métodos nas actions (`formatDate(...)`) | ✅ | |
-| `g:formatDate` com `timeZone` e `locale` | ✅ | |
+| `g:formatDate` com `timeZone`, `locale` e `formatName` | ✅ | Sem formato, vale `default.date.format` |
 | `g:formatDate` com `Instant`, `g:formActionSubmit`, `throwTagError` nas TagLibs (`GrailsTagException`) | ✅ | `Instant` sem `timeZone` usa o fuso do sistema |
 | Bundles de i18n de plugins com qualquer nome (`META-INF/grails/i18n.properties`) | ✅ | Os plugins Gradle `org.grox.lib`/`org.grox.app` geram o índice |
 | excel-export: `fillHeader`, `fillRow`, `add(lista, propriedades)` | ✅ | |

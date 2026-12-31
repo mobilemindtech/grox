@@ -40,7 +40,9 @@ class ValidationTagLib implements TagLibApi {
         if (bean == null || !field) return
         Object fe = errorsObject(bean)?.getFieldError(field)
         Object value = fe != null ? fe.rejectedValue : field.tokenize('.').inject(bean) { Object o, String p -> o?."$p" }
-        out << Html.escape(value)
+        // datas no formato do g:formatDate (default.date.format), como no Grails
+        if (value instanceof Date || value instanceof java.time.temporal.TemporalAccessor) out << g.formatDate(date: value)
+        else out << Html.escape(value)
     }
 
     private List errorsOf(Map attrs) {

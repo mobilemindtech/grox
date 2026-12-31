@@ -47,7 +47,10 @@ class GspModule extends GroxModule {
             tagLibs.register(runtime.autowirer.autowire(c.getDeclaredConstructor().newInstance()))
         }
         runtime.application.getArtefacts('TagLib').each { Class<?> c ->
-            tagLibs.register(runtime.autowirer.autowire(c.getDeclaredConstructor().newInstance()))
+            Object tagLib = runtime.autowirer.autowire(c.getDeclaredConstructor().newInstance())
+            tagLibs.register(tagLib)
+            // bean com o nome completo da classe, como no Grails: services que chamam as tags
+            runtime.autowirer.beans.putIfAbsent(c.name, tagLib)
         }
         GspTemplateEngine.imports = providedImports(runtime.modules)
         boolean reload = config.getProperty('grox.gsp.reload', Boolean, runtime.development)

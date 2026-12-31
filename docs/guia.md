@@ -331,7 +331,7 @@ Livro.createCriteria().list {
 
 - **Actions:** cada action tem uma sessão aberta durante a execução **e a renderização da view**, então associações lazy funcionam na GSP. Vale também para a página de login (`views/login/auth.gsp`) e as views de erro, renderizadas fora de uma action. Ela é propagada para services-ator.
 - **Fora de actions:** BootStrap e código de teste ou de threads próprias funcionam sem configuração, porque cada chamada abre a sua sessão. Para agrupar operações, use `withTransaction` ou `withNewSession`.
-- **`save()` e `delete()`:** participam da transação aberta, ou abrem e fazem commit de uma.
+- **`save()` e `delete()`:** participam da transação aberta, ou abrem e fazem commit de uma. O `delete()` de uma entidade que a própria sessão já apagou (filho tirado com `removeFrom*` e apagado pelo `save()` do dono) não faz nada.
 - **Alterações sem `save()`:** alterações em entidades carregadas **só são gravadas por `save()`** ou dentro de uma transação que faça commit. Depois de uma validação que falhou, chame `discard()` antes de continuar, para que outra transação da mesma requisição não grave o estado inválido.
 
 ### Binding
@@ -667,7 +667,7 @@ A junção (`authorityJoinClassName`) é descoberta pelas propriedades do tipo `
 
 ### Evento de login (`InteractiveAuthenticationSuccessEvent`)
 
-Depois de um login pelo formulário, o Grox publica `InteractiveAuthenticationSuccessEvent` (`event.authentication`) para os beans `ApplicationListener` desse tipo, com o usuário já no `SecurityContextHolder`; `SecurityRequestHolder.request` é a requisição do login. Uma falha no listener vai para o log e não impede o login. Os listeners do core recebem o mesmo momento por `SecurityListener.authenticated(session, auth, request)`.
+Depois de um login pelo formulário, o Grox publica `InteractiveAuthenticationSuccessEvent` (`event.authentication`) para os beans `ApplicationListener` desse tipo, com o usuário já no `SecurityContextHolder`; `SecurityRequestHolder.request` é a requisição do login, e `request.getSession()` já é a sessão dela (dá para usar `setMaxInactiveInterval`). Uma falha no listener vai para o log e não impede o login. Os listeners do core recebem o mesmo momento por `SecurityListener.authenticated(session, auth, request)`.
 
 `AnonymousAuthenticationToken` existe para comparações (`auth instanceof AnonymousAuthenticationToken`); as estratégias de sessão do Spring (`ChangeSessionIdAuthenticationStrategy`, `RegisterSessionAuthenticationStrategy`, `CompositeSessionAuthenticationStrategy`) podem ser declaradas no `resources.groovy`, mas o Grox não as usa: a sessão é trocada no login e a concorrência vem de `grails.plugin.springsecurity.maximumSessions`.
 
@@ -1337,6 +1337,8 @@ def total(Map attrs) { attrs.itens.sum() }
 Dentro da TagLib estão disponíveis `out`, `params`, `request`, `session`, `flash`, `pageScope`, `controllerName`, `g.<tag>(...)` e `<tag>(...)` direto para tags `g:`. `throwTagError('mensagem')` interrompe a tag com `org.grails.taglib.GrailsTagException`, como no Grails.
 
 Qualquer namespace também é uma propriedade, nas TagLibs e nos controllers, como no Grails: `fmt.idade(valor: 30)` devolve o HTML da tag (ou o objeto, com `returnObjectForTags`).
+
+Cada TagLib da aplicação também é um bean com o nome completo da classe, como no Grails, para um service usar as tags: `Holders.applicationContext.getBean('sample.FormatacaoTagLib').idade(valor: 30)` devolve a saída da tag.
 
 - `body()` devolve o corpo renderizado.
 - `body(item)` expõe `it`.

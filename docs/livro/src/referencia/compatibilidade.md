@@ -68,6 +68,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | `respond x` com `grails.scaffolding.templates.domainSuffix` | ✅ | `usuarioInstance`, `usuarioInstanceList`; `respond x.errors, view:` põe o objeto validado (`usuarioInstance`) no modelo |
 | Tags `g:` chamadas como métodos nas actions (`formatDate(...)`) | ✅ | |
 | Namespace de TagLib como propriedade (`auth.isAdmin()`) em controllers e TagLibs | ✅ | |
+| TagLib da aplicação como bean (`getBean('pacote.MinhaTagLib')`) | ✅ | As nativas do Grails (`org.grails.plugins.web.taglib.*`) não |
 | `request.withFormat`, `request.getRequestURL()`, `request.reader`, `request.exception` | ✅ | `request.withFormat` e `request.format` usam o Content-Type da requisição (`form`, `multipartForm`, `json`); sem corpo, vale o primeiro bloco |
 | `createLink`/`g:form` com `resource: instancia` ou `url: [resource: x, action: 'update']` | ✅ | Controller pelo nome da classe e id da instância (`/cedente/update/1`) |
 | `g:form` com `resource` e sem `action` | ✅ | A action vem do método, como no Grails: `POST` → `save`, `PUT` → `update`, `PATCH` → `patch`, `DELETE` → `delete` |
@@ -141,7 +142,7 @@ Legenda: ✅ suportado · 🟡 parcial · ❌ ausente (veja o `docs/roadmap.md` 
 | Links, formulários, `render`, layout, `message`, `formatDate/Number`, `join` | ✅ | Lista completa em [Tags GSP](tags.md) |
 | `g:paginate`, `g:sortableColumn`, `g:uploadForm` | ✅ | |
 | `g:actionSubmit`, `g:datePicker` (com binding `nome_day/_month/_year`), `g:formatBoolean`, `g:renderException`, `asset:script`, `asset:deferredScripts` | ✅ | |
-| `g:formatDate` com `timeZone` e `locale` | ✅ | |
+| `g:formatDate` com `timeZone`, `locale` e `formatName` | ✅ | Sem formato, vale `default.date.format` |
 | `g:formatDate` com `Instant`, `g:formActionSubmit`, `throwTagError` nas TagLibs (`GrailsTagException`) | ✅ | `Instant` sem `timeZone` usa o fuso do sistema |
 | Bundles de i18n de plugins com qualquer nome (`META-INF/grails/i18n.properties`) | ✅ | Os plugins Gradle `org.grox.lib`/`org.grox.app` geram o índice |
 | `g:hasErrors`, `g:eachError`, `g:renderErrors`, `g:fieldValue`, `g:message error=` | ✅ | |

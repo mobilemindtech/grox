@@ -59,6 +59,8 @@ abstract class GspPage extends Script {
 
     @CompileStatic
     void setPageVariable(String name, Object value) {
+        Binding b = getBinding()
+        if (b instanceof GspBinding) ((GspBinding) b).replaceVariable(name, value)
         rc.pageScope.setVariable(name, value)
     }
 
@@ -94,7 +96,7 @@ abstract class GspPage extends Script {
 
     @CompileStatic
     static void __set(GspPage page, String name, Object value) {
-        page.rc.pageScope.setVariable(name, value)
+        page.setPageVariable(name, value)
     }
 
     @CompileStatic

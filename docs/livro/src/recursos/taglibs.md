@@ -93,6 +93,8 @@ class PedidoController {
 
 Com `returnObjectForTags`, a chamada como método devolve o objeto em vez do HTML. Tags `g:` também são chamáveis direto nas actions (`formatDate(date: d, format: 'dd/MM/yyyy')`).
 
+Cada TagLib da aplicação também é um bean com o nome completo da classe, como no Grails, para um service usar as tags: `Holders.applicationContext.getBean('sample.FormatacaoTagLib').idade(valor: 30)` devolve a saída da tag.
+
 ## Tags de outros módulos
 
 As tags `sec:` vêm do plugin spring-security e as `asset:` do asset-pipeline, registradas depois das nativas e antes das da aplicação. A lista completa está em [Tags GSP](../referencia/tags.md).

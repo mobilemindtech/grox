@@ -109,7 +109,7 @@ class Empresa { static hasMany = [funcionarios: Funcionario] }
 class Funcionario { static belongsTo = [empresa: Empresa] }
 ```
 
-Com `belongsTo`, `save()` e `delete()` propagam da dona para os filhos, e filhos removidos da coleção são apagados.
+Com `belongsTo`, `save()` e `delete()` propagam da dona para os filhos, e filhos removidos da coleção são apagados pelo `save()` da dona. O `delete()` do filho logo depois, necessário no Grails, continua aceito e não faz nada.
 
 ### Many-to-many
 

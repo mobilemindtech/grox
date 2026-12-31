@@ -777,6 +777,17 @@ class GormTest {
         }
         assert Livro.list()*.titulo == ['Segundo']
 
+        // removeFrom + save + delete, sem transação em volta: o save() já apagou o filho, e o delete() não falha
+        Persistence.withNewSession {
+            def carregado = Autor.get(a.id)
+            carregado.addToLivros(new Livro(titulo: 'Terceiro')).save(failOnError: true, flush: true)
+            def terceiro = Livro.findByTitulo('Terceiro')
+            carregado.removeFromLivros(terceiro)
+            carregado.save()
+            terceiro.delete()
+        }
+        assert Livro.list()*.titulo == ['Segundo']
+
         Autor.withTransaction { Autor.get(a.id).delete() }
         assert Autor.count() == 0 && Livro.count() == 0
     }
